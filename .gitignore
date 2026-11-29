@@ -27,3 +27,8 @@ manifest/students.json
 *:Zone.Identifier
 .vercel
 .env*.local
+
+# Child school sources and print sheets (names and school records; repo is public)
+docs/sources/yr4-islamic-religion/
+docs/progress/lms_*
+docs/THOS_HANDOVER_HEX_AIM*
