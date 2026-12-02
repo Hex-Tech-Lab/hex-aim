@@ -18,7 +18,7 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     const newSubmission: SchoolClassworkSubmission = {
       id: 'sub_test_001',
       schoolId: 'asten-college',
-      studentId: 'lara',
+      studentId: 'stu_test_a',
       assignmentId: 'assign_y4_eng_w8',
       title: 'Year 4 English: Fronted Adverbials with Punctuation Guards',
       subjectId: 'english',
@@ -33,19 +33,19 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     expect(result.success).toBe(true);
     expect(result.autoSprintGenerated).toBe(true);
 
-    const subs = engine.listSubmissions('lara');
+    const subs = engine.listSubmissions('stu_test_a');
     expect(subs.some(s => s.id === 'sub_test_001')).toBe(true);
   });
 
   it('pushes completed home Socratic remediation results back to school gradebook', () => {
     const remediationPayload: RemediationSyncPayload = {
-      submissionId: 'sub_asten_y4_sci_w8_lara',
-      studentId: 'lara',
+      submissionId: 'sub_asten_y4_sci_w8_stu_test_a',
+      studentId: 'stu_test_a',
       schoolId: 'asten-college',
-      remediationSprintId: 'sprint_lara_sci_w8',
+      remediationSprintId: 'sprint_stu_test_a_sci_w8',
       resolvedConcepts: ['Y4.SCI.SND.MEDIUM'],
       postRemediationScore: 94,
-      homeFeedbackNotes: 'Lara completed 8m Elevator Model visual sprint with Dad. Fully resolved solid vs gas transmission bottleneck.',
+      homeFeedbackNotes: 'Student A completed 8m Elevator Model visual sprint with Dad. Fully resolved solid vs gas transmission bottleneck.',
       syncedAt: '',
       status: 'pending'
     };
@@ -56,7 +56,7 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     expect(syncResult.payload.status).toBe('synced_to_school');
 
     const auditLog = engine.getSyncAuditLog();
-    expect(auditLog.some(a => a.submissionId === 'sub_asten_y4_sci_w8_lara')).toBe(true);
+    expect(auditLog.some(a => a.submissionId === 'sub_asten_y4_sci_w8_stu_test_a')).toBe(true);
   });
 
   it('provides real-time telemetry and active assignment status for school dashboard', () => {

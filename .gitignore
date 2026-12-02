@@ -38,3 +38,8 @@ apps/web/public/index.html
 apps/web/public/school/
 apps/web/public/exam/
 apps/web/public/archive/
+
+# Private student registry and legacy ID map (ADR-006): never commit
+student-registry*.json
+*.registry.private.json
+legacy-id-map*.json

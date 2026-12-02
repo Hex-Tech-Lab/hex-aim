@@ -7,7 +7,7 @@ describe('CurriculumTaxonomyService', () => {
   it('correctly classifies Year 4 Science worksheet on muscles and skeleton', () => {
     const scienceText = `
       Year 4 Midterm Science Revision
-      Name: Lara
+      Name: Student A
       Q1: What bone protects the brain? Skull.
       Q2: When bending the arm, the biceps contracts and gets shorter, pulling the forearm up.
       Q3: Are rabbits vertebrates or invertebrates? Vertebrates (they have an internal skeleton).

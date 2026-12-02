@@ -94,10 +94,10 @@ export interface StudentNeuroProfile {
 }
 
 export interface IdentityVaultRecord {
-  studentUid: string;           // Canonical opaque foreign key e.g. "stu_01j9ax8001lara"
-  firstName: string;            // e.g. "Lara"
-  lastName: string;             // e.g. "Bakri"
-  displayName: string;          // e.g. "Lara"
+  studentUid: string;           // Canonical opaque foreign key, e.g. "stu_xxxxxxxxxxxx" (ADR-006)
+  firstName: string;            // e.g. "Student A" (display name from the private registry)
+  lastName: string;             // family name, when the registry holds one
+  displayName: string;          // e.g. "Student A"
   preferredTitle?: string;      // e.g. "Student Detective"
   dateOfBirth?: string;
   guardianIds: string[];        // e.g. ["guardian_5055012900"]
@@ -268,19 +268,18 @@ export interface CoachingGuide {
    PORTS (Hexagonal Architecture Contracts)
    ========================================================================= */
 
-/** School LMS results for the family, as recorded from LMS screenshots. */
+/** School LMS results for the family, as recorded from LMS screenshots. Scores are keyed by opaque student ID (ADR-006). */
 export interface LmsRecord {
   subject: string;
   item: string;
   date: string; // YYYY-MM-DD
   kind: 'attendance' | 'quiz' | 'exam';
-  Lara: [number, number];
-  Maya: [number, number];
+  scores: Record<string, [number, number]>; // studentId -> [scored, possible]
 }
 
 export interface LmsSnapshot {
   updated: string; // YYYY-MM-DD
-  subjectProgress: Record<string, { Lara?: number; Maya?: number }>; // omitted when not provided
+  subjectProgress: Record<string, Record<string, number>>; // subject -> studentId -> percent (omitted when not provided)
   records: LmsRecord[];
 }
 
@@ -361,7 +360,7 @@ export interface FamilyGuardianMember {
 export interface FamilyUnit {
   id: string; // e.g. "family_asten_401"
   name: string; // e.g. "Future Family"
-  studentIds: string[]; // ["lara", "maya"]
+  studentIds: string[]; // opaque IDs, e.g. ["stu_xxxxxxxxxxxx"] (ADR-006)
   guardians: FamilyGuardianMember[];
   createdAt: string;
 }
@@ -706,8 +705,8 @@ export interface SiblingCollaborationPairing {
   sessionId: string;
   createdAt: string;
   primaryPairing: {
-    scienceLead: PeerTeachingDialogueCard; // Lara teaches Maya Science
-    mathsLead: PeerTeachingDialogueCard;   // Maya teaches Lara Maths
+    scienceLead: PeerTeachingDialogueCard; // student at slot 1 teaches slot 2 (science)
+    mathsLead: PeerTeachingDialogueCard;   // student at slot 2 teaches slot 1 (maths)
   };
   collaborationRationale: {
     en: string;

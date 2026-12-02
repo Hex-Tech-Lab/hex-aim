@@ -3,6 +3,7 @@ import type {
   StudentWeeklyWorkloadPlan,
 } from '@hex-aim/types';
 import { CognitiveDecayEngine } from '../decay/CognitiveDecayEngine.js';
+import { studentIdAt } from '../identity/studentSlots.js';
 
 /**
  * Wave 32: Intelligent Homework Balancer & Calendar Integration
@@ -34,7 +35,7 @@ export class WorkloadBalancerEngine {
     const weekStart = weekStartDateStr ? new Date(weekStartDateStr) : this.getNextSunday();
     const weekStartDate = weekStart.toISOString().split('T')[0]!;
 
-    const dailyCap = sId === 'lara' ? 25 : sId === 'youssef' ? 20 : 35;
+    const dailyCap = sId === studentIdAt(1) ? 25 : sId === studentIdAt(3) ? 20 : 35;
     const studentName = profile.studentName;
 
     // Days: Sun, Mon, Tue, Wed, Thu
@@ -159,7 +160,7 @@ export class WorkloadBalancerEngine {
       totalTargetMins,
       dailyCapMins: dailyCap,
       balancedDailyDistribution: distribution,
-      cognitiveFatigueAvoidanceScore: sId === 'lara' ? 96 : 94,
+      cognitiveFatigueAvoidanceScore: sId === studentIdAt(1) ? 96 : 94,
       icalFeedUrl: `https://aim.getvintel.com/api/calendar/${sId}/feed.ics`,
       generatedAt: new Date().toISOString(),
     };

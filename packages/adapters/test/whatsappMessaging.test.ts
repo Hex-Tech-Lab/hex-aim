@@ -18,7 +18,7 @@ describe('Wave 12: WhatsApp Cloud Messaging Adapter (IMessagingPort)', () => {
       phoneNumberId: dummyPhoneId,
     });
 
-    expect(adapter.cleanRecipient('+20 100 123 4567')).toBe('201001234567');
+    expect(adapter.cleanRecipient('+1 555 010 0123')).toBe('15550100123');
     expect(adapter.cleanRecipient('+44-7911-123456')).toBe('447911123456');
   });
 
@@ -41,12 +41,12 @@ describe('Wave 12: WhatsApp Cloud Messaging Adapter (IMessagingPort)', () => {
       fetchFn: mockFetch as any,
     });
 
-    const res = await adapter.sendMessage('+20 100 123 4567', 'Hello from AIM Bot!');
+    const res = await adapter.sendMessage('+1 555 010 0123', 'Hello from AIM Bot!');
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(capturedUrl).toBe(`https://graph.facebook.com/v21.0/${dummyPhoneId}/messages`);
     expect(capturedBody.messaging_product).toBe('whatsapp');
-    expect(capturedBody.to).toBe('201001234567');
+    expect(capturedBody.to).toBe('15550100123');
     expect(capturedBody.type).toBe('text');
     expect(capturedBody.text.body).toBe('Hello from AIM Bot!');
     expect(res.messages[0].id).toBe('wamid.HBgL...');
@@ -69,7 +69,7 @@ describe('Wave 12: WhatsApp Cloud Messaging Adapter (IMessagingPort)', () => {
       fetchFn: mockFetch as any,
     });
 
-    await adapter.sendInteractiveMenu('+20 100 123 4567', 'AIM Parent Control');
+    await adapter.sendInteractiveMenu('+1 555 010 0123', 'AIM Parent Control');
 
     expect(capturedBody.type).toBe('interactive');
     expect(capturedBody.interactive.type).toBe('button');
@@ -94,15 +94,15 @@ describe('Wave 12: WhatsApp Cloud Messaging Adapter (IMessagingPort)', () => {
       fetchFn: mockFetch as any,
     });
 
-    await adapter.sendDocument('+20 100 123 4567', {
-      url: 'https://example.com/Lara_Sprint.pdf',
-      filename: 'Lara_Sprint.pdf',
+    await adapter.sendDocument('+1 555 010 0123', {
+      url: 'https://example.com/Student A_Sprint.pdf',
+      filename: 'Student A_Sprint.pdf',
       caption: 'Science Midterm Sprint Pack',
     });
 
     expect(capturedBody.type).toBe('document');
-    expect(capturedBody.document.link).toBe('https://example.com/Lara_Sprint.pdf');
-    expect(capturedBody.document.filename).toBe('Lara_Sprint.pdf');
+    expect(capturedBody.document.link).toBe('https://example.com/Student A_Sprint.pdf');
+    expect(capturedBody.document.filename).toBe('Student A_Sprint.pdf');
   });
 
   it('throws descriptive error on Meta Graph API rejection (zero silent failures)', async () => {

@@ -1,4 +1,6 @@
+import { SettingsManager } from '../settings/SettingsManager.js';
 import { StudentIdentityVault } from './StudentIdentityVault.js';
+import { cairoTodayIso, getStudentRegistry, UnknownStudentError } from './StudentRegistry.js';
 
 export interface HydratedEgressArtifact {
   internalUid: string;
@@ -7,6 +9,17 @@ export interface HydratedEgressArtifact {
   egressCaption: string;
   displayName: string;
   parentSalutation: string;
+}
+
+/** Resolves a student's identity and year group for egress. Throws on an unknown ID (fail loudly). */
+function resolveEgressIdentity(studentUid: string, isoDate: string) {
+  const identity = StudentIdentityVault.getInstance().getIdentity(studentUid);
+  if (!identity) throw new UnknownStudentError(studentUid);
+  // Year group comes from the dated enrolment; the settings default applies only when no enrolment covers the date.
+  const yearGroup =
+    getStudentRegistry().enrolmentOn(studentUid, isoDate)?.yearGroup ??
+    SettingsManager.getInstance().get<string>('curriculum.default_year_group', 'Y4');
+  return { identity, yearGroup };
 }
 
 /**
@@ -22,15 +35,15 @@ export class DynamicPresentationHydrator {
     studentUid: string,
     subjectTitle: string,
     week: number,
-    extension = 'pdf'
+    extension = 'pdf',
+    isoDate: string = cairoTodayIso()
   ): HydratedEgressArtifact {
-    const vault = StudentIdentityVault.getInstance();
-    const identity = vault.getIdentity(studentUid);
-    const displayName = identity?.displayName || 'Student';
-    const parentTitle = identity?.preferredParentTitle || 'Parent';
+    const { identity, yearGroup } = resolveEgressIdentity(studentUid, isoDate);
+    const displayName = identity.displayName;
+    const parentTitle = identity.preferredParentTitle;
 
     const safeSubject = subjectTitle.replace(/\s+/g, '_');
-    const egressFilename = `${displayName}_${safeSubject}_Y4_Sprint_W${week}.${extension}`;
+    const egressFilename = `${displayName}_${safeSubject}_${yearGroup}_Sprint_W${week}.${extension}`;
     const egressTitle = `${displayName}'s 4-Page ${subjectTitle} Learning Sprint (Week ${week})`;
     const egressCaption = `📄 <b>${displayName}'s ${subjectTitle} Sprint Pack</b>\n🎯 Week ${week} • Targeted Practice & Visual Scaffolds`;
 
@@ -51,12 +64,12 @@ export class DynamicPresentationHydrator {
     studentUid: string,
     subjectTitle: string,
     week: number,
-    extension = 'pdf'
+    extension = 'pdf',
+    isoDate: string = cairoTodayIso()
   ): HydratedEgressArtifact {
-    const vault = StudentIdentityVault.getInstance();
-    const identity = vault.getIdentity(studentUid);
-    const displayName = identity?.displayName || 'Student';
-    const parentTitle = identity?.preferredParentTitle || 'Dad';
+    const { identity } = resolveEgressIdentity(studentUid, isoDate);
+    const displayName = identity.displayName;
+    const parentTitle = identity.preferredParentTitle;
 
     const safeSubject = subjectTitle.replace(/\s+/g, '_');
     const egressFilename = `${parentTitle}s_${displayName}_${safeSubject}_Socratic_Guide_W${week}.${extension}`;

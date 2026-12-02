@@ -4,27 +4,27 @@ import { CognitiveDecayEngine } from '../src/decay/CognitiveDecayEngine.js';
 describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling)', () => {
   const engine = CognitiveDecayEngine.getInstance();
 
-  it('correctly loads divergent cognitive profiles for Lara vs Maya', () => {
-    const laraProfile = engine.getProfile('lara');
-    const mayaProfile = engine.getProfile('maya');
+  it('correctly loads divergent cognitive profiles for Student A vs Student B', () => {
+    const studentAProfile = engine.getProfile('stu_test_a');
+    const studentBProfile = engine.getProfile('stu_test_b');
 
-    expect(laraProfile.hasAdhdFocusAccommodations).toBe(true);
-    expect(laraProfile.workingMemoryIndex).toBeLessThan(1.0);
-    expect(laraProfile.adhdVisualAnchorMultiplier).toBeGreaterThan(1.0);
+    expect(studentAProfile.hasAdhdFocusAccommodations).toBe(true);
+    expect(studentAProfile.workingMemoryIndex).toBeLessThan(1.0);
+    expect(studentAProfile.adhdVisualAnchorMultiplier).toBeGreaterThan(1.0);
 
-    expect(mayaProfile.hasAdhdFocusAccommodations).toBe(false);
-    expect(mayaProfile.workingMemoryIndex).toBeGreaterThan(1.0);
+    expect(studentBProfile.hasAdhdFocusAccommodations).toBe(false);
+    expect(studentBProfile.workingMemoryIndex).toBeGreaterThan(1.0);
   });
 
   it('computes effective half-life reflecting visual anchors and review streaks', () => {
-    const laraProfile = engine.getProfile('lara');
+    const studentAProfile = engine.getProfile('stu_test_a');
 
     // Base with visual anchor
-    const s0 = engine.computeEffectiveHalfLife(laraProfile, 0, true);
+    const s0 = engine.computeEffectiveHalfLife(studentAProfile, 0, true);
     expect(s0).toBeGreaterThan(5.0);
 
     // Spaced review streak increases stability
-    const s2 = engine.computeEffectiveHalfLife(laraProfile, 2, true);
+    const s2 = engine.computeEffectiveHalfLife(studentAProfile, 2, true);
     expect(s2).toBeGreaterThan(s0 * 2.5);
   });
 
@@ -33,7 +33,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
     // Freshly practiced concept (2 days ago)
     const healthy = engine.calculateDecay(
-      'lara',
+      'stu_test_a',
       'Y4.MATH.TEST',
       'Math Test',
       'maths',
@@ -48,7 +48,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
     // Stale concept (20 days ago with 0 review streak)
     const decayed = engine.calculateDecay(
-      'lara',
+      'stu_test_a',
       'Y4.ENG.TEST',
       'English Test',
       'english',
@@ -64,10 +64,10 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
   it('generates prioritized spaced repetition queue with ADHD duration accommodations', () => {
     const mockNow = new Date('2026-10-28T12:00:00Z');
-    const queue = engine.generateSpacedRepetitionQueue('lara', mockNow);
+    const queue = engine.generateSpacedRepetitionQueue('stu_test_a', mockNow);
 
     expect(queue.length).toBeGreaterThan(0);
-    // Lara gets 8-minute micro-sprint accommodation
+    // Student A gets 8-minute micro-sprint accommodation
     expect(queue[0].recommendedDurationMins).toBe(8);
     // Highest urgency (lowest retention) is at head of queue
     expect(queue[0].urgency).toBe('high');

@@ -8,6 +8,8 @@ import type {
 } from '@hex-aim/types';
 import { CognitiveDecayEngine } from '../decay/CognitiveDecayEngine.js';
 import { ExamSimulationEngine } from './ExamSimulationEngine.js';
+import { displayNameAt, studentIdAt } from '../identity/studentSlots.js';
+import { getStudentRegistry } from '../identity/StudentRegistry.js';
 
 /**
  * Wave 31: Predictive Exam Readiness & Generative Mock Builder
@@ -212,7 +214,7 @@ export class GenerativeMockEngine {
       promptTemplateEn: 'In an experiment, {studentName} tested how quickly sound travels through {matSolid}, {matLiquid}, and {matGas}. In which material will sound travel the FASTEST?',
       promptTemplateAr: 'في تجربة علمية، اختبرت {studentName} سرعة انتقال الصوت عبر {matSolidAr} و{matLiquidAr} و{matGasAr}. في أي مادة سينتقل الصوت بأسرع ما يمكن؟',
       variableSlots: {
-        studentName: ['Lara', 'Maya', 'Youssef', 'Omar', 'Nour'],
+        studentName: [displayNameAt(1), displayNameAt(2), displayNameAt(3), displayNameAt(4), displayNameAt(5)],
         matSolid: ['steel rod', 'granite table', 'wooden ruler'],
         matLiquid: ['pool of water', 'vegetable oil', 'seawater'],
         matGas: ['room air', 'warm nitrogen', 'carbon dioxide gas'],
@@ -383,7 +385,7 @@ export class GenerativeMockEngine {
       promptTemplateAr: 'أي جملة تم فيها ترقيم الظرف المصدّر (Fronted Adverbial) بشكل صحيح باستخدام الفاصلة؟',
       variableSlots: {
         adverbial: ['Without making a sound', 'As the sun began to rise', 'Earlier this morning', 'Deep within the ancient forest'],
-        mainClause: ['the young fox crept across the dew-soaked lawn', 'the classroom filled with excited chatter', 'Lara discovered the hidden key'],
+        mainClause: ['the young fox crept across the dew-soaked lawn', 'the classroom filled with excited chatter', `${displayNameAt(1)} discovered the hidden key`],
       },
       optionGenerators: [
         {
@@ -424,7 +426,7 @@ export class GenerativeMockEngine {
       promptTemplateEn: 'Which sentence adheres strictly to Year 4 direct speech punctuation rules?',
       promptTemplateAr: 'أي جملة تلتزم بدقة بقواعد علامات التنصيص والكلام المباشر المقررة للصف الرابع؟',
       variableSlots: {
-        speaker: ['Maya whispered', 'The teacher announced', 'Omar exclaimed'],
+        speaker: [`${displayNameAt(2)} whispered`, 'The teacher announced', `${displayNameAt(4)} exclaimed`],
         speech: ['Please remember to seal your science observation log', 'The experiment begins in five minutes', 'We found the missing compass'],
       },
       optionGenerators: [
@@ -484,40 +486,42 @@ export class GenerativeMockEngine {
     const profile = decayEngine.getProfile(sId);
 
     // Profile-specific empirical baseline calibrations
-    const baselines: Record<string, { base: number; intervalDelta: number; anxiety: PredictiveReadinessScore['anxietyRiskIndex']; pacing: number }> = {
-      lara: {
+    const baselineBySlot: Array<{ base: number; intervalDelta: number; anxiety: PredictiveReadinessScore["anxietyRiskIndex"]; pacing: number }> = [
+      {
         base: subject === 'science' ? 92 : subject === 'maths' ? 84 : 88,
         intervalDelta: 4,
-        anxiety: 'moderate_rush_risk', // Lara tends to rush procedural steps under time pressure
+        anxiety: 'moderate_rush_risk', // student at slot 1 tends to rush procedural steps under time pressure
         pacing: 18, // Needs sensory pauses
       },
-      maya: {
+      {
         base: subject === 'science' ? 95 : subject === 'maths' ? 94 : 93,
         intervalDelta: 2.5,
         anxiety: 'optimal_flow',
         pacing: 15,
       },
-      youssef: {
+      {
         base: subject === 'science' ? 78 : subject === 'maths' ? 76 : 74,
         intervalDelta: 5,
         anxiety: 'low_confidence_fatigue',
         pacing: 20,
       },
-      omar: {
+      {
         base: subject === 'science' ? 88 : subject === 'maths' ? 83 : 82,
         intervalDelta: 4,
         anxiety: 'moderate_rush_risk',
         pacing: 17,
       },
-      nour: {
+      {
         base: subject === 'science' ? 94 : subject === 'maths' ? 95 : 91,
         intervalDelta: 2.5,
         anxiety: 'optimal_flow',
         pacing: 15,
       },
-    };
+    ];
 
-    const studentCalibration = baselines[sId] || {
+    // Slot is the 1-based position in the registry; an unregistered ID gets the generic calibration.
+    const slot = getStudentRegistry().ids().indexOf(sId) + 1;
+    const studentCalibration = baselineBySlot[slot - 1] || {
       base: 85,
       intervalDelta: 4,
       anxiety: 'moderate_rush_risk',
@@ -530,7 +534,7 @@ export class GenerativeMockEngine {
     
     // Simulate decay impact on baseline
     const criticalConcepts: string[] = [];
-    if (sId === 'lara') {
+    if (slot === 1) {
       if (subject === 'maths') {
         criticalConcepts.push('Y4.MATH.NPV.EMPTY_COLUMNS', 'Y4.MATH.NPV.NEGATIVE_NUMBERS');
       } else if (subject === 'science') {
@@ -538,7 +542,7 @@ export class GenerativeMockEngine {
       } else {
         criticalConcepts.push('Y4.ENG.PUNCT.INVERTED_COMMAS');
       }
-    } else if (sId === 'youssef') {
+    } else if (slot === 3) {
       criticalConcepts.push(candidateStems[0]?.conceptCode || `${subjectPrefix}.CORE`);
     }
 
@@ -571,7 +575,7 @@ export class GenerativeMockEngine {
     const subject = config.subject || 'science';
     const spec = config.examBoardSpec || 'gl_assessment';
     const targetCount = config.targetQuestionCount || 4;
-    const timeMins = config.totalTimeMins || (sId === 'lara' ? 18 : 15);
+    const timeMins = config.totalTimeMins || (sId === studentIdAt(1) ? 18 : 15);
 
     const readiness = this.predictReadiness(sId, subject, spec);
 
@@ -673,7 +677,7 @@ export class GenerativeMockEngine {
       subject: (subject === 'science' || subject === 'maths' || subject === 'english') ? subject : 'science',
       yearGroup: 'Y4',
       totalTimeMins: timeMins,
-      adhdPauseIntervalMins: sId === 'lara' ? 4 : 5,
+      adhdPauseIntervalMins: sId === studentIdAt(1) ? 4 : 5,
       adhdPauseDurationSeconds: 30,
       questions: generatedQuestions,
     };

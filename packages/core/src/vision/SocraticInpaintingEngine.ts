@@ -8,6 +8,7 @@ import type {
   InpaintingInspectionResult,
   SocraticInpaintingOverlay,
 } from '@hex-aim/types';
+import { studentIdAt } from '../identity/studentSlots.js';
 
 export class SocraticInpaintingEngine {
   private static instance: SocraticInpaintingEngine;
@@ -29,14 +30,14 @@ export class SocraticInpaintingEngine {
     pageNumber: number = 1
   ): InpaintingInspectionResult {
     // Determine student and context from submissionId
-    const isMaya = submissionId.toLowerCase().includes('maya');
+    const isSlot2 = submissionId.toLowerCase().includes(studentIdAt(2));
     const isMath = submissionId.toLowerCase().includes('math');
-    const studentId = isMaya ? 'maya' : 'lara';
+    const studentId = isSlot2 ? studentIdAt(2) : studentIdAt(1);
 
     const overlays: SocraticInpaintingOverlay[] = [];
 
     if (!isMath) {
-      // Science: Sound & Mediums (Lara Y4)
+      // Science: Sound & Mediums (Student A Y4)
       overlays.push({
         questionNumber: 'Q2',
         conceptId: 'Y4.SCI.SND.MEDIUM',
@@ -61,7 +62,7 @@ export class SocraticInpaintingEngine {
         remediationActionUrl: 'https://aim.getvintel.com/sprint/preview?concept=Y4.SCI.SND.MEDIUM',
       });
     } else {
-      // Maths: Place-Value & Number Line Ordering (Maya / Lara)
+      // Maths: Place-Value & Number Line Ordering (Student B / Student A)
       overlays.push({
         questionNumber: 'Q4',
         conceptId: 'Y4.MATH.NPV.5DIGIT_ORDERING',

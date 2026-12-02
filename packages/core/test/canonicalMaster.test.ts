@@ -33,7 +33,7 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     return null;
   };
 
-  const sampleItemsLara: AssessmentItem[] = [
+  const sampleItemsStudentA: AssessmentItem[] = [
     {
       qNum: 'Q1',
       conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
@@ -59,7 +59,7 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     },
   ];
 
-  const sampleItemsMaya: AssessmentItem[] = [
+  const sampleItemsStudentB: AssessmentItem[] = [
     {
       qNum: 'Q1',
       conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
@@ -93,8 +93,8 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     });
     expect(key).toBe('asten-college:Y4:maths:w8');
 
-    const fp1 = CanonicalDeduplicator.computeLayoutFingerprint(sampleItemsLara);
-    const fp2 = CanonicalDeduplicator.computeLayoutFingerprint(sampleItemsLara);
+    const fp1 = CanonicalDeduplicator.computeLayoutFingerprint(sampleItemsStudentA);
+    const fp2 = CanonicalDeduplicator.computeLayoutFingerprint(sampleItemsStudentA);
     expect(fp1).toBe(fp2);
     expect(fp1.startsWith('fp_')).toBe(true);
   });
@@ -107,7 +107,7 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
       termWeek: 8,
     };
 
-    // 1. Lara submits first
+    // 1. Student A submits first
     let existingMaster = await mockFindCanonicalMaster(
       dedupCtx.schoolId,
       dedupCtx.yearGroup,
@@ -116,24 +116,24 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     );
     expect(existingMaster).toBeNull();
 
-    const laraResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
-      studentId: 'lara',
+    const studentAResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
+      studentId: 'stu_test_a',
       guardianId: 'guardian_dad',
       rawScore: 1,
       totalScore: 3,
       percentage: 33,
-      items: sampleItemsLara,
-      sourceImageUrls: ['https://example.com/lara_p1.jpg'],
+      items: sampleItemsStudentA,
+      sourceImageUrls: ['https://example.com/stu_test_a_p1.jpg'],
     });
 
-    expect(laraResult.isNewMaster).toBe(true);
-    expect(laraResult.master.schemaQuestions.length).toBe(3);
-    expect(laraResult.submission.canonicalMasterId).toBe(laraResult.master.id);
+    expect(studentAResult.isNewMaster).toBe(true);
+    expect(studentAResult.master.schemaQuestions.length).toBe(3);
+    expect(studentAResult.submission.canonicalMasterId).toBe(studentAResult.master.id);
 
     // Save master to storage
-    masterStore.set(laraResult.master.id, laraResult.master);
+    masterStore.set(studentAResult.master.id, studentAResult.master);
 
-    // 2. Maya submits for same classroom assessment
+    // 2. Student B submits for same classroom assessment
     existingMaster = await mockFindCanonicalMaster(
       dedupCtx.schoolId,
       dedupCtx.yearGroup,
@@ -141,28 +141,28 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
       dedupCtx.termWeek
     );
     expect(existingMaster).not.toBeNull();
-    expect(existingMaster?.id).toBe(laraResult.master.id);
+    expect(existingMaster?.id).toBe(studentAResult.master.id);
 
-    const mayaResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
-      studentId: 'maya',
+    const studentBResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
+      studentId: 'stu_test_b',
       guardianId: 'guardian_dad',
       rawScore: 2,
       totalScore: 3,
       percentage: 67,
-      items: sampleItemsMaya,
-      sourceImageUrls: ['https://example.com/maya_p1.jpg'],
+      items: sampleItemsStudentB,
+      sourceImageUrls: ['https://example.com/stu_test_b_p1.jpg'],
     });
 
-    expect(mayaResult.isNewMaster).toBe(false);
-    expect(mayaResult.master.id).toBe(laraResult.master.id);
-    expect(mayaResult.submission.canonicalMasterId).toBe(laraResult.master.id);
+    expect(studentBResult.isNewMaster).toBe(false);
+    expect(studentBResult.master.id).toBe(studentAResult.master.id);
+    expect(studentBResult.submission.canonicalMasterId).toBe(studentAResult.master.id);
 
     // Delta verification
-    expect(mayaResult.delta).toBeDefined();
-    expect(mayaResult.delta?.matchedQuestionCount).toBe(3);
-    expect(mayaResult.delta?.coveragePct).toBe(100);
-    expect(mayaResult.delta?.deltaItems[0]?.status).toBe('pass');
-    expect(mayaResult.delta?.deltaItems[2]?.errorClass).toBe('ERR_INTERVAL_DECODE');
+    expect(studentBResult.delta).toBeDefined();
+    expect(studentBResult.delta?.matchedQuestionCount).toBe(3);
+    expect(studentBResult.delta?.coveragePct).toBe(100);
+    expect(studentBResult.delta?.deltaItems[0]?.status).toBe('pass');
+    expect(studentBResult.delta?.deltaItems[2]?.errorClass).toBe('ERR_INTERVAL_DECODE');
   });
 
   it('correctly reports partial coverage when student sheet is incomplete', () => {

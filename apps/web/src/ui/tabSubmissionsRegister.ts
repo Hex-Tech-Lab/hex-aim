@@ -1,4 +1,9 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderSubmissionsRegisterTab(): string {
+  return applyStudentSlotTokens(renderSubmissionsRegisterTabRaw());
+}
+
+function renderSubmissionsRegisterTabRaw(): string {
   return `  <!-- TAB 4: Scanned Submissions Register & De-skew Gallery -->
   <div id="tab-submissions-register" class="tab-pane">
     <!-- Top Overview KPIs -->
@@ -61,11 +66,11 @@ export function renderSubmissionsRegisterTab(): string {
           </label>
           <div class="filter-pill-group">
             <button class="filter-pill active" onclick="filterSubmissions('all', null)">All (52)</button>
-            <button class="filter-pill" onclick="filterSubmissions('lara', null)">👧 Lara</button>
-            <button class="filter-pill" onclick="filterSubmissions('maya', null)">👧 Maya</button>
-            <button class="filter-pill" onclick="filterSubmissions('youssef', null)">👦 Youssef</button>
-            <button class="filter-pill" onclick="filterSubmissions('omar', null)">👦 Omar</button>
-            <button class="filter-pill" onclick="filterSubmissions('nour', null)">👧 Nour</button>
+            <button class="filter-pill" onclick="filterSubmissions('__S1_ID__', null)">👧 __S1_NAME__</button>
+            <button class="filter-pill" onclick="filterSubmissions('__S2_ID__', null)">👧 __S2_NAME__</button>
+            <button class="filter-pill" onclick="filterSubmissions('__S3_ID__', null)">👦 __S3_NAME__</button>
+            <button class="filter-pill" onclick="filterSubmissions('__S4_ID__', null)">👦 __S4_NAME__</button>
+            <button class="filter-pill" onclick="filterSubmissions('__S5_ID__', null)">👧 __S5_NAME__</button>
           </div>
 
           <label style="font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-left: 10px;">
@@ -96,14 +101,14 @@ export function renderSubmissionsRegisterTab(): string {
 
     <!-- VIEW 1: GROUPED BY ASSESSMENT PACKET (Default) -->
     <div id="submissions-grouped-container" class="packets-list">
-      <!-- Packet 1: Science W8 Lara -->
-      <div class="packet-card" data-student="lara" data-subject="science">
+      <!-- Packet 1: Science W8 __S1_NAME__ -->
+      <div class="packet-card" data-student="__S1_ID__" data-subject="science">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-cyan">Science</span>
               <h3>Y4 Science Week 8: Sound & Auditory Vibrations</h3>
-              <span class="badge badge-green">Lara (Year 4)</span>
+              <span class="badge badge-green">__S1_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-24</strong></span> •
@@ -199,14 +204,14 @@ export function renderSubmissionsRegisterTab(): string {
         </div>
       </div>
 
-      <!-- Packet 2: Maths W8 Lara -->
-      <div class="packet-card" data-student="lara" data-subject="maths">
+      <!-- Packet 2: Maths W8 __S1_NAME__ -->
+      <div class="packet-card" data-student="__S1_ID__" data-subject="maths">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-yellow">Maths</span>
               <h3>Y4 Maths Week 8: Decimals & Place Value Alignment</h3>
-              <span class="badge badge-green">Lara (Year 4)</span>
+              <span class="badge badge-green">__S1_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-21</strong></span> •
@@ -280,14 +285,14 @@ export function renderSubmissionsRegisterTab(): string {
         </div>
       </div>
 
-      <!-- Packet 3: English W7 Lara -->
-      <div class="packet-card" data-student="lara" data-subject="english">
+      <!-- Packet 3: English W7 __S1_NAME__ -->
+      <div class="packet-card" data-student="__S1_ID__" data-subject="english">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-purple">English</span>
               <h3>Y4 English Week 7: Suffixes, Prefixes & Sentence Syntax</h3>
-              <span class="badge badge-green">Lara (Year 4)</span>
+              <span class="badge badge-green">__S1_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-18</strong></span> •
@@ -312,14 +317,14 @@ export function renderSubmissionsRegisterTab(): string {
         </div>
       </div>
 
-      <!-- Packet 4: Science W7 Maya -->
-      <div class="packet-card" data-student="maya" data-subject="science">
+      <!-- Packet 4: Science W7 __S2_NAME__ -->
+      <div class="packet-card" data-student="__S2_ID__" data-subject="science">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-cyan">Science</span>
               <h3>Y4 Science Week 7: Electrical Circuits & Conductors</h3>
-              <span class="badge badge-purple">Maya (Year 4)</span>
+              <span class="badge badge-purple">__S2_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-17</strong></span> •
@@ -330,28 +335,28 @@ export function renderSubmissionsRegisterTab(): string {
             </div>
           </div>
           <div class="packet-actions">
-            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-sci-w7-maya', 0)">
+            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-sci-w7-__S2_ID__', 0)">
               🔍 Inspect High-Res Pages
             </button>
           </div>
         </div>
 
         <div class="pages-carousel">
-          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-maya', 0)"><div class="page-thumb-badge">Page 1 / 4</div><div class="page-canvas-preview"><div class="doc-header-line"></div><div class="doc-box"><span class="doc-stamp-pass">Q1-2: 4/4 ✓</span><span class="doc-ink-mark">Closed vs open circuit</span></div></div><div class="page-meta-footer"><span>Q1 – Q2</span><span class="deskew-tag">📐 +1.2°</span></div></div>
-          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-maya', 1)"><div class="page-thumb-badge">Page 2 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q3-4: 5/5 ✓</span><span class="doc-ink-mark">Switch operation & battery polarity</span></div></div><div class="page-meta-footer"><span>Q3 – Q4</span><span class="deskew-tag">📐 +1.1°</span></div></div>
-          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-maya', 2)"><div class="page-thumb-badge">Page 3 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q5-7: 6/6 ✓</span><span class="doc-ink-mark">Conductors vs Insulators</span></div></div><div class="page-meta-footer"><span>Q5 – Q7</span><span class="deskew-tag">📐 +1.4°</span></div></div>
-          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-maya', 3)"><div class="page-thumb-badge">Page 4 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q8-9: 4/5 ✓</span><span class="doc-ink-mark">Circuit schematic drawing</span></div><div class="doc-teacher-grade">Teacher Mark: 19/20</div></div><div class="page-meta-footer"><span>Q8 – Q9</span><span class="deskew-tag">📐 +1.0°</span></div></div>
+          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-__S2_ID__', 0)"><div class="page-thumb-badge">Page 1 / 4</div><div class="page-canvas-preview"><div class="doc-header-line"></div><div class="doc-box"><span class="doc-stamp-pass">Q1-2: 4/4 ✓</span><span class="doc-ink-mark">Closed vs open circuit</span></div></div><div class="page-meta-footer"><span>Q1 – Q2</span><span class="deskew-tag">📐 +1.2°</span></div></div>
+          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-__S2_ID__', 1)"><div class="page-thumb-badge">Page 2 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q3-4: 5/5 ✓</span><span class="doc-ink-mark">Switch operation & battery polarity</span></div></div><div class="page-meta-footer"><span>Q3 – Q4</span><span class="deskew-tag">📐 +1.1°</span></div></div>
+          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-__S2_ID__', 2)"><div class="page-thumb-badge">Page 3 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q5-7: 6/6 ✓</span><span class="doc-ink-mark">Conductors vs Insulators</span></div></div><div class="page-meta-footer"><span>Q5 – Q7</span><span class="deskew-tag">📐 +1.4°</span></div></div>
+          <div class="page-thumb-card" onclick="openScanModal('pkt-sci-w7-__S2_ID__', 3)"><div class="page-thumb-badge">Page 4 / 4</div><div class="page-canvas-preview"><div class="doc-box"><span class="doc-stamp-pass">Q8-9: 4/5 ✓</span><span class="doc-ink-mark">Circuit schematic drawing</span></div><div class="doc-teacher-grade">Teacher Mark: 19/20</div></div><div class="page-meta-footer"><span>Q8 – Q9</span><span class="deskew-tag">📐 +1.0°</span></div></div>
         </div>
       </div>
 
       <!-- Additional Packets (Packets 5 to 8) -->
-      <div class="packet-card" data-student="maya" data-subject="maths">
+      <div class="packet-card" data-student="__S2_ID__" data-subject="maths">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-yellow">Maths</span>
               <h3>Y4 Maths Week 7: Fractions & Decimals Equivalence</h3>
-              <span class="badge badge-purple">Maya (Year 4)</span>
+              <span class="badge badge-purple">__S2_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-14</strong></span> •
@@ -361,18 +366,18 @@ export function renderSubmissionsRegisterTab(): string {
             </div>
           </div>
           <div class="packet-actions">
-            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-math-w7-maya', 0)">🔍 Inspect High-Res Pages</button>
+            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-math-w7-__S2_ID__', 0)">🔍 Inspect High-Res Pages</button>
           </div>
         </div>
       </div>
 
-      <div class="packet-card" data-student="lara" data-subject="science">
+      <div class="packet-card" data-student="__S1_ID__" data-subject="science">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-cyan">Science</span>
               <h3>Y4 Science Week 6: Living Things & Habitats</h3>
-              <span class="badge badge-green">Lara (Year 4)</span>
+              <span class="badge badge-green">__S1_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-10</strong></span> •
@@ -382,18 +387,18 @@ export function renderSubmissionsRegisterTab(): string {
             </div>
           </div>
           <div class="packet-actions">
-            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-sci-w6-lara', 0)">🔍 Inspect High-Res Pages</button>
+            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-sci-w6-__S1_ID__', 0)">🔍 Inspect High-Res Pages</button>
           </div>
         </div>
       </div>
 
-      <div class="packet-card" data-student="lara" data-subject="maths">
+      <div class="packet-card" data-student="__S1_ID__" data-subject="maths">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-yellow">Maths</span>
               <h3>Y4 Maths Week 6: Multi-digit Column Addition</h3>
-              <span class="badge badge-green">Lara (Year 4)</span>
+              <span class="badge badge-green">__S1_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-07</strong></span> •
@@ -403,18 +408,18 @@ export function renderSubmissionsRegisterTab(): string {
             </div>
           </div>
           <div class="packet-actions">
-            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-math-w6-lara', 0)">🔍 Inspect High-Res Pages</button>
+            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-math-w6-__S1_ID__', 0)">🔍 Inspect High-Res Pages</button>
           </div>
         </div>
       </div>
 
-      <div class="packet-card" data-student="maya" data-subject="english">
+      <div class="packet-card" data-student="__S2_ID__" data-subject="english">
         <div class="packet-header">
           <div class="packet-meta">
             <div class="packet-title">
               <span class="badge badge-purple">English</span>
               <h3>Y4 English Week 6: Reading Comprehension & Inferences</h3>
-              <span class="badge badge-purple">Maya (Year 4)</span>
+              <span class="badge badge-purple">__S2_NAME__ (Year 4)</span>
             </div>
             <div class="packet-sub">
               <span>📅 Submitted: <strong>2026-10-03</strong></span> •
@@ -424,7 +429,7 @@ export function renderSubmissionsRegisterTab(): string {
             </div>
           </div>
           <div class="packet-actions">
-            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-eng-w6-maya', 0)">🔍 Inspect High-Res Pages</button>
+            <button class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 12px;" onclick="openScanModal('pkt-eng-w6-__S2_ID__', 0)">🔍 Inspect High-Res Pages</button>
           </div>
         </div>
       </div>
@@ -461,7 +466,7 @@ export function renderSubmissionsRegisterTab(): string {
           <div class="scan-paper-simulation">
             <div class="sim-header">
               <div class="sim-title">ASTEN COLLEGE • YEAR 4 FORMATIVE SCIENCE</div>
-              <div class="sim-meta">Name: <u>Lara</u> &nbsp;&nbsp;&nbsp; Date: <u>24 Oct 2026</u> &nbsp;&nbsp;&nbsp; Score: <u>14 / 20</u></div>
+              <div class="sim-meta">Name: <u>__S1_NAME__</u> &nbsp;&nbsp;&nbsp; Date: <u>24 Oct 2026</u> &nbsp;&nbsp;&nbsp; Score: <u>14 / 20</u></div>
             </div>
 
             <div class="sim-question-box ocr-box-green">
@@ -585,11 +590,11 @@ export function renderSubmissionsRegisterTab(): string {
             <span class="lang-ar-only">اختر الطالب:</span>
           </label>
           <select id="dossier-student-select" style="background: var(--astryx-bg-primary); color: var(--astryx-text-contrast); border: 1px solid var(--astryx-card-border); border-radius: 6px; padding: 6px 12px; font-size: 13px; margin-left: 8px;" onchange="loadDossierData(this.value)">
-            <option value="lara">👧 Lara Sherif (ADR-005 Primary)</option>
-            <option value="maya">👧 Maya Sherif</option>
-            <option value="youssef">👦 Youssef Kamal</option>
-            <option value="omar">👦 Omar Mahmoud</option>
-            <option value="nour">👧 Nour Hassan</option>
+            <option value="__S1_ID__">👧 __S1_NAME__ (ADR-005 Primary)</option>
+            <option value="__S2_ID__">👧 __S2_NAME__</option>
+            <option value="__S3_ID__">👦 __S3_NAME__</option>
+            <option value="__S4_ID__">👦 __S4_NAME__</option>
+            <option value="__S5_ID__">👧 __S5_NAME__</option>
           </select>
         </div>
 
@@ -635,7 +640,7 @@ export function renderSubmissionsRegisterTab(): string {
             e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
           </div>
           <div style="font-size: 11px; color: var(--muted); margin-top: 6px;">
-            <span>Cloudflare R2 Cold Archive Object: </span><code id="dossier-r2-key" style="color: var(--green);">dossiers/2026/term1/lara_archive_term1.json</code>
+            <span>Cloudflare R2 Cold Archive Object: </span><code id="dossier-r2-key" style="color: var(--green);">dossiers/2026/term1/__S1_ID___archive_term1.json</code>
           </div>
         </div>
 
@@ -657,18 +662,18 @@ export function renderSubmissionsRegisterTab(): string {
 function renderFlatPagesGrid(): string {
   // Generates 12 representative physical pages from the 52 total
   const pages = [
-    { p: 1, test: 'Science W8', q: 'Q1-Q3', student: 'Lara', deg: '+1.8°', score: 'Pass', ocr: '99.4%' },
-    { p: 2, test: 'Science W8', q: 'Q4-Q5', student: 'Lara', deg: '+1.6°', score: 'Pass', ocr: '99.5%' },
-    { p: 3, test: 'Science W8', q: 'Q6-Q7', student: 'Lara', deg: '+1.9°', score: 'Review', ocr: '99.2%' },
-    { p: 4, test: 'Science W8', q: 'Q8', student: 'Lara', deg: '+1.7°', score: 'Pass', ocr: '99.6%' },
-    { p: 5, test: 'Maths W8', q: 'Q1-Q2', student: 'Lara', deg: '-0.9°', score: 'Pass', ocr: '99.1%' },
-    { p: 6, test: 'Maths W8', q: 'Q3-Q4', student: 'Lara', deg: '-1.1°', score: 'Fail', ocr: '98.8%' },
-    { p: 7, test: 'Maths W8', q: 'Q5-Q6', student: 'Lara', deg: '-0.8°', score: 'Pass', ocr: '99.3%' },
-    { p: 8, test: 'Maths W8', q: 'Q7-Q8', student: 'Lara', deg: '-1.0°', score: 'Review', ocr: '98.6%' },
-    { p: 9, test: 'Maths W8', q: 'Q9-Q10', student: 'Lara', deg: '-0.7°', score: 'Pass', ocr: '99.2%' },
-    { p: 10, test: 'English W7', q: 'Q1-Q3', student: 'Lara', deg: '+0.4°', score: 'Pass', ocr: '99.7%' },
-    { p: 11, test: 'Science W7', q: 'Q1-Q2', student: 'Maya', deg: '+1.2°', score: 'Pass', ocr: '99.5%' },
-    { p: 12, test: 'Maths W7', q: 'Q1-Q2', student: 'Maya', deg: '-1.5°', score: 'Pass', ocr: '99.1%' },
+    { p: 1, test: 'Science W8', q: 'Q1-Q3', student: '__S1_NAME__', deg: '+1.8°', score: 'Pass', ocr: '99.4%' },
+    { p: 2, test: 'Science W8', q: 'Q4-Q5', student: '__S1_NAME__', deg: '+1.6°', score: 'Pass', ocr: '99.5%' },
+    { p: 3, test: 'Science W8', q: 'Q6-Q7', student: '__S1_NAME__', deg: '+1.9°', score: 'Review', ocr: '99.2%' },
+    { p: 4, test: 'Science W8', q: 'Q8', student: '__S1_NAME__', deg: '+1.7°', score: 'Pass', ocr: '99.6%' },
+    { p: 5, test: 'Maths W8', q: 'Q1-Q2', student: '__S1_NAME__', deg: '-0.9°', score: 'Pass', ocr: '99.1%' },
+    { p: 6, test: 'Maths W8', q: 'Q3-Q4', student: '__S1_NAME__', deg: '-1.1°', score: 'Fail', ocr: '98.8%' },
+    { p: 7, test: 'Maths W8', q: 'Q5-Q6', student: '__S1_NAME__', deg: '-0.8°', score: 'Pass', ocr: '99.3%' },
+    { p: 8, test: 'Maths W8', q: 'Q7-Q8', student: '__S1_NAME__', deg: '-1.0°', score: 'Review', ocr: '98.6%' },
+    { p: 9, test: 'Maths W8', q: 'Q9-Q10', student: '__S1_NAME__', deg: '-0.7°', score: 'Pass', ocr: '99.2%' },
+    { p: 10, test: 'English W7', q: 'Q1-Q3', student: '__S1_NAME__', deg: '+0.4°', score: 'Pass', ocr: '99.7%' },
+    { p: 11, test: 'Science W7', q: 'Q1-Q2', student: '__S2_NAME__', deg: '+1.2°', score: 'Pass', ocr: '99.5%' },
+    { p: 12, test: 'Maths W7', q: 'Q1-Q2', student: '__S2_NAME__', deg: '-1.5°', score: 'Pass', ocr: '99.1%' },
   ];
 
   return pages.map(item => `

@@ -44,7 +44,7 @@ describe('Wave 21: Socratic Audio Coaching & Oral Evaluation API', () => {
         drillQuestion: 'If there are zero hundreds in 24,106, who is guarding the hundreds chair?',
         targetConceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
         expectedKeywords: ['zero', 'guards', 'chair', 'hundreds', 'place-value'],
-        studentName: 'Lara',
+        studentName: 'Student A',
       }),
     });
 

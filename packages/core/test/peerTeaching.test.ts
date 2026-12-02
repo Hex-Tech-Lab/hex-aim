@@ -4,22 +4,22 @@ import { PeerTeachingEngine } from '../src/socratic/PeerTeachingEngine.js';
 describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
   const engine = new PeerTeachingEngine();
 
-  it('generates reciprocal sibling pairing between Lara and Maya', () => {
-    const pairing = engine.generatePairing('lara', 'maya', new Date('2026-10-28T12:00:00Z'));
+  it('generates reciprocal sibling pairing between Student A and Student B', () => {
+    const pairing = engine.generatePairing('stu_test_a', 'stu_test_b', new Date('2026-10-28T12:00:00Z'));
 
-    expect(pairing.sessionId).toContain('peer_sess_2026-10-28_lara_maya');
+    expect(pairing.sessionId).toContain('peer_sess_2026-10-28_stu_test_a_stu_test_b');
     expect(pairing.activeCardsCount).toBe(2);
-    expect(pairing.primaryPairing.scienceLead.tutorStudentName).toBe('Lara');
-    expect(pairing.primaryPairing.scienceLead.learnerStudentName).toBe('Maya');
+    expect(pairing.primaryPairing.scienceLead.tutorStudentName).toBe('Student A');
+    expect(pairing.primaryPairing.scienceLead.learnerStudentName).toBe('Student B');
     expect(pairing.primaryPairing.scienceLead.subject).toBe('science');
 
-    expect(pairing.primaryPairing.mathsLead.tutorStudentName).toBe('Maya');
-    expect(pairing.primaryPairing.mathsLead.learnerStudentName).toBe('Lara');
+    expect(pairing.primaryPairing.mathsLead.tutorStudentName).toBe('Student B');
+    expect(pairing.primaryPairing.mathsLead.learnerStudentName).toBe('Student A');
     expect(pairing.primaryPairing.mathsLead.subject).toBe('maths');
   });
 
   it('scaffolds bilingual Socratic discovery rubrics with English and Arabic', () => {
-    const card = engine.generateDialogueCard('lara', 'maya', 'science');
+    const card = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
 
     expect(card.hookPrompt.en).toContain('outer space');
     expect(card.hookPrompt.ar).toContain('الفضاء الخارجي');
@@ -35,15 +35,15 @@ describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
   });
 
   it('enforces ADHD-friendly micro-sprint durations of 8 minutes', () => {
-    const scienceCard = engine.generateDialogueCard('lara', 'maya', 'science');
-    const mathsCard = engine.generateDialogueCard('maya', 'lara', 'maths');
+    const scienceCard = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
+    const mathsCard = engine.generateDialogueCard('stu_test_b', 'stu_test_a', 'maths');
 
     expect(scienceCard.recommendedDurationMins).toBeLessThanOrEqual(8);
     expect(mathsCard.recommendedDurationMins).toBe(8);
   });
 
   it('evaluates peer dialogue responses and awards confidence gains', () => {
-    const scienceCard = engine.generateDialogueCard('lara', 'maya', 'science');
+    const scienceCard = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
     
     // Successful peer interaction mentioning vacuum / particles
     const resultSuccess = engine.evaluatePeerInteraction(
@@ -64,6 +64,6 @@ describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
     );
     expect(resultIncomplete.success).toBe(false);
     expect(resultIncomplete.confidenceGain).toBe(5);
-    expect(resultIncomplete.feedback.en).toContain('Prompt Maya once more');
+    expect(resultIncomplete.feedback.en).toContain('Prompt Student B once more');
   });
 });

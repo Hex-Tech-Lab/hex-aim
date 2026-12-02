@@ -50,7 +50,7 @@ describe('Wave 14: Multi-Guardian Role-Based Access Control (RBAC) & Synchronize
   const sampleFamily: FamilyUnit = {
     id: 'family_asten_401',
     name: 'Future Family (Asten College)',
-    studentIds: ['lara', 'maya'],
+    studentIds: ['stu_test_a', 'stu_test_b'],
     guardians: [
       {
         guardianId: 'guardian_dad',
@@ -83,7 +83,7 @@ describe('Wave 14: Multi-Guardian Role-Based Access Control (RBAC) & Synchronize
     const resolvedDad = await manager.getFamilyForChat('5055012900', mockStorage);
     expect(resolvedDad).not.toBeNull();
     expect(resolvedDad?.name).toBe('Future Family (Asten College)');
-    expect(resolvedDad?.studentIds).toEqual(['lara', 'maya']);
+    expect(resolvedDad?.studentIds).toEqual(['stu_test_a', 'stu_test_b']);
 
     const resolvedMom = await manager.getFamilyForChat('987654321', mockStorage);
     expect(resolvedMom?.id).toBe('family_asten_401');

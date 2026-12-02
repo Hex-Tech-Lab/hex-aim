@@ -2,6 +2,7 @@ import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
 
 import type { OverviewLang } from './familyOverview.js';
 import { percentOf } from './familyOverview.js';
+import { arabicNameAt, displayNameAt, studentIdAt } from '../identity/studentSlots.js';
 
 export interface SubjectStat {
   tests: number;
@@ -77,7 +78,7 @@ function pad(text: string, width: number): string {
   return text.length >= width ? text.slice(0, width) : text + ' '.repeat(width - text.length);
 }
 
-function lmsCell(snapshot: LmsSnapshot | null, key: string, child: 'Lara' | 'Maya'): string {
+function lmsCell(snapshot: LmsSnapshot | null, key: string, child: string): string {
   if (!snapshot) return '—';
   const entry = Object.entries(snapshot.subjectProgress).find(([label]) => lmsSubjectKey(label) === key);
   const value = entry?.[1][child];
@@ -94,26 +95,28 @@ function testCell(stat: SubjectStat | undefined): string {
  */
 export function renderSubjectOverview(
   snapshot: LmsSnapshot | null,
-  laraSubs: AssessmentSubmission[],
-  mayaSubs: AssessmentSubmission[],
+  slot1Subs: AssessmentSubmission[],
+  slot2Subs: AssessmentSubmission[],
   lang: OverviewLang,
 ): string {
-  const laraStats = subjectStats(laraSubs);
-  const mayaStats = subjectStats(mayaSubs);
+  const slot1Stats = subjectStats(slot1Subs);
+  const slot2Stats = subjectStats(slot2Subs);
   const keys = [...new Set([
     ...(snapshot ? Object.keys(snapshot.subjectProgress).map(lmsSubjectKey) : []),
-    ...Object.keys(laraStats),
-    ...Object.keys(mayaStats),
+    ...Object.keys(slot1Stats),
+    ...Object.keys(slot2Stats),
   ])].sort();
+  const first = studentIdAt(1);
+  const second = studentIdAt(2);
   const head = lang === 'ar'
-    ? `${pad('المادة', 12)}│ لارا LMS │ لارا اختبارات │ مايا LMS │ مايا اختبارات`
-    : `${pad('Subject', 12)}│ Lara LMS │ Lara tests   │ Maya LMS │ Maya tests`;
+    ? `${pad('المادة', 12)}│ ${arabicNameAt(1)} LMS │ ${arabicNameAt(1)} اختبارات │ ${arabicNameAt(2)} LMS │ ${arabicNameAt(2)} اختبارات`
+    : `${pad('Subject', 12)}│ ${displayNameAt(1)} LMS │ ${displayNameAt(1)} tests   │ ${displayNameAt(2)} LMS │ ${displayNameAt(2)} tests`;
   const rows = keys.map((k) => [
     pad(display(k, lang), 12),
-    pad(lmsCell(snapshot, k, 'Lara'), 9),
-    pad(testCell(laraStats[k]), 13),
-    pad(lmsCell(snapshot, k, 'Maya'), 9),
-    testCell(mayaStats[k]),
+    pad(lmsCell(snapshot, k, first), 9),
+    pad(testCell(slot1Stats[k]), 13),
+    pad(lmsCell(snapshot, k, second), 9),
+    testCell(slot2Stats[k]),
   ].join('│ ').replace(/│ $/, ''));
   if (rows.length === 0) {
     return lang === 'ar'

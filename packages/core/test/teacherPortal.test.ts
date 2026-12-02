@@ -10,7 +10,7 @@ describe('Wave 27: Teacher Institutional Analytics Portal', () => {
     expect(metrics.schoolName).toContain('Asten College');
     expect(metrics.yearGroup).toBe('Y4');
     expect(metrics.totalStudents).toBe(5);
-    expect(metrics.accommodatedStudentsCount).toBe(2); // Lara and Youssef
+    expect(metrics.accommodatedStudentsCount).toBe(2); // Student A and Student C
     expect(metrics.cohortAverageMastery).toBeGreaterThanOrEqual(80);
     expect(metrics.subjectPerformance.science).toBeDefined();
     expect(metrics.subjectPerformance.maths).toBeDefined();
@@ -23,7 +23,7 @@ describe('Wave 27: Teacher Institutional Analytics Portal', () => {
     expect(soundConcept).toBeDefined();
     expect(soundConcept?.status).toBe('critical_gap');
     expect(soundConcept?.masteryPercentage).toBe(68);
-    expect(soundConcept?.studentsAtRisk).toContain('Lara');
+    expect(soundConcept?.studentsAtRisk).toContain('Student A');
 
     const particlesConcept = metrics.conceptHeatmap.find((c) => c.conceptCode === 'Y4.SCI.MAT.PARTICLES');
     expect(particlesConcept?.status).toBe('mastered');
@@ -33,18 +33,18 @@ describe('Wave 27: Teacher Institutional Analytics Portal', () => {
     const csv = engine.exportCohortCsv('asten-college', 'Y4');
 
     expect(csv).toContain('Student ID,Student Name,Year Group');
-    expect(csv).toContain('"Lara"');
-    expect(csv).toContain('YES'); // Lara needs sensory scaffold
-    expect(csv).toContain('"Maya"');
-    expect(csv).toContain('NO'); // Maya does not need sensory scaffold
+    expect(csv).toContain('"Student A"');
+    expect(csv).toContain('YES'); // Student A needs sensory scaffold
+    expect(csv).toContain('"Student B"');
+    expect(csv).toContain('NO'); // Student B does not need sensory scaffold
   });
 
   it('records teacher observation notes with ISO timestamps', () => {
     const result = engine.recordTeacherObservation(
       'asten-college',
-      'lara',
+      'stu_test_a',
       'Y4.SCI.SND.MEDIUM',
-      'Lara responded very positively to the domino particle analogy.'
+      'Student A responded very positively to the domino particle analogy.'
     );
 
     expect(result.recorded).toBe(true);

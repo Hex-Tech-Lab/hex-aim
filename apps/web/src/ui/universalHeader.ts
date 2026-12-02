@@ -1,3 +1,4 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export interface BreadcrumbAction {
   labelEn: string;
   labelAr: string;
@@ -22,6 +23,10 @@ export interface UniversalHeaderOptions {
 }
 
 export function renderUniversalHeader(options: UniversalHeaderOptions = {}): string {
+  return applyStudentSlotTokens(renderUniversalHeaderRaw(options));
+}
+
+function renderUniversalHeaderRaw(options: UniversalHeaderOptions = {}): string {
   const { breadcrumb } = options;
   const returnUrl = breadcrumb?.returnUrl || '/';
   const returnLabelEn = breadcrumb?.returnLabelEn || '← Console';
@@ -78,14 +83,14 @@ export function renderUniversalHeader(options: UniversalHeaderOptions = {}): str
             <span class="lang-en-only">Mock Exam Simulators</span>
             <span class="lang-ar-only">محاكيات الامتحانات التجريبية</span>
           </div>
-          <a href="/exam/exam_y4_sci_term1?student=lara" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_sci_term1?student=__S1_ID__" class="portal-dropdown-item">
             <span>🔬</span>
             <div>
               <div><span class="lang-en-only">Science Exam Simulator</span><span class="lang-ar-only">امتحان العلوم التجريبي</span></div>
               <div style="font-size: 10px; color: var(--muted);"><span class="lang-en-only">Year 4 • 15m ADHD Paced</span><span class="lang-ar-only">الصف الرابع • فترات راحة ADHD</span></div>
             </div>
           </a>
-          <a href="/exam/exam_y4_math_term1?student=lara" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_math_term1?student=__S1_ID__" class="portal-dropdown-item">
             <span>📐</span>
             <div>
               <div><span class="lang-en-only">Maths Exam Simulator</span><span class="lang-ar-only">امتحان الرياضيات التجريبي</span></div>
@@ -172,6 +177,10 @@ export function renderUniversalHeader(options: UniversalHeaderOptions = {}): str
 }
 
 export function renderUniversalHeaderScripts(): string {
+  return applyStudentSlotTokens(renderUniversalHeaderScriptsRaw());
+}
+
+function renderUniversalHeaderScriptsRaw(): string {
   return `
     function applyTheme(theme) {
       const isLight = theme === 'light';
