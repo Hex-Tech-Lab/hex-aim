@@ -1,0 +1,21 @@
+packages/core/test/canonicalTemplate.test.ts
+  s_99ed77941625bd::t_c750f51f7a0b47 28-31,38
+  s_99ed77941625bd::t_91050660ff0f91 14-16,24-25
+  s_99ed77941625bd::t_c477284867520b 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2be58ff343faa1f408a2459f4cfc9da6a51989c",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "unknown"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
