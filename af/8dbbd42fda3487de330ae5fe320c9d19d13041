@@ -1,0 +1,43 @@
+packages/core/test/canonicalTemplate.test.ts
+  s_99ed77941625bd::t_0534718cca3737 1,4,8-12
+packages/core/test/warmPool.test.ts
+  s_99ed77941625bd::t_a1e3fe5ba8f500 90
+  s_99ed77941625bd::t_6f4f504b75f896 2
+  s_99ed77941625bd::t_f928ac089ac15c 92-100,107,109
+  s_99ed77941625bd::t_293356e5a4e7f8 72,75
+  s_99ed77941625bd::t_923ea0f4b4623b 113-114
+  s_99ed77941625bd::t_2d91b7e891ceb3 35-41
+  s_99ed77941625bd::t_c505c47a1a8f83 25-27
+  s_99ed77941625bd::t_6b7d13d5e9afdf 82-83
+  s_99ed77941625bd::t_3c79200264a6d1 69-71
+  s_99ed77941625bd::t_262c78cd313980 86-89
+  s_99ed77941625bd::t_9097b8b0590ab7 91
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_2917c34c406987 82-86
+packages/core/src/compilers/WarmBrowserPoolCompiler.ts
+  s_99ed77941625bd::t_21674329589277 39-43
+  s_99ed77941625bd::t_4a2a0e2118d146 161-162,168,170-172
+  s_99ed77941625bd::t_b8aae09efdf931 2,9-10,15,17-20,25-27,33-34,54-55,58-59,61,64-67,70-75,78-109,124-131,133,145,148,153-154,156-160,163-167,169,173-196,198-207,209
+packages/core/test/designTargets.ts
+  s_99ed77941625bd::t_b3a390c7a4d596 22-24
+packages/core/package.json
+  s_99ed77941625bd::t_7ccafd1d8def9d 14
+pnpm-lock.yaml
+  s_99ed77941625bd::t_feb2c5d5f63363 98-100,1098-1101,2127-2128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "af8dbbd42fda3487de330ae5fe320c9d19d13041",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
