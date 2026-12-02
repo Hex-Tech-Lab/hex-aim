@@ -29,8 +29,8 @@ Wave 31 introduces the **Generative Mock Engine** (`GenerativeMockEngine.ts`), w
 +--------------------------------------------------------------------------------+
                                        |
     [ CognitiveDecayEngine ]           |       [ Student Profile Vault ]
-      - Ebbinghaus S_n Half-Life       |         - Lara: Moderate Rush Risk
-      - Critical Decayed Concepts      |         - Maya: Optimal Flow
+      - Ebbinghaus S_n Half-Life       |         - Student A: Moderate Rush Risk
+      - Critical Decayed Concepts      |         - Student B: Optimal Flow
                                        v
                      +-----------------------------------+
                      |      GenerativeMockEngine         |
@@ -68,7 +68,7 @@ Wave 31 introduces the **Generative Mock Engine** (`GenerativeMockEngine.ts`), w
 #### B. Generative Mock Engine (`packages/core/src/simulation/GenerativeMockEngine.ts`)
 - Implements `predictReadiness(...)`:
   - Dynamically computes baseline readiness based on empirical student profile and decay penalties for identified weak concepts.
-  - Generates realistic confidence intervals (e.g., Lara predicted at 79% [75%–83%] for Maths due to place value column and negative number decay).
+  - Generates realistic confidence intervals (e.g., Student A predicted at 79% [75%–83%] for Maths due to place value column and negative number decay).
 - Implements `generateMockExam(...)`:
   - Dynamically synthesizes questions across Mathematics, Science, and English.
   - Automatically registers the synthesized paper into `ExamSimulationEngine.getInstance().registerExam(...)`, enabling immediate sitting without page refresh.

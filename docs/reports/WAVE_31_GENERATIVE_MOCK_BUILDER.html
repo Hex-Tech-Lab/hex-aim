@@ -128,8 +128,8 @@
       <h2>2. Architecture & Data Flow</h2>
       <pre>
 [ CognitiveDecayEngine ]       [ Student Profiles ]
-  - Decay R(t) = R_0 * 2^(-t/S)   - Lara: Rush Risk / Pacing 18m
-  - Critical Gap Identification  - Maya: Flow / Pacing 15m
+  - Decay R(t) = R_0 * 2^(-t/S)   - Student A: Rush Risk / Pacing 18m
+  - Critical Gap Identification  - Student B: Flow / Pacing 15m
            \                     /
             v                   v
       +-------------------------------+
@@ -143,7 +143,7 @@
            v          v          v
       +-------------------------------+
       |  ExamSimulationEngine (Live)  |
-      |   /exam/&lt;mockId&gt;?student=lara  |
+      |   /exam/&lt;mockId&gt;?student=student-a  |
       +-------------------------------+
       </pre>
     </div>
@@ -170,7 +170,7 @@
             <td>5.95s across 33 suites</td>
           </tr>
           <tr>
-            <td>API Route: <code>GET /api/exam/predictive-readiness/lara</code></td>
+            <td>API Route: <code>GET /api/exam/predictive-readiness/student-a</code></td>
             <td><strong style="color: #34d399;">PASS (200 OK)</strong></td>
             <td>79% predicted (CI: 75%–83%)</td>
           </tr>

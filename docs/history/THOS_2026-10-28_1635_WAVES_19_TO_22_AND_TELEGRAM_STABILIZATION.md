@@ -10,7 +10,7 @@
 
 ## 1. Mandatory Operating Principles & Verification Philosophy
 
-1. **Step-by-Step Architecture**: Every design decision was grounded in primary domain requirements: the Asten College British/MoE curriculum boundary, ADHD-adapted micro-sprints (6–10 minutes), and zero-competition twin dynamics (Lara vs. Maya).
+1. **Step-by-Step Architecture**: Every design decision was grounded in primary domain requirements: the Asten College British/MoE curriculum boundary, ADHD-adapted micro-sprints (6–10 minutes), and zero-competition twin dynamics (Student A vs. Student B).
 2. **"Plan 10x, Verify 10x, Execute 1x"**: Every component was validated across local unit tests, compiled build pipelines, and production HTTP probes before reporting completion.
 3. **No Over-Summarization**: Breakthrough code differentials, exact formulas, troubleshooting iterations, and the sacred session bridge are preserved in full.
 
@@ -18,7 +18,7 @@
 
 ## 2. Executive Summary
 
-`hex-aim` automates primary school educational diagnostics and Socratic remediation sprints, transforming classroom quiz papers into targeted 8-minute micro-interventions. In this session, the system delivered Waves 19 through 22: a Dynamic Curriculum Concept Dependency DAG, a sub-100ms Live Vector PDF Micro-Service (Approach C), an interactive vanilla JS Socratic audio coaching player (strictly zero JSX, zero SSE), and an Ebbinghaus mathematical cognitive mastery decay engine tailored to student ADHD/working memory profiles. The Telegram mobile bot was overhauled into clean, monospace 2-column comparative tables (`Dimension | Lara | Maya`) wrapped in `<pre>` tags to prevent mobile wrapping, while background instruction polling was hardened into a continuous 5-minute daemon cron. The immediate next action is implementing **Wave 23: 2-Way School MIS / Classwork Integration (SIMS/Classroom/Teams)**.
+`hex-aim` automates primary school educational diagnostics and Socratic remediation sprints, transforming classroom quiz papers into targeted 8-minute micro-interventions. In this session, the system delivered Waves 19 through 22: a Dynamic Curriculum Concept Dependency DAG, a sub-100ms Live Vector PDF Micro-Service (Approach C), an interactive vanilla JS Socratic audio coaching player (strictly zero JSX, zero SSE), and an Ebbinghaus mathematical cognitive mastery decay engine tailored to student ADHD/working memory profiles. The Telegram mobile bot was overhauled into clean, monospace 2-column comparative tables (`Dimension | Student A | Student B`) wrapped in `<pre>` tags to prevent mobile wrapping, while background instruction polling was hardened into a continuous 5-minute daemon cron. The immediate next action is implementing **Wave 23: 2-Way School MIS / Classwork Integration (SIMS/Classroom/Teams)**.
 
 ---
 
@@ -56,8 +56,8 @@
   $$R(t) = R_0 \cdot 2^{-\frac{t}{S}}$$
   where stability $S = S_0 \cdot (1.85)^{\min(k, 4)}$.
 - Differentiated profiles:
-  - **Lara**: $S_0 = 5.5 \times 0.78 \times 1.45 = 6.2\text{ days}$ with Elevator visual anchor; 8-minute micro-sprint limit.
-  - **Maya**: $S_0 = 7.5 \times 1.18 = 8.8\text{ days}$; rapid consolidation.
+  - **Student A**: $S_0 = 5.5 \times 0.78 \times 1.45 = 6.2\text{ days}$ with Elevator visual anchor; 8-minute micro-sprint limit.
+  - **Student B**: $S_0 = 7.5 \times 1.18 = 8.8\text{ days}$; rapid consolidation.
 - Created Vitest suite `packages/core/test/cognitiveDecay.test.ts` (4/4 passing). Full monorepo elevated to **90/90 passing tests**.
 - Committed as `cbfe7d2`.
 
@@ -68,11 +68,11 @@
 - Pre-compiled and deployed to Vercel production `aim.getvintel.com` (commit `76e6e7d`). Verified HTTP/2 200.
 
 ### 2026-10-28 ~15:45 — Task #TASK-20C: Telegram Monospace Table Formatting Shipped ⚠️ TROUBLESHOOTING LOOP
-- Responded to user instruction `#I:` demanding side-by-side tabular comparison (`Dimension | Lara | Maya`) instead of sequential text.
+- Responded to user instruction `#I:` demanding side-by-side tabular comparison (`Dimension | Student A | Student B`) instead of sequential text.
 - Replaced wide box-drawing cards with a compact 33-column monospace table wrapped in `<pre>` tags to prevent mobile line-wrapping on iOS and Android:
   ```text
   ┌──────────┬──────┬──────┐
-  │Dimension │ Lara │ Maya │
+  │Dimension │ Student A │ Student B │
   ├──────────┼──────┼──────┤
   │Acc. Score│  94% │  96% │
   │Trend Vel.│ +14% │  +8% │
@@ -107,7 +107,7 @@
 | Dimension | Wave 19: Curriculum DAG | Wave 20: Vector PDF Micro-Service | Wave 21: Socratic Audio Player | Wave 22: Cognitive Decay Engine | Wave 23: 2-Way School MIS Sync |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Pedagogical Intent** | Uncover root cognitive blockers across Year 3–6 curriculum boundaries. | Eliminate print friction with instant, crisp vector diagnostic sheets. | Engage verbal/auditory learners via low-pressure Socratic oral reflection. | Predict knowledge decay before failure occurs (Ebbinghaus half-life). | Bridge classroom reality with home intervention; turn teacher grading into action. |
-| **ADHD Profile Adaptation** | Visual breadcrumbs; prevents cognitive overload by surfacing 1 prerequisite at a time. | Ultra-clean high-contrast worksheets without visual clutter. | 8-minute spoken drill limit; bilingual Arabic/English scaffolding; zero alarm. | Tailored decay curves: Lara ($S_0=5.5\text{d}$, $1.45\times$ visual boost) vs Maya ($7.5\text{d}$). | Ingests teacher feedback notes directly; prevents duplicate homework stress. |
+| **ADHD Profile Adaptation** | Visual breadcrumbs; prevents cognitive overload by surfacing 1 prerequisite at a time. | Ultra-clean high-contrast worksheets without visual clutter. | 8-minute spoken drill limit; bilingual Arabic/English scaffolding; zero alarm. | Tailored decay curves: Student A ($S_0=5.5\text{d}$, $1.45\times$ visual boost) vs Student B ($7.5\text{d}$). | Ingests teacher feedback notes directly; prevents duplicate homework stress. |
 | **Technical Moat** | Monorepo DAG with cycle-detection & instant topological sorting. | Warm Chromium browser pool (<100ms) with zero-dependency `pdf-lib` vector fallback. | Pure vanilla JS audio player (zero JSX, zero SSE, canvas waveform analyzer). | Mathematical exponential decay: $R(t) = R_0 \cdot 2^{-t/S}$ with review streak expansion. | Bi-directional webhook sync for SIMS, Google Classroom, and MS Teams. |
 | **Frontend Architecture** | Tab 5 dynamic filter pills and prerequisite tree indicators. | Direct HTTP routes `/api/template/:id/pdf` and `/api/sprint/:id/pdf`. | Tab 2 Socratic audio widget, speed toggle, microphone recorder, praise badge. | Tab 1 & Tab 2 decay vulnerability warnings (`⏳ Sound Waves: 68% in 3d`). | Tab 3 Classwork Ingestion portal with live school status indicator. |
 | **Edge & Performance** | Sub-millisecond in-memory graph traversal. | 93ms compile latency; cached on Vercel Edge (`public, max-age=86400`). | 0-bundle client-side Web Speech API + Web Audio API visualizer. | Pure deterministic microsecond math; cached in Upstash Redis. | Asynchronous QStash webhook processing; resilient exponential retries. |
@@ -117,8 +117,8 @@
 
 | Dimension | Wave 24: Socratic Multi-Modal Inpainting | Wave 25: Peer-to-Peer Sibling Cross-Teaching | Wave 26: Adaptive Exam Simulation Engine | Wave 27: Teacher Institutional Analytics Portal | Wave 28: Zero-Knowledge Student Privacy Vault |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Pedagogical Intent** | Dynamically redact student errors on original test paper and overlay Socratic hints. | Foster collaborative mastery between Lara and Maya without competitive friction. | High-fidelity Year 4 mock exam simulator with adaptive timing and calm breathing pacing. | Provide Asten College teachers with macro-cohort diagnostic heatmaps. | Guarantee complete compliance with Egyptian Data Protection & UK GDPR laws. |
-| **ADHD Profile Adaptation** | Preserves familiar classroom worksheet context while isolating the single error zone. | Roles rotated based on strengths (Lara leads verbal Science; Maya leads Maths number lines). | Visual countdown timers with ADHD "pause & breathe" intervals; sensory-friendly UI. | Flags students requiring sensory accommodations and visual scaffold supports. | Anonymizes student names and school identifiers from third-party LLM inference. |
+| **Pedagogical Intent** | Dynamically redact student errors on original test paper and overlay Socratic hints. | Foster collaborative mastery between Student A and Student B without competitive friction. | High-fidelity Year 4 mock exam simulator with adaptive timing and calm breathing pacing. | Provide Asten College teachers with macro-cohort diagnostic heatmaps. | Guarantee complete compliance with Egyptian Data Protection & UK GDPR laws. |
+| **ADHD Profile Adaptation** | Preserves familiar classroom worksheet context while isolating the single error zone. | Roles rotated based on strengths (Student A leads verbal Science; Student B leads Maths number lines). | Visual countdown timers with ADHD "pause & breathe" intervals; sensory-friendly UI. | Flags students requiring sensory accommodations and visual scaffold supports. | Anonymizes student names and school identifiers from third-party LLM inference. |
 | **Technical Moat** | SVG vector bounding-box inpainting over scanned master images. | Interactive joint Socratic prompt generator with turn-taking state machine. | Timed question delivery with client-side latency compensation and auto-save. | Rollup aggregation engine computing cross-class mastery matrices in Upstash Redis. | Client-side AES-GCM encryption of student PII before cloud storage synchronization. |
 | **Frontend Architecture** | Tab 4 interactive error overlay modal with pan/zoom canvas inspector. | Tab 2 "Sibling Collaboration" mode with split coaching dialogue cards. | Dedicated `/exam/:id` distraction-free full-screen testing interface. | Dedicated `/school/asten-college` institutional portal with CSV/Excel export. | Privacy toggle in settings modal; cryptographic audit log viewer. |
 | **Edge & Performance** | SVG rendering in <10ms; zero heavy server-side image processing. | Lightweight Redis Pub/Sub state synchronization (<50ms). | Offline-capable Service Worker PWA; zero data loss during network dropouts. | Pre-aggregated cohort snapshots compiled asynchronously via QStash cron. | Native Web Cryptography API executing in browser isolate (<2ms). |
@@ -141,7 +141,7 @@
 - **Cycle Count**: 2 cycles.
 - **User Frustration Statement**: *"this format is sequential we needed to be side by side on a table so you list the kids in two columns... table style makes more sense even for the individual"*.
 - **Attempted Solutions**: First attempted a 42-column box table; mobile wrapped it into jagged lines.
-- **Breakthrough Insight**: Built a strictly 33-column table (`Dimension | Lara | Maya`) with 4-letter abbreviations (`Acc.`, `Velo.`, `Blkr.`, `Mode`) wrapped in `<pre>` tags.
+- **Breakthrough Insight**: Built a strictly 33-column table (`Dimension | Student A | Student B`) with 4-letter abbreviations (`Acc.`, `Velo.`, `Blkr.`, `Mode`) wrapped in `<pre>` tags.
 - **Prevention Measure**: Telegram bot tables must never exceed 32–34 columns.
 
 ### Loop 3: Vercel CLI Root Workspace Conflict
@@ -184,7 +184,7 @@
   $$R(t) = R_0 \cdot 2^{-\frac{t}{S}}$$
   where:
   $$S = S_{\text{base}} \cdot W_{\text{index}} \cdot M_{\text{visual}} \cdot (1.85)^{\min(k, 4)}$$
-- **Outcome**: Lara's fragile procedural memory decays faster without visual anchors ($S=4.3\text{d}$), but stabilizes to $11.5\text{d}$ with the Elevator Model visual anchor and 2 review repetitions.
+- **Outcome**: Student A's fragile procedural memory decays faster without visual anchors ($S=4.3\text{d}$), but stabilizes to $11.5\text{d}$ with the Elevator Model visual anchor and 2 review repetitions.
 
 ---
 
@@ -205,7 +205,7 @@
 - **Live Vector PDF Micro-Service (Wave 20)**: Sub-100ms warm Chromium compilation with resilient `pdf-lib` vector fallback live on `/api/template/:id/pdf` and `/api/sprint/:id/pdf`.
 - **Interactive Socratic Audio Coaching Player (Wave 21)**: Real-time waveform canvas, bilingual voice synthesis, and oral reflection evaluation live on `https://aim.getvintel.com` (pure vanilla JS).
 - **Predictive Cognitive Decay Engine (Wave 22)**: Ebbinghaus forgetting curve modeling with ADHD visual anchor boosts and prioritized micro-sprint queue (53/53 core vitest tests).
-- **Telegram Monospace Tables**: `@aim_pal_bot` outputs crisp 33-column monospace tables (`Dimension | Lara | Maya`) wrapped in `<pre>`.
+- **Telegram Monospace Tables**: `@aim_pal_bot` outputs crisp 33-column monospace tables (`Dimension | Student A | Student B`) wrapped in `<pre>`.
 - **Continuous Redis Polling**: Daemon cron (`task-4847`) polls `#I:` Telegram instructions every 5 minutes.
 - **Monorepo Build & Tests**: 90/90 tests passing clean across `@hex-aim/types`, `@hex-aim/core`, `@hex-aim/adapters`, `apps/web`, and `apps/bot`.
 
@@ -219,7 +219,7 @@
 
 - **User Working Style**: Autonomous Orchestrator. Expects the agent to act decisively as the sole engineer ("no man in the middle"), manage all tasks independently, and report milestone progress via concise 3-line traffic lights.
 - **Pedagogical Core**: Asten College primary curriculum (Years 1–6). "Targeted medicine for education": replace 30-page drill sheets with 8-minute high-impact micro-sprints that respect ADHD executive function.
-- **Twin Dynamics**: Lara (creative, high verbal energy, fragile procedural memory under time pressure) vs. Maya (calm, structured, interval scale misreads). Zero competition; cross-teaching routines over comparative leaderboards.
+- **Twin Dynamics**: Student A (creative, high verbal energy, fragile procedural memory under time pressure) vs. Student B (calm, structured, interval scale misreads). Zero competition; cross-teaching routines over comparative leaderboards.
 - **Hard Constraints**: `pnpm` exclusively; `google/gemini-3.5-flash-lite` via Vertex AI; zero JSX and zero SSE in frontend; search via `fzf`, `graph`, `recoll`, and `rg` only.
 
 ---

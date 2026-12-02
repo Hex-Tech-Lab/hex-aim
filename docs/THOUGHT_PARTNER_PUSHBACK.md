@@ -66,12 +66,12 @@
 ### Blind Spot #5: The Asynchronous Telegram Batch Loop
 * **The Flawed Model:** Asking parents to verify images one-by-one synchronously while waiting on the line.
 * **The Smooth Asynchronous Model:**
-  1. Parent takes 3 photos of Lara's Math Quiz and dumps them all into Telegram.
+  1. Parent takes 3 photos of Student A's Math Quiz and dumps them all into Telegram.
   2. Bot immediately replies: *"📥 Received 3 pages. Processing batch in background! You can close Telegram—we'll notify you when ready."*
   3. QStash processes the images asynchronously.
   4. Once extracted, the bot sends a single composite review card:
      * Thumbnail collage showing Page 1, Page 2, Page 3.
-     * Tag: *"Lara • Year 4 • Mathematics • 8-Oct Quiz • Score: 20/36"*.
+     * Tag: *"Student A • Year 4 • Mathematics • 8-Oct Quiz • Score: 20/36"*.
      * Buttons: `[✅ Everything Correct - Generate Sprints]` | `[✏️ Adjust Details]`
   5. Parent confirms with 1 tap, and the tailored 4-page sprint + Dad's coaching guide is delivered.
 

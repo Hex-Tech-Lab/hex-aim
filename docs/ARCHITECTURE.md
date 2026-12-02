@@ -5,7 +5,7 @@
                         │              CORE DOMAIN (DDD-LITE)                    │
                         │                                                        │
                         │  Aggregates:                                           │
-                        │  • Student (Lara, Maya, baseline profiles)             │
+                        │  • Student (Student A, Student B, baseline profiles)             │
                         │  • Assessment (Quiz score, timing, itemized errors)    │
                         │  • CognitiveGap (Error taxonomy, recurrence, state)    │
                         │  • RemediationSprint (4-page fluid pack + Dad guide)   │
