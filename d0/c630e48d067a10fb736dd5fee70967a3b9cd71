@@ -1,0 +1,27 @@
+packages/core/test/canonicalTemplate.test.ts
+  s_99ed77941625bd::t_2a5d3a4dc71b14 4,15-20,22-26,37-41
+packages/core/test/designTargets.ts
+  s_99ed77941625bd::t_b4f3b05320e368 37
+  s_99ed77941625bd::t_d1724d5ec427b3 1-12,14-18,20-36,38-43
+  s_99ed77941625bd::t_5545757cc0c46a 13
+  s_99ed77941625bd::t_918a9f2061123f 19
+packages/core/test/warmPool.test.ts
+  s_99ed77941625bd::t_b327879745555c 59-65
+  s_99ed77941625bd::t_e994cba74dd3f8 2,4-23,28-31,36-37,39,45,47,54-58,66-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d0c630e48d067a10fb736dd5fee70967a3b9cd71",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "unknown"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
