@@ -28,8 +28,8 @@ Wave 32 implements the **Intelligent Homework Balancer Engine** (`WorkloadBalanc
 +--------------------------------------------------------------------------------+
                                        |
     [ CognitiveDecayEngine ]           |       [ Student Profile Vault ]
-      - Concept Retention Rates        |         - Lara: 25m Daily Cap
-      - Critical Decayed Concepts      |         - Maya: 35m Daily Cap
+      - Concept Retention Rates        |         - Student A: 25m Daily Cap
+      - Critical Decayed Concepts      |         - Student B: 35m Daily Cap
                                        v
                      +-----------------------------------+
                      |      WorkloadBalancerEngine       |
@@ -85,5 +85,5 @@ Wave 32 implements the **Intelligent Homework Balancer Engine** (`WorkloadBalanc
 | :--- | :--- | :--- | :--- |
 | `packages/core/test/workloadBalancer.test.ts` | **PASS (2/2)** | 5ms | Weekly distribution, daily caps, RFC 5545 compliance |
 | Monorepo Vitest Suite | **PASS (157/157 across 34 suites)** | 6.0s | Zero regressions across monorepo |
-| Live API (`GET /api/calendar/lara/feed.ics`) | **PASS (200 OK)** | <5ms | Valid RFC 5545 calendar stream |
-| Live API (`GET /api/workload/lara`) | **PASS (200 OK)** | <5ms | 5-day balanced distribution JSON |
+| Live API (`GET /api/calendar/student-a/feed.ics`) | **PASS (200 OK)** | <5ms | Valid RFC 5545 calendar stream |
+| Live API (`GET /api/workload/student-a`) | **PASS (200 OK)** | <5ms | 5-day balanced distribution JSON |

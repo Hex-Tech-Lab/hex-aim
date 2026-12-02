@@ -7,8 +7,8 @@
 In the initial prototype waves of HEX-AIM, files, assessment payloads, and generated packs were stored in a flat namespace:
 - Redis keys were loosely formatted (e.g. `aim:assessments:<id>`, `aim:sprints:<id>`).
 - Static PDF and HTML sources in `sources/` and `manifest/` were dumped without student, school, academic year, or subject boundaries.
-- As the pilot expanded from Lara to include Maya, and from Mathematics to English Language and beyond, this flat structure caused:
-  1. High risk of cross-student collision (Lara vs. Maya).
+- As the pilot expanded from Student A to include Student B, and from Mathematics to English Language and beyond, this flat structure caused:
+  1. High risk of cross-student collision (Student A vs. Student B).
   2. Subject conflation (English language quizzes ingested as Mathematics).
   3. No partition for longitudinal tracking across school years (e.g., Year 4 to Year 5).
   4. Search and retrieval required full-keyspace scans without logical prefix filtering.
@@ -22,7 +22,7 @@ All student educational assets MUST follow this deterministic directory and key 
 
 ```
 students/
-└── {student_id}/                         # e.g., lara, maya
+└── {student_id}/                         # e.g., student-a, student-b
     └── {school_id}/                      # e.g., asten-college
         └── {academic_year}/              # e.g., 2026-2027_Y4
             └── {subject_id}/             # e.g., maths, english
@@ -47,22 +47,22 @@ To enable instant prefix querying, rate-limiting, and student-level privacy boun
 
 | Entity | Canonical Redis Key Pattern | Example |
 | :--- | :--- | :--- |
-| **Student Profile** | `aim:students:{studentId}` | `aim:students:lara` |
-| **Cognitive Gap Ledger** | `aim:ledger:{studentId}:{subjectId}` | `aim:ledger:lara:maths` |
-| **Assessment Record** | `aim:assessments:{studentId}:{subjectId}:{yearGroup}:{termWeek}:{assessmentId}` | `aim:assessments:lara:maths:Y4:3:asm_17929` |
-| **Remediation Sprint** | `aim:sprints:{studentId}:{subjectId}:{sprintId}` | `aim:sprints:lara:maths:sprint_17929` |
-| **Coaching Guide** | `aim:guides:{studentId}:{subjectId}:{guideId}` | `aim:guides:lara:maths:guide_17929` |
+| **Student Profile** | `aim:students:{studentId}` | `aim:students:student-a` |
+| **Cognitive Gap Ledger** | `aim:ledger:{studentId}:{subjectId}` | `aim:ledger:student-a:maths` |
+| **Assessment Record** | `aim:assessments:{studentId}:{subjectId}:{yearGroup}:{termWeek}:{assessmentId}` | `aim:assessments:student-a:maths:Y4:3:asm_17929` |
+| **Remediation Sprint** | `aim:sprints:{studentId}:{subjectId}:{sprintId}` | `aim:sprints:student-a:maths:sprint_17929` |
+| **Coaching Guide** | `aim:guides:{studentId}:{subjectId}:{guideId}` | `aim:guides:student-a:maths:guide_17929` |
 | **Intake File Fingerprint**| `aim:fingerprint:{guardianId}:{fileHash}` | `aim:fingerprint:guardian_123:hash_abc` |
 
 ### 3. Student Identification & Vision Classification Rules
 To eliminate hardcoded placeholders:
 1. **Multi-Student Detection Gate**:
    - Every incoming quiz image is passed to the Vision Model with a prompt to detect:
-     - `detectedStudentName`: Look for "Lara", "Maya", or other student name written on the header.
+     - `detectedStudentName`: Look for "Student A", "Student B", or other student name written on the header.
      - `detectedSubject`: Classify whether the quiz is "Mathematics" (numeracy, arithmetic, geometry, number lines) or "English" (spelling, vocabulary, reading comprehension, grammar).
      - `detectedWeek`: Extract term week (e.g. Week 3, Week 4).
      - `detectedYearGroup`: Extract Year 4 (Y4), Year 5 (Y5), etc.
-   - If confidence on student identity is below threshold, match against the guardian's enrolled children (`guardian.studentIds`). If ambiguous, dispatch a quick inline keyboard in Telegram: *"Who completed this quiz? [ Lara ] [ Maya ]"*.
+   - If confidence on student identity is below threshold, match against the guardian's enrolled children (`guardian.studentIds`). If ambiguous, dispatch a quick inline keyboard in Telegram: *"Who completed this quiz? [ Student A ] [ Student B ]"*.
 
 2. **Batch / Media Group Aggregation**:
    - Quizzes uploaded as albums (up to 10 photos) share a Telegram `media_group_id`.
@@ -90,11 +90,11 @@ A dedicated script (`scripts/migrate-storage-hierarchy.ts`) scans:
 
 ### Phase 3: Filesystem & Asset Archive Reorganization
 Organize existing pilot sources in `hex-aim-private/sources/`:
-- `sources/` -> `students/lara/asten-college/2026-2027_Y4/maths/`
-- `sources/` -> `students/maya/asten-college/2026-2027_Y4/maths/`
+- `sources/` -> `students/student-a/asten-college/2026-2027_Y4/maths/`
+- `sources/` -> `students/student-b/asten-college/2026-2027_Y4/maths/`
 
 ## Consequences
-- **Positive**: Strict data isolation between siblings (Lara and Maya) prevents cognitive gap contamination.
+- **Positive**: Strict data isolation between siblings (Student A and Student B) prevents cognitive gap contamination.
 - **Positive**: Direct prefix queries allow fetching all Year 4 English assessments in O(1) without iterating entire database.
 - **Positive**: Deterministic folder structure allows seamless export, backup, and GDPR data portability.
 - **Negative**: Existing unindexed flat test keys need automated migration (handled by Phase 1 dual-read adapter).

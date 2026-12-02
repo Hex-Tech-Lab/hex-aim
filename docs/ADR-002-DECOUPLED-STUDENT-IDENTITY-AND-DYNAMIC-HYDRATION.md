@@ -6,7 +6,7 @@
 ## Context
 In early prototypes and iterations of HEX-AIM, internal code, storage paths, scripts, and artifact generation frequently used direct student first names:
 - Internal scripts were named after children (e.g. `generate_lara.py`).
-- Files and Redis keys contained unhashed, raw student names (`aim:assessments:lara:...`, `lara_review.html`).
+- Files and Redis keys contained unhashed, raw student names (`aim:assessments:student-a:...`, `lara_review.html`).
 - Generated sprint artifacts mixed presentation concerns (human-readable names for parents) with internal storage persistence.
 
 This architecture presented three critical architectural and privacy problems:
@@ -15,7 +15,7 @@ This architecture presented three critical architectural and privacy problems:
 2. **Lack of Educational Portability Across Schools, Stages, and Countries**:
    School IDs or class names (`asten-college`, `Y4`) cannot be baked into immutable primary keys. A child moves from Year 1 through Year 13, changes schools, relocates to different cities or countries, or shifts between British and American curriculum tracks. The child's developmental and cognitive gap history must follow the child for life under one persistent, school-agnostic identity.
 3. **Presentation Disconnect**:
-   Attempting to resolve privacy by sending clinical student IDs (e.g., `sprint_STU-AST-Y4-001.pdf`) to parents produces an impersonal, frustrating experience. Parents expect warm, personalized files named after their children (`Lara's Science Detective Pack.pdf`), while the coaching sheet should specifically address the parent role (`Dad's Rapid Science Cheat Sheet for Lara & Maya.pdf`).
+   Attempting to resolve privacy by sending clinical student IDs (e.g., `sprint_STU-AST-Y4-001.pdf`) to parents produces an impersonal, frustrating experience. Parents expect warm, personalized files named after their children (`Student A's Science Detective Pack.pdf`), while the coaching sheet should specifically address the parent role (`Dad's Rapid Science Cheat Sheet for Student A & Student B.pdf`).
 
 ## Settled Industry Reference Standards
 Rather than reinventing identity management, this decision adopts established, proven enterprise privacy and tokenization frameworks:
@@ -60,7 +60,7 @@ We establish a **Four-Tier Decoupled Identity and Presentation Architecture** ac
 │         (Just-In-Time Re-identification at Customer Edge)              │
 │                                                                        │
 │   • Inbound from Core: sprint_stu_01j9ax8001lara_science_midterm.pdf   │
-│   • Hydrator lookup: student_uid ──► displayName = "Lara"              │
+│   • Hydrator lookup: student_uid ──► displayName = "Student A"              │
 │   • Outbound File: Lara_Science_Detective_Sprint.pdf                   │
 │   • Outbound Coach: Dads_Rapid_Science_Cheat_Sheet_Lara_Maya.pdf       │
 │   • Channel: Telegram / WhatsApp / Web Console                         │
@@ -82,9 +82,9 @@ We establish a **Four-Tier Decoupled Identity and Presentation Architecture** ac
   ```typescript
   export interface IdentityVaultRecord {
     studentUid: string;           // Canonical opaque foreign key
-    firstName: string;            // e.g. "Lara"
-    lastName: string;             // e.g. "Bakri"
-    displayName: string;          // e.g. "Lara"
+    firstName: string;            // e.g. "Student A"
+    lastName: string;             // e.g. "Example"
+    displayName: string;          // e.g. "Student A"
     dateOfBirth?: string;
     guardianIds: string[];        // e.g. ["guardian_5055012900"]
     preferredParentTitle: string; // e.g. "Dad" or "Mum"
@@ -124,7 +124,7 @@ Re-identification occurs **only at the delivery edge** (the moment an artifact i
      *(Example: `Dads_Rapid_Science_Cheat_Sheet_Lara_Maya.pdf`)*
    - Bedtime oral scripts explicitly address the parent role: *"Dad's 5-Minute Bedtime Oral Drill"*.
 3. **Telegram / WhatsApp Captions**:
-   - Delivered with warm, personalized messaging: *"Here is Lara's personalized 6-page Science Detective Pack for tomorrow's midterm!"*
+   - Delivered with warm, personalized messaging: *"Here is Student A's personalized 6-page Science Detective Pack for tomorrow's midterm!"*
 
 ---
 

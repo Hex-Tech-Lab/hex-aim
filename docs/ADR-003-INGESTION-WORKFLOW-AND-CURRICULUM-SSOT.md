@@ -17,7 +17,7 @@ In the initial implementation of HEX-AIM, assessment worksheet ingestion suffere
    - **Targeted Remediation Sprints**: Practice sessions to fix gaps. Automatically spitting out PDFs every time creates cognitive clutter, delivers unneeded homework, and incurs redundant LLM and rendering costs.
 
 2. **Hardcoded Ad-Hoc Curriculum & Student Logic**:
-   Multimodal vision prompts, fallback classifiers, and worker jobs hardcoded binary student choices ("Lara" vs "Maya"), single schools ("Asten College"), and fractured subject/week defaults (English Week 3 vs Science Week 8). When science revision sheets were uploaded, the vision model was constrained to `'english' | 'maths'` and classified the science test as English.
+   Multimodal vision prompts, fallback classifiers, and worker jobs hardcoded binary student choices ("Student A" vs "Student B"), single schools ("Asten College"), and fractured subject/week defaults (English Week 3 vs Science Week 8). When science revision sheets were uploaded, the vision model was constrained to `'english' | 'maths'` and classified the science test as English.
 
 3. **Missing Canonical Entity Taxonomy**:
    The system lacked formal domain entities and enums for assessment modalities (e.g. weekly quiz vs midterm exam vs practice run vs homework check).
@@ -116,7 +116,7 @@ Each subject maintains an indexed dictionary of 50–100 defining terms derived 
 
 1. **Anonymous Student Identifiers**: All internal domain logic, storage keys, and job payloads operate exclusively on `studentUid` (`stu_<ulid>`).
 2. **PII Isolation**: Child legal names and parent details are stored in isolated encrypted token vaults, never committed to git or embedded in Redis keys.
-3. **Egress Hydration**: Child friendly names (`Lara`, `Maya`) and parent salutations (`Dad`) are attached dynamically at the presentation egress boundary only.
+3. **Egress Hydration**: Child friendly names (`Student A`, `Student B`) and parent salutations (`Dad`) are attached dynamically at the presentation egress boundary only.
 
 ---
 
