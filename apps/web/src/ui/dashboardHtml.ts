@@ -4,8 +4,13 @@ import { renderGapLedgerTab } from './tabGapLedger.js';
 import { renderInfraGateTab } from './tabInfraGate.js';
 import { renderSubmissionsRegisterTab } from './tabSubmissionsRegister.js';
 import { renderBlankTemplatesTab } from './tabBlankTemplates.js';
+import { applyStudentSlotTokens } from '../studentContext.js';
 
 export function renderDashboardHtml(): string {
+  return applyStudentSlotTokens(renderDashboardHtmlRaw());
+}
+
+function renderDashboardHtmlRaw(): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -103,14 +108,14 @@ ${renderDashboardStyles()}
             <span class="lang-en-only">Mock Exam Simulators</span>
             <span class="lang-ar-only">محاكيات الامتحانات التجريبية</span>
           </div>
-          <a href="/exam/exam_y4_sci_term1?student=lara" target="_blank" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_sci_term1?student=__S1_ID__" target="_blank" class="portal-dropdown-item">
             <span>🔬</span>
             <div>
               <div><span class="lang-en-only">Science Exam Simulator</span><span class="lang-ar-only">امتحان العلوم التجريبي</span></div>
               <div style="font-size: 10px; color: var(--muted);"><span class="lang-en-only">Year 4 • 15m ADHD Paced</span><span class="lang-ar-only">الصف الرابع • فترات راحة ADHD</span></div>
             </div>
           </a>
-          <a href="/exam/exam_y4_math_term1?student=lara" target="_blank" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_math_term1?student=__S1_ID__" target="_blank" class="portal-dropdown-item">
             <span>📐</span>
             <div>
               <div><span class="lang-en-only">Maths Exam Simulator</span><span class="lang-ar-only">امتحان الرياضيات التجريبي</span></div>
@@ -167,70 +172,70 @@ ${renderDashboardStyles()}
       <span>Active Student Profile:</span>
     </div>
     <div class="student-pills">
-      <button class="pill-btn active" id="pill-lara" onclick="setStudent('lara')" title="Switch to Lara's Dossier">
+      <button class="pill-btn active" id="pill-__S1_ID__" onclick="setStudent('__S1_ID__')" title="Switch to __S1_NAME__'s Dossier">
         <span class="pill-ring-spin"></span>
         <span class="pill-inner">
-          <span class="avatar-ring avatar-lara">
+          <span class="avatar-ring avatar-__S1_ID__">
             <i data-lucide="user" class="w-4 h-4"></i>
           </span>
           <span class="student-info">
-            <span class="name"><span class="lang-en-only">Lara</span><span class="lang-ar-only">لارا</span></span>
+            <span class="name"><span class="lang-en-only">__S1_NAME__</span><span class="lang-ar-only">__S1_NAME_AR__</span></span>
             <span class="meta"><span class="lang-en-only">Year 4 • British Primary Track</span><span class="lang-ar-only">الصف الرابع • المنهاج البريطاني</span></span>
           </span>
           <span class="active-dot"></span>
         </span>
       </button>
 
-      <button class="pill-btn" id="pill-maya" onclick="setStudent('maya')" title="Switch to Maya's Dossier">
+      <button class="pill-btn" id="pill-__S2_ID__" onclick="setStudent('__S2_ID__')" title="Switch to __S2_NAME__'s Dossier">
         <span class="pill-ring-spin"></span>
         <span class="pill-inner">
-          <span class="avatar-ring avatar-maya">
+          <span class="avatar-ring avatar-__S2_ID__">
             <i data-lucide="user-check" class="w-4 h-4"></i>
           </span>
           <span class="student-info">
-            <span class="name"><span class="lang-en-only">Maya</span><span class="lang-ar-only">مايا</span></span>
+            <span class="name"><span class="lang-en-only">__S2_NAME__</span><span class="lang-ar-only">__S2_NAME_AR__</span></span>
             <span class="meta"><span class="lang-en-only">Year 4 • British Primary Track</span><span class="lang-ar-only">الصف الرابع • المنهاج البريطاني</span></span>
           </span>
           <span class="active-dot"></span>
         </span>
       </button>
 
-      <button class="pill-btn" id="pill-youssef" onclick="setStudent('youssef')" title="Switch to Youssef's Dossier">
+      <button class="pill-btn" id="pill-__S3_ID__" onclick="setStudent('__S3_ID__')" title="Switch to __S3_NAME__'s Dossier">
         <span class="pill-ring-spin"></span>
         <span class="pill-inner">
           <span class="avatar-ring" style="border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
             <i data-lucide="compass" class="w-4 h-4"></i>
           </span>
           <span class="student-info">
-            <span class="name"><span class="lang-en-only">Youssef</span><span class="lang-ar-only">يوسف</span></span>
+            <span class="name"><span class="lang-en-only">__S3_NAME__</span><span class="lang-ar-only">__S3_NAME_AR__</span></span>
             <span class="meta"><span class="lang-en-only">Year 4 • Spatial / Visual</span><span class="lang-ar-only">الصف الرابع • بصري وفراغي</span></span>
           </span>
           <span class="active-dot"></span>
         </span>
       </button>
 
-      <button class="pill-btn" id="pill-omar" onclick="setStudent('omar')" title="Switch to Omar's Dossier">
+      <button class="pill-btn" id="pill-__S4_ID__" onclick="setStudent('__S4_ID__')" title="Switch to __S4_NAME__'s Dossier">
         <span class="pill-ring-spin"></span>
         <span class="pill-inner">
           <span class="avatar-ring" style="border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
             <i data-lucide="zap" class="w-4 h-4"></i>
           </span>
           <span class="student-info">
-            <span class="name"><span class="lang-en-only">Omar</span><span class="lang-ar-only">عمر</span></span>
+            <span class="name"><span class="lang-en-only">__S4_NAME__</span><span class="lang-ar-only">__S4_NAME_AR__</span></span>
             <span class="meta"><span class="lang-en-only">Year 4 • Speed & Fluency</span><span class="lang-ar-only">الصف الرابع • سرعة وطلاقة</span></span>
           </span>
           <span class="active-dot"></span>
         </span>
       </button>
 
-      <button class="pill-btn" id="pill-nour" onclick="setStudent('nour')" title="Switch to Nour's Dossier">
+      <button class="pill-btn" id="pill-__S5_ID__" onclick="setStudent('__S5_ID__')" title="Switch to __S5_NAME__'s Dossier">
         <span class="pill-ring-spin"></span>
         <span class="pill-inner">
           <span class="avatar-ring" style="border-color: #ec4899; background: rgba(236, 72, 153, 0.15); color: #f472b6;">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
           </span>
           <span class="student-info">
-            <span class="name"><span class="lang-en-only">Nour</span><span class="lang-ar-only">نور</span></span>
+            <span class="name"><span class="lang-en-only">__S5_NAME__</span><span class="lang-ar-only">__S5_NAME_AR__</span></span>
             <span class="meta"><span class="lang-en-only">Year 4 • Analytical Logic</span><span class="lang-ar-only">الصف الرابع • منطق وتحليل</span></span>
           </span>
           <span class="active-dot"></span>
@@ -302,9 +307,9 @@ ${renderDashboardStyles()}
 
     // Dynamic Student Telemetry
     const studentsData = {
-      lara: {
-        name: "Lara",
-        nameAr: "لارا",
+      __S1_ID__: {
+        name: "__S1_NAME__",
+        nameAr: "__S1_NAME_AR__",
         meta: "Asten College • Year 4 British Track • ADHD/Dyslexia traits active",
         metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سمات تشتت الانتباه وعسر القراءة نشطة",
         termAvg: "92%",
@@ -334,9 +339,9 @@ ${renderDashboardStyles()}
           { code: "Y4.MATH.NPV.WRITING_NUMBERS", class: "ERR_TRANSPOSITION", desc: "Transposing digits under time rush (writes 03 for thirty)", descAr: "قلب مواقع الأرقام تحت ضغط الوقت (كتابة ٠٣ بدلاً من ثلاثين)", priority: "yellow" }
         ]
       },
-      maya: {
-        name: "Maya",
-        nameAr: "مايا",
+      __S2_ID__: {
+        name: "__S2_NAME__",
+        nameAr: "__S2_NAME_AR__",
         meta: "Asten College • Year 4 British Track • Verbal strengths & peer teacher",
         metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات لفظية وتعليم تبادلي",
         termAvg: "94%",
@@ -351,8 +356,8 @@ ${renderDashboardStyles()}
         evalAr: "منتصف الفصل لمادة العلوم: إتقان تام لمفاتيح التصنيف وصفات الفقاريات. تنفيذ منهجي واضح ومتقن.",
         strategyTitle: "Target: 10 Min Sprint • Verbal Peer Teaching",
         strategyTitleAr: "الهدف: تمرين ١٠ دقائق • تعليم تبادلي لفظي",
-        strategyDesc: "High verbal retention and methodical steps. Explaining concepts aloud to Lara reinforces long-term schemas.",
-        strategyDescAr: "تثبيت لفظي مرتفع وخطوات منهجية. الشرح بصوت عالٍ للارا يعزز الذاكرة المعرفية طويلة المدى.",
+        strategyDesc: "High verbal retention and methodical steps. Explaining concepts aloud to __S1_NAME__ reinforces long-term schemas.",
+        strategyDescAr: "تثبيت لفظي مرتفع وخطوات منهجية. الشرح بصوت عالٍ ل__S1_NAME_AR__ يعزز الذاكرة المعرفية طويلة المدى.",
         radar: [99, 95, 86, 84],
         gaugeVal: 96,
         series: {
@@ -366,9 +371,9 @@ ${renderDashboardStyles()}
           { code: "Y4.MATH.NPV.CROSSING_ZERO", class: "ERR_FENCEPOST_COUNT", desc: "Counting the starting tick mark across zero bridge", descAr: "احتساب نقطة البداية عند عبور جسر الصفر", priority: "yellow" }
         ]
       },
-      youssef: {
-        name: "Youssef",
-        nameAr: "يوسف",
+      __S3_ID__: {
+        name: "__S3_NAME__",
+        nameAr: "__S3_NAME_AR__",
         meta: "Asten College • Year 4 British Track • Spatial & Visual Strengths",
         metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • نقاط قوة بصرية وفراغية",
         termAvg: "89%",
@@ -397,9 +402,9 @@ ${renderDashboardStyles()}
           { code: "Y4.SCI.LGT.SHADOW", class: "ERR_SHADOW_ORIENTATION", desc: "Projecting shadow length without accounting for light source angle", descAr: "تحديد طول الظل دون حساب زاوية سقوط مصدر الضوء", priority: "yellow" }
         ]
       },
-      omar: {
-        name: "Omar",
-        nameAr: "عمر",
+      __S4_ID__: {
+        name: "__S4_NAME__",
+        nameAr: "__S4_NAME_AR__",
         meta: "Asten College • Year 4 British Track • High Processing Speed & Fluency",
         metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سرعة معالجة عالية وطلاقة حسابية",
         termAvg: "91%",
@@ -428,9 +433,9 @@ ${renderDashboardStyles()}
           { code: "Y4.ENG.SPL.PREFIX_DIS", class: "ERR_PREFIX_DOUBLE_LETTER", desc: "Omitting prefix letter duplication in dissolve and disappoint", descAr: "إسقاط تكرار حرف البادئة في الكلمات الإنجليزية المركبة", priority: "yellow" }
         ]
       },
-      nour: {
-        name: "Nour",
-        nameAr: "نور",
+      __S5_ID__: {
+        name: "__S5_NAME__",
+        nameAr: "__S5_NAME_AR__",
         meta: "Asten College • Year 4 British Track • Verbal & Analytical Logic Strengths",
         metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات تحليلية ومنطقية استثنائية",
         termAvg: "95%",
@@ -477,7 +482,7 @@ ${renderDashboardStyles()}
             datasets: [
               {
                 label: 'Science',
-                data: studentsData.lara.series.science,
+                data: studentsData.__S1_ID__.series.science,
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
                 fill: true,
@@ -488,7 +493,7 @@ ${renderDashboardStyles()}
               },
               {
                 label: 'Maths',
-                data: studentsData.lara.series.maths,
+                data: studentsData.__S1_ID__.series.maths,
                 borderColor: '#f59e0b',
                 borderDash: [4, 4],
                 fill: false,
@@ -499,7 +504,7 @@ ${renderDashboardStyles()}
               },
               {
                 label: 'English',
-                data: studentsData.lara.series.english,
+                data: studentsData.__S1_ID__.series.english,
                 borderColor: '#a855f7',
                 fill: false,
                 tension: 0.38,
@@ -566,7 +571,7 @@ ${renderDashboardStyles()}
             labels: ['Recall', 'Concepts', 'Multi-Step', 'Pressure'],
             datasets: [{
               label: 'Mastery Level',
-              data: studentsData.lara.radar,
+              data: studentsData.__S1_ID__.radar,
               borderColor: '#06b6d4',
               backgroundColor: 'rgba(6, 182, 212, 0.25)',
               pointBackgroundColor: '#06b6d4',
@@ -625,7 +630,7 @@ ${renderDashboardStyles()}
       const activeBtn = document.getElementById('pill-' + studentId);
       if (activeBtn) activeBtn.classList.add('active');
 
-      const data = studentsData[studentId] || studentsData.lara;
+      const data = studentsData[studentId] || studentsData.__S1_ID__;
 
       document.getElementById('student-name-header').textContent = data.name + "'s Academic Trajectory & Mastery Progression";
       document.getElementById('student-meta-sub').textContent = data.meta;
@@ -818,7 +823,7 @@ ${renderDashboardStyles()}
     // Initialize on window load
     window.addEventListener('DOMContentLoaded', () => {
       initCharts();
-      setStudent('lara');
+      setStudent('__S1_ID__');
       const savedTheme = localStorage.getItem('aim_theme') || 'dark';
       applyTheme(savedTheme);
       const savedLang = localStorage.getItem('aim_lang') || 'en';
@@ -938,7 +943,7 @@ ${renderDashboardStyles()}
 
     // Wave 29: Longitudinal Assessment Archival & Audit Dossier Modal Handlers
     async function openDossierModal(studentId) {
-      const activeStudent = studentId || window.currentActiveStudent || 'lara';
+      const activeStudent = studentId || window.currentActiveStudent || '__S1_ID__';
       const modal = document.getElementById('dossier-modal');
       if (modal) {
         modal.style.display = 'flex';
@@ -952,7 +957,7 @@ ${renderDashboardStyles()}
     }
 
     async function loadDossierData(studentId) {
-      const stu = studentId || 'lara';
+      const stu = studentId || '__S1_ID__';
       const stuSelect = document.getElementById('dossier-student-select');
       if (stuSelect && stuSelect.value !== stu) {
         stuSelect.value = stu;
@@ -1006,7 +1011,7 @@ ${renderDashboardStyles()}
 
     async function verifyDossierIntegrity() {
       const stuSelect = document.getElementById('dossier-student-select');
-      const stu = stuSelect ? stuSelect.value : 'lara';
+      const stu = stuSelect ? stuSelect.value : '__S1_ID__';
       const statusBadge = document.getElementById('dossier-status-badge');
       if (statusBadge) statusBadge.textContent = 'Verifying...';
       try {
@@ -1061,7 +1066,7 @@ ${renderDashboardStyles()}
     let currentTemplateFilter = 'all';
 
     function updateTemplateRecommendations(studentId) {
-      const studentName = studentId === 'lara' ? 'Lara' : 'Maya';
+      const studentName = studentId === '__S1_ID__' ? '__S1_NAME__' : '__S2_NAME__';
       const pillRec = document.getElementById('pill-tpl-recommended');
       if (pillRec) {
         pillRec.textContent = '🎯 Priority for ' + studentName;
@@ -1069,9 +1074,9 @@ ${renderDashboardStyles()}
 
       const cards = document.querySelectorAll('.template-card[data-tpl-id]');
       cards.forEach(card => {
-        const isRecLara = card.getAttribute('data-rec-lara') === 'true';
-        const isRecMaya = card.getAttribute('data-rec-maya') === 'true';
-        const isTarget = (studentId === 'lara' && isRecLara) || (studentId === 'maya' && isRecMaya);
+        const isRec__S1_IDENT__ = card.getAttribute('data-rec-__S1_ID__') === 'true';
+        const isRec__S2_IDENT__ = card.getAttribute('data-rec-__S2_ID__') === 'true';
+        const isTarget = (studentId === '__S1_ID__' && isRec__S1_IDENT__) || (studentId === '__S2_ID__' && isRec__S2_IDENT__);
 
         const banner = card.querySelector('.priority-banner');
         const chain = card.querySelector('.prereq-flow-strip');
@@ -1100,16 +1105,16 @@ ${renderDashboardStyles()}
       const activePill = document.getElementById('pill-tpl-' + filter);
       if (activePill) activePill.classList.add('active');
 
-      const isLaraActive = document.getElementById('pill-lara')?.classList.contains('active') ?? true;
-      const activeStudent = isLaraActive ? 'lara' : 'maya';
+      const is__S1_IDENT__Active = document.getElementById('pill-__S1_ID__')?.classList.contains('active') ?? true;
+      const activeStudent = is__S1_IDENT__Active ? '__S1_ID__' : '__S2_ID__';
 
       requestAnimationFrame(() => {
         const cards = document.querySelectorAll('.template-card[data-tpl-id]');
         cards.forEach(card => {
           const subject = card.getAttribute('data-subject');
-          const isRecLara = card.getAttribute('data-rec-lara') === 'true';
-          const isRecMaya = card.getAttribute('data-rec-maya') === 'true';
-          const isRec = (activeStudent === 'lara' && isRecLara) || (activeStudent === 'maya' && isRecMaya);
+          const isRec__S1_IDENT__ = card.getAttribute('data-rec-__S1_ID__') === 'true';
+          const isRec__S2_IDENT__ = card.getAttribute('data-rec-__S2_ID__') === 'true';
+          const isRec = (activeStudent === '__S1_ID__' && isRec__S1_IDENT__) || (activeStudent === '__S2_ID__' && isRec__S2_IDENT__);
 
           if (filter === 'all') {
             card.style.display = 'block';
@@ -1157,9 +1162,9 @@ ${renderDashboardStyles()}
     const socraticPromptsData = {
       en: {
         title: 'Prompt 1: Place Value Room Guard (Hundreds Chair)',
-        text: 'Ask Lara: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"',
-        target: 'Target: Lara (Y4)',
-        speechText: 'Ask Lara: If there are zero hundreds in 24 thousand 106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?',
+        text: 'Ask __S1_NAME__: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"',
+        target: 'Target: __S1_NAME__ (Y4)',
+        speechText: 'Ask __S1_NAME__: If there are zero hundreds in 24 thousand 106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?',
         sampleResponse: 'Zero guards the hundreds chair so the thousands room does not crash into tens.',
         drillQ: 'If there are zero hundreds in 24,106, who is guarding the hundreds chair?',
         concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
@@ -1167,9 +1172,9 @@ ${renderDashboardStyles()}
       },
       ar: {
         title: 'الرسالة ١: حارس خانة المئات (نموذج الكرسي المحجوز)',
-        text: 'قول للارا: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"',
-        target: 'المستهدف: لارا (السنة الرابعة)',
-        speechText: 'قول للارا: لو مفيش مئات في العدد أربعة وعشرين ألف ومية وستة، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟',
+        text: 'قول ل__S1_NAME_AR__: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"',
+        target: 'المستهدف: __S1_NAME_AR__ (السنة الرابعة)',
+        speechText: 'قول ل__S1_NAME_AR__: لو مفيش مئات في العدد أربعة وعشرين ألف ومية وستة، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟',
         sampleResponse: 'الصفر هو اللي بيحرس كرسي المئات عشان خانة الآلاف متخبطش في العشرات.',
         drillQ: 'ليه لازم نكتب صفر في خانة المئات حتى لو مش بننطقه؟',
         concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
@@ -1366,7 +1371,7 @@ ${renderDashboardStyles()}
             drillQuestion: promptData.drillQ,
             targetConceptCode: promptData.concept,
             expectedKeywords: promptData.expectedKw,
-            studentName: 'Lara'
+            studentName: '__S1_NAME__'
           })
         });
 
@@ -1442,7 +1447,7 @@ ${renderDashboardStyles()}
     }
 
     async function startVoiceSession() {
-      const activeStudent = window.currentActiveStudent || 'lara';
+      const activeStudent = window.currentActiveStudent || '__S1_ID__';
       const streamEl = document.getElementById('voice-dialogue-stream');
       const stateLabel = document.getElementById('voice-agent-state-label');
       const statusBadge = document.getElementById('voice-status-badge');
@@ -1602,7 +1607,7 @@ ${renderDashboardStyles()}
     }
 
     async function generateAdaptiveMockPaper() {
-      const activeStudent = window.currentActiveStudent || 'lara';
+      const activeStudent = window.currentActiveStudent || '__S1_ID__';
       const subject = document.getElementById('mock-subject-select')?.value || 'maths';
       const spec = document.getElementById('mock-spec-select')?.value || 'gl_assessment';
       const btn = document.getElementById('btn-generate-mock-action');

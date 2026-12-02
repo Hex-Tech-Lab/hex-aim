@@ -1,4 +1,9 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderDashboardStyles(): string {
+  return applyStudentSlotTokens(renderDashboardStylesRaw());
+}
+
+function renderDashboardStylesRaw(): string {
   return `<style>
   /* Meta Astryx Centralized Design Tokens (Theme: Neutral Dark - Default) */
   :root {
@@ -608,17 +613,17 @@ export function renderDashboardStyles(): string {
     transition: all 0.2s ease;
   }
 
-  .avatar-lara { color: var(--cyan); }
-  .avatar-maya { color: var(--purple); }
+  .avatar-__S1_ID__ { color: var(--cyan); }
+  .avatar-__S2_ID__ { color: var(--purple); }
 
-  .pill-btn.active .avatar-lara {
+  .pill-btn.active .avatar-__S1_ID__ {
     border-color: var(--cyan);
     background: rgba(6, 182, 212, 0.15);
     box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
     animation: pulseGlow 2s infinite ease-in-out;
   }
 
-  .pill-btn.active .avatar-maya {
+  .pill-btn.active .avatar-__S2_ID__ {
     border-color: var(--purple);
     background: rgba(168, 85, 247, 0.15);
     box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);

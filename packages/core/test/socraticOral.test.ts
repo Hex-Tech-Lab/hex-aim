@@ -10,7 +10,7 @@ describe('Wave 15: Voice-First Socratic Oral Coaching & Audio Evaluation', () =>
       drillQuestion: 'Explain the difference between vertebrates and invertebrates.',
       targetConceptCode: 'ASTEN.Y4.SCI.VERTEBRATES.1',
       expectedKeywords: ['vertebrates', 'invertebrates', 'backbone', 'endoskeleton', 'exoskeleton'],
-      studentName: 'Lara',
+      studentName: 'Student A',
     });
 
     expect(result.conceptMasteryPct).toBe(100);
@@ -19,7 +19,7 @@ describe('Wave 15: Voice-First Socratic Oral Coaching & Audio Evaluation', () =>
     expect(result.detectedKeyVocab).toContain('exoskeleton');
     expect(result.missingKeyVocab).toHaveLength(0);
     expect(result.suggestedBloomAdjustment).toBe('advance');
-    expect(result.affirmationPraise).toContain('Brilliant work, Lara');
+    expect(result.affirmationPraise).toContain('Brilliant work, Student A');
   });
 
   it('detects common misconceptions and suggests pedagogical scaffolding', () => {
@@ -29,7 +29,7 @@ describe('Wave 15: Voice-First Socratic Oral Coaching & Audio Evaluation', () =>
       targetConceptCode: 'ASTEN.Y4.SCI.VERTEBRATES.1',
       expectedKeywords: ['invertebrates', 'backbone', 'exoskeleton'],
       commonMisconceptions: ['insects have bones'],
-      studentName: 'Maya',
+      studentName: 'Student B',
     });
 
     expect(result.misconceptions).toContain('insects have bones');

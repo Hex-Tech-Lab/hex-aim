@@ -75,10 +75,19 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'curriculum.default_year_group': 'Y4',
   'curriculum.default_term_week': 3,
   'curriculum.default_subject': 'english',
+  'curriculum.default_track': 'british',
+  'sprint.default_duration_mins': 8,
 
   // Compiler & Browser Pool Settings
   'compiler.chrome_bin': '/usr/bin/google-chrome',
   'compiler.use_warm_pool': true,
+
+  // Private student registry (ADR-006). Names and enrolments live only in the private registry,
+  // never in the repository. Set STUDENT_REGISTRY_JSON (inline JSON) or STUDENT_REGISTRY_PATH (private file).
+  'student.registry.json': '',
+  'student.registry.path': '',
+  'student.default_id': '', // empty = first registry entry
+  'student.default_parent_title': 'Parent',
 
   // Redis: empty = no prefix (dedicated database). Set REDIS_PREFIX to change it everywhere.
   'redis.prefix': '',

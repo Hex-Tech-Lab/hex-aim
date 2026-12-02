@@ -1,4 +1,9 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderStudentProgressTab(): string {
+  return applyStudentSlotTokens(renderStudentProgressTabRaw());
+}
+
+function renderStudentProgressTabRaw(): string {
   return `  <!-- TAB 1: Student Progress & Mastery (2/3 + 1/3 Split) -->
   <div id="tab-student-view" class="tab-pane active">
     <div class="tab1-layout">
@@ -7,7 +12,7 @@ export function renderStudentProgressTab(): string {
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 id="student-name-header">Lara's Academic Trajectory & Mastery Progression</h2>
+              <h2 id="student-name-header">__S1_NAME__'s Academic Trajectory & Mastery Progression</h2>
               <div style="font-size: 12px; color: var(--muted);" id="student-meta-sub">Asten College • Year 4 British Track • Term 1 Diagnostic Trajectory</div>
             </div>
             <span class="badge badge-green pulse-glow" id="student-overall-status">Mastery Stable (92% Avg)</span>
@@ -284,10 +289,10 @@ export function renderStudentProgressTab(): string {
             <span class="lang-ar-only">يوزع المهام الإجرائية عبر أيام الأسبوع مع فترات راحة حسية. متوافق مع تقويم جوجل وآبل وآوتلوك عبر رابط iCal مباشر.</span>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <a href="/api/calendar/lara/feed.ics" download="aim-homework-lara.ics" class="btn" style="text-align: center; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; font-weight: 700; text-decoration: none; padding: 8px; border-radius: 6px; font-size: 12px;">
+            <a href="/api/calendar/__S1_ID__/feed.ics" download="aim-homework-__S1_ID__.ics" class="btn" style="text-align: center; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; font-weight: 700; text-decoration: none; padding: 8px; border-radius: 6px; font-size: 12px;">
               <span>📥 Download .ics Feed</span>
             </a>
-            <button class="btn" style="background: #3b82f6; color: #fff; font-weight: 700; border: none; padding: 8px; border-radius: 6px; font-size: 12px; cursor: pointer;" onclick="navigator.clipboard.writeText('https://aim.getvintel.com/api/calendar/lara/feed.ics'); showToast('📅 iCal feed URL copied to clipboard!', 'success');">
+            <button class="btn" style="background: #3b82f6; color: #fff; font-weight: 700; border: none; padding: 8px; border-radius: 6px; font-size: 12px; cursor: pointer;" onclick="navigator.clipboard.writeText('https://aim.getvintel.com/api/calendar/__S1_ID__/feed.ics'); showToast('📅 iCal feed URL copied to clipboard!', 'success');">
               <span>📋 Copy Subscribe URL</span>
             </button>
           </div>
@@ -311,7 +316,7 @@ export function renderStudentProgressTab(): string {
             <span class="lang-ar-only">بيئة اختبارات تجريبية مطابقة للصف الرابع مع مؤقتات مريحة للحواس واستراحات تنفس كل ٥ دقائق.</span>
           </div>
           <div style="display: grid; gap: 8px;">
-            <a href="/exam/exam_y4_sci_term1?student=lara" target="_blank" style="display: flex; justify-content: space-between; align-items: center; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3); color: var(--text-primary, #f1f5f9); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">
+            <a href="/exam/exam_y4_sci_term1?student=__S1_ID__" target="_blank" style="display: flex; justify-content: space-between; align-items: center; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3); color: var(--text-primary, #f1f5f9); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">
               <span>
                 <span class="lang-en-only">🔬 Science Mock: Sound & Matter</span>
                 <span class="lang-ar-only">🔬 امتحان علوم تجريبي: الصوت والمادة</span>
@@ -321,7 +326,7 @@ export function renderStudentProgressTab(): string {
                 <span class="lang-ar-only">١٥ دقيقة • ابدأ ←</span>
               </span>
             </a>
-            <a href="/exam/exam_y4_math_term1?student=lara" target="_blank" style="display: flex; justify-content: space-between; align-items: center; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--text-primary, #f1f5f9); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">
+            <a href="/exam/exam_y4_math_term1?student=__S1_ID__" target="_blank" style="display: flex; justify-content: space-between; align-items: center; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--text-primary, #f1f5f9); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">
               <span>
                 <span class="lang-en-only">📐 Maths Mock: Columns & Fractions</span>
                 <span class="lang-ar-only">📐 امتحان رياضيات تجريبي: الأعمدة والكسور</span>

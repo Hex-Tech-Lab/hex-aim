@@ -1,4 +1,5 @@
 import type { LmsRecord, LmsSnapshot } from '@hex-aim/types';
+import { arabicNameAt, displayNameAt, studentIdAt } from '../identity/studentSlots.js';
 
 export type OverviewLang = 'en' | 'ar';
 
@@ -12,8 +13,8 @@ export function percentOf([score, total]: [number, number]): number {
   return total === 0 ? 0 : Math.round((score / total) * 10000) / 100;
 }
 
-/** First and latest graded item (quiz or exam) for one child, by date. */
-export function trendOf(records: LmsRecord[], child: 'Lara' | 'Maya'): { first: number; latest: number } | null {
+/** First and latest graded item (quiz or exam) for one student (opaque ID), by date. */
+export function trendOf(records: LmsRecord[], studentId: string): { first: number; latest: number } | null {
   const graded = records
     .filter((r) => r.kind === 'quiz' || r.kind === 'exam')
     .sort((a, b) => (a.date === b.date ? a.item.localeCompare(b.item) : a.date < b.date ? -1 : 1));
@@ -21,7 +22,10 @@ export function trendOf(records: LmsRecord[], child: 'Lara' | 'Maya'): { first: 
   const first = graded[0];
   const latest = graded[graded.length - 1];
   if (!first || !latest) return null;
-  return { first: percentOf(first[child]), latest: percentOf(latest[child]) };
+  const firstScore = first.scores[studentId];
+  const latestScore = latest.scores[studentId];
+  if (!firstScore || !latestScore) return null;
+  return { first: percentOf(firstScore), latest: percentOf(latestScore) };
 }
 
 function colour(p: number): string {
@@ -46,15 +50,20 @@ export function renderFamilyOverview(snapshot: LmsSnapshot | null, lang: Overvie
       : 'No school results recorded yet. Send LMS screenshots to update this table.';
   }
   const hum = snapshot.subjectProgress['Humanities Y4 A'];
-  const lara = trendOf(snapshot.records, 'Lara');
-  const maya = trendOf(snapshot.records, 'Maya');
+  const firstStudent = studentIdAt(1);
+  const secondStudent = studentIdAt(2);
+  const first = trendOf(snapshot.records, firstStudent);
+  const second = trendOf(snapshot.records, secondStudent);
   const rows = [
-    `${L.overall.padEnd(16)}│ ${cell(hum?.Lara ?? null, 9)}│ ${cell(hum?.Maya ?? null, 9)}`,
-    `${L.trend.padEnd(16)}│ ${(lara ? `${lara.first.toFixed(0)}→${lara.latest.toFixed(0)}%` : '—').padEnd(9)}│ ${(maya ? `${maya.first.toFixed(0)}→${maya.latest.toFixed(0)}%` : '—').padEnd(9)}`,
+    `${L.overall.padEnd(16)}│ ${cell(hum?.[firstStudent] ?? null, 9)}│ ${cell(hum?.[secondStudent] ?? null, 9)}`,
+    `${L.trend.padEnd(16)}│ ${(first ? `${first.first.toFixed(0)}→${first.latest.toFixed(0)}%` : '—').padEnd(9)}│ ${(second ? `${second.first.toFixed(0)}→${second.latest.toFixed(0)}%` : '—').padEnd(9)}`,
     `${L.science.padEnd(16)}│ ${L.noData.padEnd(9)}│ ${L.noData.padEnd(9)}`,
     `${L.maths.padEnd(16)}│ ${L.noData.padEnd(9)}│ ${L.noData.padEnd(9)}`,
     `${L.english.padEnd(16)}│ ${L.noData.padEnd(9)}│ ${L.noData.padEnd(9)}`,
   ];
-  const head = lang === 'ar' ? 'المقياس'.padEnd(16) + '│ لارا     │ مايا' : 'Measure'.padEnd(16) + '│ Lara     │ Maya';
+  const head =
+    lang === 'ar'
+      ? 'المقياس'.padEnd(16) + `│ ${arabicNameAt(1)}     │ ${arabicNameAt(2)}`
+      : 'Measure'.padEnd(16) + `│ ${displayNameAt(1)}     │ ${displayNameAt(2)}`;
   return [head, ...rows].join('\n');
 }

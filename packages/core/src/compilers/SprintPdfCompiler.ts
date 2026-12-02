@@ -1,5 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, PDFPage } from 'pdf-lib';
 import type { Student, CognitiveGap } from '@hex-aim/types';
+import { displayNameAt } from '../identity/studentSlots.js';
 
 export interface PdfCompilerOptions {
   date?: string;
@@ -286,7 +287,7 @@ export class SprintPdfCompiler {
       '4',
       'Detective Challenge: Find & Fix the Error',
       'Read the passage below. Circle the 2 incorrect verb spellings and rewrite them correctly:',
-      '"Lara runned all the way to school, but she forgetted her English notebook on the table."'
+      `"${displayNameAt(1)} runned all the way to school, but she forgetted her English notebook on the table."`
     );
 
     drawCard(
@@ -424,7 +425,7 @@ export class SprintPdfCompiler {
       font: boldFont,
       color: rgb(0.75, 0.1, 0.45),
     });
-    page4.drawText('Explain Question #3 irregular verb trick to Maya or a study buddy in 1 minute.', {
+    page4.drawText(`Explain Question #3 irregular verb trick to ${displayNameAt(2)} or a study buddy in 1 minute.`, {
       x: 54,
       y: 548,
       size: 9.5,

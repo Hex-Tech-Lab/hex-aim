@@ -6,13 +6,13 @@ describe('Wave 30: Real-Time Socratic Voice Dialogue & Oral Tutoring Agent', () 
 
   it('initializes a spoken Socratic dialogue session with bilingual prompts and 3-minute ceiling', () => {
     const session = voiceEngine.startSession({
-      studentId: 'lara',
+      studentId: 'stu_aaaaaaaaaaaa',
       conceptCode: 'Y4.SCI.SND.MEDIUM',
       language: 'bilingual',
     });
 
-    expect(session.sessionId).toMatch(/^vsession_lara_/);
-    expect(session.studentDisplayName).toBe('Lara');
+    expect(session.sessionId).toMatch(/^vsession_stu_aaaaaaaaaaaa_/);
+    expect(session.studentDisplayName).toBe('Student A');
     expect(session.conceptCode).toBe('Y4.SCI.SND.MEDIUM');
     expect(session.state).toBe('agent_speaking');
     expect(session.remainingSeconds).toBe(180); // Strict 3m ADHD ceiling
@@ -46,7 +46,7 @@ describe('Wave 30: Real-Time Socratic Voice Dialogue & Oral Tutoring Agent', () 
 
   it('processes student speech response and synthesizes Socratic follow-up', () => {
     const session = voiceEngine.startSession({
-      studentId: 'lara',
+      studentId: 'stu_aaaaaaaaaaaa',
       conceptCode: 'Y4.SCI.SND.MEDIUM',
     });
 
@@ -70,7 +70,7 @@ describe('Wave 30: Real-Time Socratic Voice Dialogue & Oral Tutoring Agent', () 
 
   it('completes session and confirms zero-alarm consolidation on second student turn', () => {
     const session = voiceEngine.startSession({
-      studentId: 'lara',
+      studentId: 'stu_aaaaaaaaaaaa',
       conceptCode: 'Y4.SCI.SND.MEDIUM',
     });
 
@@ -97,7 +97,7 @@ describe('Wave 30: Real-Time Socratic Voice Dialogue & Oral Tutoring Agent', () 
 
   it('gently scaffolds misconceptions without punitive zero-scores', () => {
     const session = voiceEngine.startSession({
-      studentId: 'lara',
+      studentId: 'stu_aaaaaaaaaaaa',
       conceptCode: 'Y4.SCI.SND.MEDIUM',
     });
 
@@ -111,7 +111,7 @@ describe('Wave 30: Real-Time Socratic Voice Dialogue & Oral Tutoring Agent', () 
 
   it('respects 3-minute ceiling and completes session when timer expires', () => {
     const startTime = new Date('2026-10-29T08:00:00Z');
-    const session = voiceEngine.startSession({ studentId: 'lara' }, startTime);
+    const session = voiceEngine.startSession({ studentId: 'stu_aaaaaaaaaaaa' }, startTime);
 
     // 190 seconds later (past 180s ceiling)
     const expiredTime = new Date('2026-10-29T08:03:10Z');

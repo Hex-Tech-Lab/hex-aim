@@ -5,7 +5,8 @@ import { renderDashboardHtml } from './ui/dashboardHtml.js';
 import { renderLandingHtml } from './ui/landingHtml.js';
 import { renderTeacherPortalHtml } from './ui/teacherPortalHtml.js';
 import { renderExamSimulationHtml } from './ui/examSimulationHtml.js';
-import { TeacherPortalEngine, ExamSimulationEngine, AssessmentArchiveEngine } from '@hex-aim/core';
+import { TeacherPortalEngine, ExamSimulationEngine, AssessmentArchiveEngine, getStudentRegistry } from '@hex-aim/core';
+import { defaultStudentId } from './studentContext.js';
 
 /**
  * Publication policy for the static output folder (apps/web/public).
@@ -26,7 +27,8 @@ export const PUBLIC_BUILD: Readonly<StaticPageOptions> = Object.freeze({ include
 /** Folders that hold per-student output. A public build removes them if present. */
 export const STUDENT_OUTPUT_DIRS = ['school', 'exam', 'archive'] as const;
 
-const STUDENT_IDS = ['lara', 'maya', 'youssef', 'omar', 'nour'] as const;
+/** Student IDs come from the private registry (ADR-006); nothing is listed in code. */
+const studentIds = (): string[] => getStudentRegistry().ids();
 const SCHOOL_ID = 'asten-college';
 const YEAR_GROUP = 'Y4';
 const EXAM_IDS = ['exam_y4_sci_term1', 'exam_y4_math_term1'] as const;
@@ -44,7 +46,7 @@ export function listStaticPages(options: StaticPageOptions): string[] {
     `school/${SCHOOL_ID}.html`,
     'school/index.html',
     ...EXAM_IDS.map((id) => `exam/${id}.html`),
-    ...STUDENT_IDS.map((id) => `archive/${id}.html`),
+    ...studentIds().map((id) => `archive/${id}.html`),
     'archive/index.html',
   ];
 }
@@ -100,15 +102,15 @@ function compileStudentPages(write: (relPath: string, html: string) => void): vo
   const examEngine = ExamSimulationEngine.getInstance();
   for (const examId of EXAM_IDS) {
     const exam = examEngine.getExam(examId)!;
-    write(`exam/${examId}.html`, renderExamSimulationHtml(exam, 'lara'));
+    write(`exam/${examId}.html`, renderExamSimulationHtml(exam, defaultStudentId()));
   }
 
   // Longitudinal assessment dossiers (one per student, index defaults to the first student)
   const archiveEngine = AssessmentArchiveEngine.getInstance();
-  for (const studentId of STUDENT_IDS) {
+  for (const studentId of studentIds()) {
     write(`archive/${studentId}.html`, archiveEngine.renderDossierHtml(archiveEngine.generateStudentDossier(studentId), 'en'));
   }
-  write('archive/index.html', archiveEngine.renderDossierHtml(archiveEngine.generateStudentDossier('lara'), 'en'));
+  write('archive/index.html', archiveEngine.renderDossierHtml(archiveEngine.generateStudentDossier(defaultStudentId()), 'en'));
 }
 
 // Auto-run when executed directly (node dist/compileStaticPages.js).

@@ -4,10 +4,10 @@ import { SocraticInpaintingEngine } from '../src/vision/SocraticInpaintingEngine
 describe('Wave 24: Socratic Multi-Modal Inpainting Engine', () => {
   const engine = SocraticInpaintingEngine.getInstance();
 
-  it('generates science medium inpainting overlays for Lara with particle proximity SVG', () => {
-    const result = engine.generateInpaintingOverlays('pkt-sci-w8-lara', 1);
+  it('generates science medium inpainting overlays for Student A with particle proximity SVG', () => {
+    const result = engine.generateInpaintingOverlays('pkt-sci-w8-stu_aaaaaaaaaaaa', 1);
 
-    expect(result.studentId).toBe('lara');
+    expect(result.studentId).toBe('stu_aaaaaaaaaaaa');
     expect(result.detectedErrorsCount).toBeGreaterThanOrEqual(1);
 
     const overlay = result.overlays[0];
@@ -20,10 +20,10 @@ describe('Wave 24: Socratic Multi-Modal Inpainting Engine', () => {
     expect(overlay.socraticPromptText).toContain('dominos');
   });
 
-  it('generates maths place-value inpainting overlays for Maya with column alignment ladder', () => {
-    const result = engine.generateInpaintingOverlays('pkt-math-w8-maya', 2);
+  it('generates maths place-value inpainting overlays for Student B with column alignment ladder', () => {
+    const result = engine.generateInpaintingOverlays('pkt-math-w8-stu_bbbbbbbbbbbb', 2);
 
-    expect(result.studentId).toBe('maya');
+    expect(result.studentId).toBe('stu_bbbbbbbbbbbb');
     expect(result.detectedErrorsCount).toBeGreaterThanOrEqual(1);
 
     const overlay = result.overlays[0];
@@ -35,7 +35,7 @@ describe('Wave 24: Socratic Multi-Modal Inpainting Engine', () => {
   });
 
   it('renders valid inpainting overlay HTML with interactive blank and SVG visual scaffold', () => {
-    const result = engine.generateInpaintingOverlays('pkt-sci-w8-lara', 1);
+    const result = engine.generateInpaintingOverlays('pkt-sci-w8-stu_aaaaaaaaaaaa', 1);
     const html = engine.renderInpaintingOverlayHtml(result.overlays[0]);
 
     expect(html).toContain('inpainting-overlay-card');
