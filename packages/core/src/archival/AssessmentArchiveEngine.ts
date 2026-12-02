@@ -6,6 +6,8 @@ import type {
   ColdStorageManifest,
   SencoInterventionRecommendation,
 } from '@hex-aim/types';
+import { displayNameAt, studentIdAt } from '../identity/studentSlots.js';
+import { getStudentRegistry, UnknownStudentError } from '../identity/StudentRegistry.js';
 
 /**
  * Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-005)
@@ -16,6 +18,13 @@ import type {
  * diagnostic benchmarks for parent-teacher conferences and SENCO reviews.
  */
 export class AssessmentArchiveEngine {
+  /** 1-based registry slot for a student ID. An ID outside the private registry throws UnknownStudentError. */
+  private slotOf(student: string): number {
+    const index = getStudentRegistry().ids().indexOf(student);
+    if (index < 0) throw new UnknownStudentError(student);
+    return index + 1;
+  }
+
   private static instance: AssessmentArchiveEngine | null = null;
 
   public static getInstance(): AssessmentArchiveEngine {
@@ -194,32 +203,32 @@ export class AssessmentArchiveEngine {
     yearGroup: string;
     streakWeeks: number;
   } {
-    if (student.includes('maya')) {
-      return { id: 'maya', displayName: 'Maya', yearGroup: 'Y4', streakWeeks: 8 };
+    if (this.slotOf(student) === 2) {
+      return { id: studentIdAt(2), displayName: displayNameAt(2), yearGroup: 'Y4', streakWeeks: 8 };
     }
-    if (student.includes('youssef')) {
-      return { id: 'youssef', displayName: 'Youssef Kamal', yearGroup: 'Y4', streakWeeks: 7 };
+    if (this.slotOf(student) === 3) {
+      return { id: studentIdAt(3), displayName: displayNameAt(3), yearGroup: 'Y4', streakWeeks: 7 };
     }
-    if (student.includes('omar')) {
-      return { id: 'omar', displayName: 'Omar Mahmoud', yearGroup: 'Y4', streakWeeks: 6 };
+    if (this.slotOf(student) === 4) {
+      return { id: studentIdAt(4), displayName: displayNameAt(4), yearGroup: 'Y4', streakWeeks: 6 };
     }
-    if (student.includes('nour')) {
-      return { id: 'nour', displayName: 'Nour Hassan', yearGroup: 'Y4', streakWeeks: 8 };
+    if (this.slotOf(student) === 5) {
+      return { id: studentIdAt(5), displayName: displayNameAt(5), yearGroup: 'Y4', streakWeeks: 8 };
     }
-    // Default to Lara
-    return { id: 'lara', displayName: 'Lara Sherif', yearGroup: 'Y4', streakWeeks: 8 };
+    // Default to Student A
+    return { id: studentIdAt(1), displayName: displayNameAt(1), yearGroup: 'Y4', streakWeeks: 8 };
   }
 
   private getStudentArtifacts(student: string): ArchivedAssessmentArtifact[] {
-    const isMaya = student.includes('maya');
-    const isYoussef = student.includes('youssef');
-    const isOmar = student.includes('omar');
-    const isNour = student.includes('nour');
+    const isSlot2 = this.slotOf(student) === 2;
+    const isSlot3 = this.slotOf(student) === 3;
+    const isSlot4 = this.slotOf(student) === 4;
+    const isSlot5 = this.slotOf(student) === 5;
 
-    if (isMaya) {
+    if (isSlot2) {
       return [
         {
-          assessmentId: 'asm_maya_sci_w8',
+          assessmentId: `asm_${studentIdAt(2)}_sci_w8`,
           sourceType: 'scanned_paper',
           date: '2026-10-24',
           termWeek: 8,
@@ -230,7 +239,7 @@ export class AssessmentArchiveEngine {
           totalScore: 20,
           percentage: 95,
           status: 'mastered',
-          scannedImageRef: '/scans/maya_sci_w8.png',
+          scannedImageRef: `/scans/${studentIdAt(2)}_sci_w8.png`,
           ocrExtractedText: 'Q1: Vibrations travel fastest through solid particles. Score: 2/2',
           socraticInterventionsCount: 1,
           identifiedGaps: ['Y4.SCI.SND.REFLECTION'],
@@ -238,7 +247,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b',
         },
         {
-          assessmentId: 'asm_maya_math_frac',
+          assessmentId: `asm_${studentIdAt(2)}_math_frac`,
           sourceType: 'diagnostic_quiz',
           date: '2026-10-18',
           termWeek: 7,
@@ -255,7 +264,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c',
         },
         {
-          assessmentId: 'asm_maya_eng_w7',
+          assessmentId: `asm_${studentIdAt(2)}_eng_w7`,
           sourceType: 'scanned_paper',
           date: '2026-10-12',
           termWeek: 6,
@@ -272,7 +281,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d',
         },
         {
-          assessmentId: 'asm_maya_exam_sim_sci',
+          assessmentId: `asm_${studentIdAt(2)}_exam_sim_sci`,
           sourceType: 'exam_simulation',
           date: '2026-10-28',
           termWeek: 8,
@@ -291,10 +300,10 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    if (isYoussef) {
+    if (isSlot3) {
       return [
         {
-          assessmentId: 'asm_youssef_sci_w8',
+          assessmentId: `asm_${studentIdAt(3)}_sci_w8`,
           sourceType: 'scanned_paper',
           date: '2026-10-24',
           termWeek: 8,
@@ -311,7 +320,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b',
         },
         {
-          assessmentId: 'asm_youssef_math_geom',
+          assessmentId: `asm_${studentIdAt(3)}_math_geom`,
           sourceType: 'sprint_remediation',
           date: '2026-10-20',
           termWeek: 7,
@@ -330,10 +339,10 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    if (isOmar) {
+    if (isSlot4) {
       return [
         {
-          assessmentId: 'asm_omar_math_npv',
+          assessmentId: `asm_${studentIdAt(4)}_math_npv`,
           sourceType: 'scanned_paper',
           date: '2026-10-22',
           termWeek: 8,
@@ -350,7 +359,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f',
         },
         {
-          assessmentId: 'asm_omar_sci_w7',
+          assessmentId: `asm_${studentIdAt(4)}_sci_w7`,
           sourceType: 'diagnostic_quiz',
           date: '2026-10-15',
           termWeek: 7,
@@ -369,10 +378,10 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    if (isNour) {
+    if (isSlot5) {
       return [
         {
-          assessmentId: 'asm_nour_sci_midterm',
+          assessmentId: `asm_${studentIdAt(5)}_sci_midterm`,
           sourceType: 'scanned_paper',
           date: '2026-10-25',
           termWeek: 8,
@@ -389,7 +398,7 @@ export class AssessmentArchiveEngine {
           sha256ArtifactChecksum: '6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d',
         },
         {
-          assessmentId: 'asm_nour_eng_comp',
+          assessmentId: `asm_${studentIdAt(5)}_eng_comp`,
           sourceType: 'diagnostic_quiz',
           date: '2026-10-19',
           termWeek: 7,
@@ -408,10 +417,10 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    // Default to Lara (Rich 6-item portfolio)
+    // Default to Student A (Rich 6-item portfolio)
     return [
       {
-        assessmentId: 'asm_lara_sci_w8',
+        assessmentId: `asm_${studentIdAt(1)}_sci_w8`,
         sourceType: 'scanned_paper',
         date: '2026-10-24',
         termWeek: 8,
@@ -422,15 +431,15 @@ export class AssessmentArchiveEngine {
         totalScore: 20,
         percentage: 70,
         status: 'progressing',
-        scannedImageRef: '/scans/lara_sci_w8_deskewed.png',
-        ocrExtractedText: 'Q1: Vibrations travel through air. Q4: Sound faster in water than air? Lara answered: Air.',
+        scannedImageRef: `/scans/${studentIdAt(1)}_sci_w8_deskewed.png`,
+        ocrExtractedText: `Q1: Vibrations travel through air. Q4: Sound faster in water than air? ${displayNameAt(1)} answered: Air.`,
         socraticInterventionsCount: 3,
         identifiedGaps: ['Y4.SCI.SND.MEDIUM', 'ERR_DENSE_MEDIUM_INVERSION'],
         remediatedGaps: ['ERR_DENSE_MEDIUM_INVERSION'],
         sha256ArtifactChecksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
       },
       {
-        assessmentId: 'asm_lara_sci_midterm',
+        assessmentId: `asm_${studentIdAt(1)}_sci_midterm`,
         sourceType: 'diagnostic_quiz',
         date: '2026-10-25',
         termWeek: 8,
@@ -447,7 +456,7 @@ export class AssessmentArchiveEngine {
         sha256ArtifactChecksum: 'ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb',
       },
       {
-        assessmentId: 'asm_lara_math_npv',
+        assessmentId: `asm_${studentIdAt(1)}_math_npv`,
         sourceType: 'scanned_paper',
         date: '2026-10-18',
         termWeek: 7,
@@ -458,7 +467,7 @@ export class AssessmentArchiveEngine {
         totalScore: 25,
         percentage: 80,
         status: 'progressing',
-        scannedImageRef: '/scans/lara_math_w7_npv.png',
+        scannedImageRef: `/scans/${studentIdAt(1)}_math_w7_npv.png`,
         ocrExtractedText: 'Ordered temperatures: -4C as warmer than -1C. Wrote 24,16 for 24,106.',
         socraticInterventionsCount: 4,
         identifiedGaps: ['Y4.MATH.NPV.EMPTY_COLUMNS', 'Y4.MATH.NPV.NEGATIVE_NUMBERS'],
@@ -466,7 +475,7 @@ export class AssessmentArchiveEngine {
         sha256ArtifactChecksum: '3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d',
       },
       {
-        assessmentId: 'asm_lara_math_col',
+        assessmentId: `asm_${studentIdAt(1)}_math_col`,
         sourceType: 'sprint_remediation',
         date: '2026-10-21',
         termWeek: 7,
@@ -483,7 +492,7 @@ export class AssessmentArchiveEngine {
         sha256ArtifactChecksum: '2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae',
       },
       {
-        assessmentId: 'asm_lara_eng_w7',
+        assessmentId: `asm_${studentIdAt(1)}_eng_w7`,
         sourceType: 'scanned_paper',
         date: '2026-10-14',
         termWeek: 6,
@@ -500,7 +509,7 @@ export class AssessmentArchiveEngine {
         sha256ArtifactChecksum: 'fcde2b2edba56bf408686e6c4d34c2ee970a92e1d6e1030e40e5d3093db856b',
       },
       {
-        assessmentId: 'asm_lara_sim_sci',
+        assessmentId: `asm_${studentIdAt(1)}_sim_sci`,
         sourceType: 'exam_simulation',
         date: '2026-10-28',
         termWeek: 8,
@@ -520,9 +529,9 @@ export class AssessmentArchiveEngine {
   }
 
   private getStudentCognitiveVectors(student: string): ArchivedCognitiveVector[] {
-    const isMaya = student.includes('maya');
+    const isSlot2 = this.slotOf(student) === 2;
 
-    if (isMaya) {
+    if (isSlot2) {
       return [
         {
           domain: 'States of Matter & Sound',
@@ -557,7 +566,7 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    // Default to Lara (with cognitive acceleration trajectory)
+    // Default to Student A (with cognitive acceleration trajectory)
     return [
       {
         domain: 'Acoustic Transmission & Particle Models',
@@ -603,9 +612,9 @@ export class AssessmentArchiveEngine {
   }
 
   private getSencoRecommendations(student: string): SencoInterventionRecommendation[] {
-    const isMaya = student.includes('maya');
+    const isSlot2 = this.slotOf(student) === 2;
 
-    if (isMaya) {
+    if (isSlot2) {
       return [
         {
           domain: 'Advanced Mathematical Extension',
@@ -618,7 +627,7 @@ export class AssessmentArchiveEngine {
       ];
     }
 
-    // Default Lara recommendations
+    // Default Student A recommendations
     return [
       {
         domain: 'Working Memory Load & Timed Assessment Pacing',

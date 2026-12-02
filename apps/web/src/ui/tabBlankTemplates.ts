@@ -1,4 +1,9 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderBlankTemplatesTab(): string {
+  return applyStudentSlotTokens(renderBlankTemplatesTabRaw());
+}
+
+function renderBlankTemplatesTabRaw(): string {
   return `  <!-- TAB 5: Master Blank Templates & Dry-Run Engine -->
   <div id="tab-blank-templates" class="tab-pane">
     <!-- Architectural Solution Callout Banner -->
@@ -56,18 +61,18 @@ export function renderBlankTemplatesTab(): string {
     <!-- Wave 19 Dynamic Filter Pills -->
     <div class="template-filters-bar">
       <button class="filter-pill active" id="pill-tpl-all" onclick="filterBlankTemplates('all')">All Worksheets (5)</button>
-      <button class="filter-pill" id="pill-tpl-recommended" onclick="filterBlankTemplates('recommended')">🎯 Priority for Lara</button>
+      <button class="filter-pill" id="pill-tpl-recommended" onclick="filterBlankTemplates('recommended')">🎯 Priority for __S1_NAME__</button>
       <button class="filter-pill" id="pill-tpl-science" onclick="filterBlankTemplates('science')">Science (2)</button>
       <button class="filter-pill" id="pill-tpl-maths" onclick="filterBlankTemplates('maths')">Maths (2)</button>
       <button class="filter-pill" id="pill-tpl-english" onclick="filterBlankTemplates('english')">English (1)</button>
     </div>
 
     <div class="templates-grid">
-      <!-- Template 1: Science Week 8 (Priority for Lara) -->
-      <div class="template-card is-priority" data-tpl-id="sci-w8" data-subject="science" data-rec-lara="true" data-rec-maya="false">
+      <!-- Template 1: Science Week 8 (Priority for __S1_NAME__) -->
+      <div class="template-card is-priority" data-tpl-id="sci-w8" data-subject="science" data-rec-__S1_ID__="true" data-rec-__S2_ID__="false">
         <div class="priority-banner" id="banner-sci-w8">
           <span style="display: flex; align-items: center; gap: 6px;">
-            <span>🎯</span> Recommended Root Blocker Remediation for <strong>Lara</strong>
+            <span>🎯</span> Recommended Root Blocker Remediation for <strong>__S1_NAME__</strong>
           </span>
           <span class="badge badge-cyan">Y4 Science • 89ms</span>
         </div>
@@ -112,11 +117,11 @@ export function renderBlankTemplatesTab(): string {
         </div>
       </div>
 
-      <!-- Template 2: Maths Week 8 (Priority for Maya) -->
-      <div class="template-card" data-tpl-id="math-w8" data-subject="maths" data-rec-lara="false" data-rec-maya="true">
+      <!-- Template 2: Maths Week 8 (Priority for __S2_NAME__) -->
+      <div class="template-card" data-tpl-id="math-w8" data-subject="maths" data-rec-__S1_ID__="false" data-rec-__S2_ID__="true">
         <div class="priority-banner" id="banner-math-w8" style="display: none;">
           <span style="display: flex; align-items: center; gap: 6px;">
-            <span>🎯</span> Recommended Root Blocker Remediation for <strong>Maya</strong>
+            <span>🎯</span> Recommended Root Blocker Remediation for <strong>__S2_NAME__</strong>
           </span>
           <span class="badge badge-purple">Y4 Maths • 89ms</span>
         </div>
@@ -162,7 +167,7 @@ export function renderBlankTemplatesTab(): string {
       </div>
 
       <!-- Template 3: English Week 7 -->
-      <div class="template-card" data-tpl-id="eng-w7" data-subject="english" data-rec-lara="false" data-rec-maya="false">
+      <div class="template-card" data-tpl-id="eng-w7" data-subject="english" data-rec-__S1_ID__="false" data-rec-__S2_ID__="false">
         <div class="template-badge-row">
           <span class="badge badge-purple">English</span>
           <span class="badge badge-purple">Year 4 • Week 7</span>
@@ -189,7 +194,7 @@ export function renderBlankTemplatesTab(): string {
       </div>
 
       <!-- Template 4: Science Week 7 -->
-      <div class="template-card" data-tpl-id="sci-w7" data-subject="science" data-rec-lara="false" data-rec-maya="false">
+      <div class="template-card" data-tpl-id="sci-w7" data-subject="science" data-rec-__S1_ID__="false" data-rec-__S2_ID__="false">
         <div class="template-badge-row">
           <span class="badge badge-cyan">Science</span>
           <span class="badge badge-purple">Year 4 • Week 7</span>
@@ -216,7 +221,7 @@ export function renderBlankTemplatesTab(): string {
       </div>
 
       <!-- Template 5: Maths Week 7 -->
-      <div class="template-card" data-tpl-id="math-w7" data-subject="maths" data-rec-lara="false" data-rec-maya="false">
+      <div class="template-card" data-tpl-id="math-w7" data-subject="maths" data-rec-__S1_ID__="false" data-rec-__S2_ID__="false">
         <div class="template-badge-row">
           <span class="badge badge-yellow">Maths</span>
           <span class="badge badge-purple">Year 4 • Week 7</span>
@@ -306,7 +311,7 @@ export function renderBlankTemplatesTab(): string {
             <span class="q-marks">[3 Marks]</span>
           </div>
           <div class="clean-q-body">
-            Lara uses a drum and sprinkles rice grains on the surface. When she strikes the drum firmly with a drumstick:
+            __S1_NAME__ uses a drum and sprinkles rice grains on the surface. When she strikes the drum firmly with a drumstick:
             <br/>a) What happens to the rice grains? Explain why using the word <em>vibration</em>.
           </div>
           <div class="clean-ruled-lines">

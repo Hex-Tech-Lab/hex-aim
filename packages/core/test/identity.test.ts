@@ -1,75 +1,91 @@
-import { describe, it, expect } from 'vitest';
-import { StudentIdentityVault, DynamicPresentationHydrator } from '../src/index.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  StudentIdentityVault,
+  DynamicPresentationHydrator,
+  resetStudentRegistryForTests,
+  UnknownStudentError,
+} from '../src/index.js';
 
-describe('ADR-002 Decoupled Identity Vault & Dynamic Hydration', () => {
+// Generic fixture only (ADR-006): no real names, schools or guardian details in the repository.
+const FIXTURE_REGISTRY = JSON.stringify([
+  {
+    id: 'stu_test_a',
+    displayName: 'Student A',
+    parentTitle: 'Mum',
+    guardianIds: ['guardian_test_1'],
+    enrolments: [
+      { schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: '2027-07-31' },
+      { schoolId: 'school-test-2', yearGroup: 'Y5', from: '2027-09-01', to: null },
+    ],
+  },
+  {
+    id: 'stu_test_b',
+    displayName: 'Student B',
+    enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
+  },
+]);
+
+describe('ADR-002 / ADR-006 Decoupled Identity Vault & Dynamic Hydration', () => {
   const vault = StudentIdentityVault.getInstance();
 
-  it('resolves raw names to immutable canonical student UIDs', () => {
-    expect(vault.resolveStudentUid('lara')).toBe('stu_01j9ax8001lara');
-    expect(vault.resolveStudentUid('LARA')).toBe('stu_01j9ax8001lara');
-    expect(vault.resolveStudentUid('maya')).toBe('stu_01j9ax8002maya');
-    expect(vault.resolveStudentUid('Maya')).toBe('stu_01j9ax8002maya');
-    expect(vault.resolveStudentUid('stu_01j9ax8001lara')).toBe('stu_01j9ax8001lara');
+  beforeEach(() => {
+    vi.stubEnv('STUDENT_REGISTRY_JSON', FIXTURE_REGISTRY);
+    vi.stubEnv('STUDENT_REGISTRY_PATH', '');
+    resetStudentRegistryForTests();
   });
 
-  it('retrieves student PII record from vault only at authorized boundary', () => {
-    const identity = vault.getIdentity('stu_01j9ax8001lara');
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetStudentRegistryForTests();
+  });
+
+  it('resolves display names and opaque IDs to the immutable student ID', () => {
+    expect(vault.resolveStudentUid('stu_test_a')).toBe('stu_test_a');
+    expect(vault.resolveStudentUid('STUDENT A')).toBe('stu_test_a');
+    expect(vault.resolveStudentUid('student b')).toBe('stu_test_b');
+  });
+
+  it('fails loudly for an unknown student instead of inventing an ID', () => {
+    expect(() => vault.resolveStudentUid('stu_does_not_exist')).toThrow(UnknownStudentError);
+    expect(() => vault.resolveStudentUid('Unlisted Name')).toThrow(UnknownStudentError);
+    expect(vault.getIdentity('stu_does_not_exist')).toBeNull();
+  });
+
+  it('retrieves the identity record from the registry at the authorised boundary', () => {
+    const identity = vault.getIdentity('stu_test_a');
     expect(identity).toBeTruthy();
-    expect(identity?.displayName).toBe('Lara');
-    expect(identity?.preferredParentTitle).toBe('Dad');
+    expect(identity?.displayName).toBe('Student A');
+    expect(identity?.preferredParentTitle).toBe('Mum');
+    expect(identity?.guardianIds).toEqual(['guardian_test_1']);
     expect(identity?.status).toBe('active');
   });
 
-  it('hydrates anonymous sprint artifact into personalized egress presentation', () => {
-    const egress = DynamicPresentationHydrator.hydrateSprintEgress(
-      'stu_01j9ax8001lara',
-      'Science',
-      8
-    );
+  it('hydrates an anonymous sprint artifact with the year group from the dated enrolment', () => {
+    const egress = DynamicPresentationHydrator.hydrateSprintEgress('stu_test_a', 'Science', 8, 'pdf', '2026-10-01');
 
-    // Presentation layer has child-friendly names
-    expect(egress.displayName).toBe('Lara');
-    expect(egress.egressFilename).toBe('Lara_Science_Y4_Sprint_W8.pdf');
-    expect(egress.egressCaption).toContain("Lara's Science Sprint Pack");
-    expect(egress.internalUid).toBe('stu_01j9ax8001lara');
+    expect(egress.displayName).toBe('Student A');
+    expect(egress.egressFilename).toBe('Student A_Science_Y4_Sprint_W8.pdf');
+    expect(egress.egressCaption).toContain("Student A's Science Sprint Pack");
+    expect(egress.internalUid).toBe('stu_test_a');
   });
 
-  it('hydrates parent Socratic guide with personalized parental role (Dad)', () => {
-    const egress = DynamicPresentationHydrator.hydrateGuideEgress(
-      'stu_01j9ax8002maya',
-      'Science',
-      8
-    );
-
-    expect(egress.displayName).toBe('Maya');
-    expect(egress.parentSalutation).toBe('Dad');
-    expect(egress.egressFilename).toBe('Dads_Maya_Science_Socratic_Guide_W8.pdf');
-    expect(egress.egressCaption).toContain("Dad's Socratic Guide for Maya");
+  it('uses the year group of the enrolment that covers the date (Y5 after the move)', () => {
+    const egress = DynamicPresentationHydrator.hydrateSprintEgress('stu_test_a', 'Science', 1, 'pdf', '2027-10-01');
+    expect(egress.egressFilename).toBe('Student A_Science_Y5_Sprint_W1.pdf');
   });
 
-  it('supports GDPR Right-to-Erasure (anonymizes PII while retaining anonymous ID)', () => {
-    const tempUid = 'stu_test_to_delete_001';
-    vault.registerRecord({
-      studentUid: tempUid,
-      firstName: 'Tarek',
-      lastName: 'Smith',
-      displayName: 'Tarek',
-      guardianIds: ['guardian_123'],
-      preferredParentTitle: 'Mum',
-      status: 'active',
-    });
+  it('hydrates a parent guide with the parent title from the registry', () => {
+    const egress = DynamicPresentationHydrator.hydrateGuideEgress('stu_test_b', 'Science', 8, 'pdf', '2026-10-01');
 
-    expect(vault.resolveStudentUid('tarek')).toBe(tempUid);
-    const anonymized = vault.anonymizeStudent(tempUid);
-    expect(anonymized).toBe(true);
+    expect(egress.displayName).toBe('Student B');
+    expect(egress.parentSalutation).toBe('Parent');
+    expect(egress.egressFilename).toBe('Parents_Student B_Science_Socratic_Guide_W8.pdf');
+    expect(egress.egressCaption).toContain("Parent's Socratic Guide for Student B");
+  });
 
-    const scrubbed = vault.getIdentity(tempUid);
-    expect(scrubbed?.firstName).toBe('[ANONYMIZED]');
-    expect(scrubbed?.displayName).toContain('Student');
-    expect(scrubbed?.guardianIds).toHaveLength(0);
-    expect(scrubbed?.status).toBe('anonymized');
-
-    // Name alias is purged
-    expect(vault.resolveStudentUid('tarek')).not.toBe(tempUid);
+  it('throws on hydration for an unknown student', () => {
+    expect(() => DynamicPresentationHydrator.hydrateSprintEgress('stu_nobody_x', 'Science', 1)).toThrow(
+      UnknownStudentError
+    );
   });
 });

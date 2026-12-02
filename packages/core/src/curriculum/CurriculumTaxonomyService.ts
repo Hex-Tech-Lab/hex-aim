@@ -1,3 +1,4 @@
+import { displayNameAt } from '../identity/studentSlots.js';
 import type { AssessmentType, MilestoneType } from '@hex-aim/types';
 
 export interface ClassificationMatch {
@@ -219,7 +220,7 @@ export class CurriculumTaxonomyService {
     return `You are an expert diagnostic evaluator analyzing teacher-marked school worksheets for ${yearGroup} students at ${schoolName}.
 
 CRITICAL INSTRUCTIONS:
-1. Student Identification: Inspect the name written at the top. Extract the handwritten student first name as "detectedStudentName" (e.g. "Lara", "Maya", or whatever name is written). If no name is found, return null.
+1. Student Identification: Inspect the name written at the top. Extract the handwritten student first name as "detectedStudentName" (e.g. ${displayNameAt(1)}, ${displayNameAt(2)}, or whatever name is written). If no name is found, return null.
 2. Subject Classification: Inspect the content and classify into one of the canonical curriculum subjects:
 ${subjectSections}
    Return the matching subject identifier as "detectedSubject".

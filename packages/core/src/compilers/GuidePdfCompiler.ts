@@ -1,5 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, PDFPage } from 'pdf-lib';
 import type { Student, CognitiveGap, Guardian } from '@hex-aim/types';
+import { displayNameAt } from '../identity/studentSlots.js';
 
 export interface PdfCompilerOptions {
   date?: string;
@@ -191,7 +192,7 @@ export class GuidePdfCompiler {
       },
       {
         step: 'Step 3: When She Hesitates or Freezes (2 minutes)',
-        parent: 'Parent: "No rush at all. Pretend you are explaining this word to Maya. What would you tell her?"',
+        parent: `Parent: "No rush at all. Pretend you are explaining this word to ${displayNameAt(2)}. What would you tell her?"`,
         student: 'Goal: Disarm performance anxiety and re-engage conceptual memory.',
       },
       {

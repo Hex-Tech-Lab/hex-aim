@@ -164,7 +164,7 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
       const parsed = JSON.parse(cleaned);
 
       return {
-        detectedStudentName: parsed.detectedStudentName || (context.studentId ? `Student-${context.studentId}` : undefined),
+        detectedStudentName: parsed.detectedStudentName || context.studentId || undefined,
         detectedSubject: parsed.detectedSubject || context.subjectId,
         detectedWeek: typeof parsed.detectedWeek === 'number' ? parsed.detectedWeek : 3,
         detectedYearGroup: parsed.detectedYearGroup || context.yearGroup || 'Y4',

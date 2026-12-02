@@ -51,28 +51,28 @@ describe('Wave 19: CurriculumDependencyGraph (DAG)', () => {
   });
 
   it('generates student-tailored worksheet recommendations cascading to Tab 5', () => {
-    // Lara: Active gap in Sound Transmission Medium
-    const laraRec = graph.getStudentRecommendation(
-      'lara',
-      'Lara',
+    // Student A: Active gap in Sound Transmission Medium
+    const studentARec = graph.getStudentRecommendation(
+      'stu_test_a',
+      'Student A',
       'Y4',
       ['Y4.SCI.SND.MEDIUM'],
       new Set(['Y3.SCI.SND.EARS'])
     );
-    expect(laraRec.recommendedTemplateId).toBe('sci-w8');
-    expect(laraRec.recommendedTemplateTitle).toContain('Sound, Pitch & Auditory Vibrations');
-    expect(laraRec.primaryRootBlocker.code).toBe('Y4.SCI.SND.VIBRATIONS');
+    expect(studentARec.recommendedTemplateId).toBe('sci-w8');
+    expect(studentARec.recommendedTemplateTitle).toContain('Sound, Pitch & Auditory Vibrations');
+    expect(studentARec.primaryRootBlocker.code).toBe('Y4.SCI.SND.VIBRATIONS');
 
-    // Maya: Active gap in Unlike Fractions
-    const mayaRec = graph.getStudentRecommendation(
-      'maya',
-      'Maya',
+    // Student B: Active gap in Unlike Fractions
+    const studentBRec = graph.getStudentRecommendation(
+      'stu_test_b',
+      'Student B',
       'Y4',
       ['Y4.MATH.FRAC.UNLIKE_DENOM'],
       new Set(['Y3.MATH.FRAC.UNIT'])
     );
-    expect(mayaRec.recommendedTemplateId).toBe('math-w8');
-    expect(mayaRec.recommendedTemplateTitle).toContain('Decimals & Place Value Alignment');
-    expect(mayaRec.primaryRootBlocker.code).toBe('Y4.MATH.FRAC.LIKE_DENOM');
+    expect(studentBRec.recommendedTemplateId).toBe('math-w8');
+    expect(studentBRec.recommendedTemplateTitle).toContain('Decimals & Place Value Alignment');
+    expect(studentBRec.primaryRootBlocker.code).toBe('Y4.MATH.FRAC.LIKE_DENOM');
   });
 });

@@ -10,6 +10,8 @@ import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from './keyboards.js';
+import { displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
+import { arabicNameAt } from '@hex-aim/core';
 
 export interface Env {
   STORAGE_PROVIDER?: string;
@@ -291,8 +293,8 @@ export default {
                 { text: '👥 مقارنة جميع الأطفال جنباً إلى جنب', callback_data: 'view_progress:all' }
               ],
               [
-                { text: '👧 بطاقة لارا الأكاديمية', callback_data: 'view_progress:lara' },
-                { text: '👧 بطاقة مايا الأكاديمية', callback_data: 'view_progress:maya' },
+                { text: `👧 بطاقة ${arabicNameAt(1)} الأكاديمية`, callback_data: `view_progress:${studentIdAt(1)}` },
+                { text: `👧 بطاقة ${arabicNameAt(2)} الأكاديمية`, callback_data: `view_progress:${studentIdAt(2)}` },
               ],
               [
                 { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: 'https://aim.getvintel.com' } },
@@ -306,8 +308,8 @@ export default {
                 { text: '👥 All Kids Side-by-Side Snapshot', callback_data: 'view_progress:all' }
               ],
               [
-                { text: '👧 Lara Progress Card', callback_data: 'view_progress:lara' },
-                { text: '👧 Maya Progress Card', callback_data: 'view_progress:maya' },
+                { text: `👧 ${displayNameAt(1)} Progress Card`, callback_data: `view_progress:${studentIdAt(1)}` },
+                { text: `👧 ${displayNameAt(2)} Progress Card`, callback_data: `view_progress:${studentIdAt(2)}` },
               ],
               [
                 { text: '📱 Open Full Web Analytics', web_app: { url: 'https://aim.getvintel.com' } },
@@ -376,7 +378,8 @@ export default {
           if (match) {
             const studentName = match[1]!;
             const newWeek = Number(match[2]!);
-            const sId = studentName.toLowerCase().includes('maya') ? 'maya' : 'lara';
+            // The command carries a typed display name, so it is resolved against the registry, not against IDs.
+            const sId = getStudentRegistry().resolve(studentName);
             
             await messaging.sendMessage(chatId, `🔄 <b>Re-generating sprint for ${studentName} (Week ${newWeek})...</b>`);
             const payload: ProcessAssessmentPayload = {
@@ -394,7 +397,7 @@ export default {
               headers: { 'Content-Type': 'application/json' },
             });
           } else {
-            await messaging.sendMessage(chatId, `💡 <i>Usage:</i> <code>/edit [Maya|Lara] Week [N]</code>\n<i>Example:</i> <code>/edit Maya Week 3</code>`);
+            await messaging.sendMessage(chatId, `💡 <i>Usage:</i> <code>/edit [${displayNameAt(2)}|${displayNameAt(1)}] Week [N]</code>\n<i>Example:</i> <code>/edit ${displayNameAt(2)} Week 3</code>`);
             return new Response(JSON.stringify({ ok: true, action: 'usage_sent' }), {
               headers: { 'Content-Type': 'application/json' },
             });

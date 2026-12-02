@@ -81,7 +81,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify({
-        studentId: 'student_pilot_01',
+        studentId: 'stu_test_a',
         chatId: '987654',
         imageUrls: ['https://example.com/quiz_p1.jpg'],
         subjectId: 'maths',
@@ -132,9 +132,9 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     const storage = StorageFactory.getStorage();
     for (const n of [1, 2, 3]) {
       await storage.saveAssessment({
-        id: `sub_lara_maths_${n}`,
+        id: `sub_stu_test_a_maths_${n}`,
         canonicalMasterId: 'master_asten-college:Y4:maths:w3',
-        studentId: 'lara',
+        studentId: 'stu_test_a',
         subjectId: 'maths',
         date: '2026-10-25',
         termWeek: 3,
@@ -148,14 +148,14 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       });
     }
 
-    // 2. Click callback query view_progress:lara
-    const reqCallbackLara = new Request('https://worker/webhook/telegram', {
+    // 2. Click callback query view_progress:stu_test_a
+    const reqCallbackStudentA = new Request('https://worker/webhook/telegram', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_123',
-          data: 'view_progress:lara',
+          data: 'view_progress:stu_test_a',
           message: {
             chat: { id: 987654 },
             message_id: 111,
@@ -164,23 +164,23 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resCbLara = await worker.fetch(reqCallbackLara, TEST_ENV, {} as any);
-    expect(resCbLara.status).toBe(200);
-    const laraCard = messaging.sentMessages[messaging.sentMessages.length - 1];
-    expect(laraCard?.text).toContain("Lara's Academic Mastery Snapshot");
-    expect(laraCard?.text).toContain('ERR_PHANTOM_ZERO');
-    expect(laraCard?.text).toContain('Maths');
-    expect(laraCard?.text).toContain('1 · 33%');
-    expect(laraCard?.text).not.toContain('No results recorded yet');
+    const resCbStudentA = await worker.fetch(reqCallbackStudentA, TEST_ENV, {} as any);
+    expect(resCbStudentA.status).toBe(200);
+    const studentACard = messaging.sentMessages[messaging.sentMessages.length - 1];
+    expect(studentACard?.text).toContain("Student A's Academic Mastery Snapshot");
+    expect(studentACard?.text).toContain('ERR_PHANTOM_ZERO');
+    expect(studentACard?.text).toContain('Maths');
+    expect(studentACard?.text).toContain('1 · 33%');
+    expect(studentACard?.text).not.toContain('No results recorded yet');
 
-    // 3. Click callback query view_progress:maya
-    const reqCallbackMaya = new Request('https://worker/webhook/telegram', {
+    // 3. Click callback query view_progress:stu_test_b
+    const reqCallbackStudentB = new Request('https://worker/webhook/telegram', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_124',
-          data: 'view_progress:maya',
+          data: 'view_progress:stu_test_b',
           message: {
             chat: { id: 987654 },
             message_id: 112,
@@ -189,13 +189,13 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resCbMaya = await worker.fetch(reqCallbackMaya, TEST_ENV, {} as any);
-    expect(resCbMaya.status).toBe(200);
-    const mayaCard = messaging.sentMessages[messaging.sentMessages.length - 1];
-    expect(mayaCard?.text).toContain("Maya's Academic Mastery Snapshot");
-    // Maya has no stored tests in this fixture: the card must say so, not show invented errors.
-    expect(mayaCard?.text).toContain('No recorded errors yet');
-    expect(mayaCard?.text).not.toContain('ERR_SHARED_PREFIX_ORDERING');
+    const resCbStudentB = await worker.fetch(reqCallbackStudentB, TEST_ENV, {} as any);
+    expect(resCbStudentB.status).toBe(200);
+    const studentBCard = messaging.sentMessages[messaging.sentMessages.length - 1];
+    expect(studentBCard?.text).toContain("Student B's Academic Mastery Snapshot");
+    // Student B has no stored tests in this fixture: the card must say so, not show invented errors.
+    expect(studentBCard?.text).toContain('No recorded errors yet');
+    expect(studentBCard?.text).not.toContain('ERR_SHARED_PREFIX_ORDERING');
 
     // 4. Click callback query view_progress:all (Side-by-side comparative card)
     const reqCallbackAll = new Request('https://worker/webhook/telegram', {
@@ -218,10 +218,10 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     const allCard = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(allCard?.text).toContain('Comparative Academic Snapshot • All Children');
     expect(allCard?.text).toContain('<pre>');
-    expect(allCard?.text).toContain('Lara tests');
+    expect(allCard?.text).toContain('Student A tests');
     expect(allCard?.text).toMatch(/Maths\s+│[^\n]*1 · 33%/);
-    expect(allCard?.text).toContain('Lara');
-    expect(allCard?.text).toContain('Maya');
+    expect(allCard?.text).toContain('Student A');
+    expect(allCard?.text).toContain('Student B');
   });
 
   it('POST /api/telegram/acknowledge sends confirmation receipt to chat', async () => {
@@ -258,7 +258,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify({
-        studentId: 'lara',
+        studentId: 'stu_test_a',
         chatId: '987654',
         imageUrls: ['https://example.com/quiz_science_1.jpg'],
         subjectId: 'science',
@@ -273,7 +273,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // Verify Scorecard was emitted in chat
     const scorecardMsg = messaging.sentMessages.find(m => m.text.includes('Assessment Diagnostic Scorecard'));
     expect(scorecardMsg).toBeTruthy();
-    expect(scorecardMsg?.text).toContain('Assessment Diagnostic Scorecard: Lara');
+    expect(scorecardMsg?.text).toContain('Assessment Diagnostic Scorecard: Student A');
     expect(scorecardMsg?.text).toContain('Science');
 
     // In Stage 1, zero PDF packs should be delivered
@@ -286,7 +286,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         callback_query: {
           id: 'cb_gen_sprint_1',
-          data: 'gen_sprint:lara:science:8',
+          data: 'gen_sprint:stu_test_a:science:8',
           message: {
             chat: { id: 987654 },
             message_id: 301,
@@ -312,7 +312,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         callback_query: {
           id: 'cb_save_1',
-          data: 'save_portfolio:maya:maths:8',
+          data: 'save_portfolio:stu_test_b:maths:8',
           message: {
             chat: { id: 987654 },
             message_id: 401,
@@ -325,7 +325,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     expect(resSave.status).toBe(200);
 
     const confirmMsg = messaging.sentMessages[messaging.sentMessages.length - 1];
-    expect(confirmMsg?.text).toContain("Saved to Maya's Portfolio!");
+    expect(confirmMsg?.text).toContain("Saved to Student B's Portfolio!");
     expect(messaging.deliveredPacks).toHaveLength(0);
   });
 

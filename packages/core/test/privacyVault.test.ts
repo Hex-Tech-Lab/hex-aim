@@ -5,34 +5,35 @@ import type { StudentPiiRecord } from '@hex-aim/types';
 describe('Wave 28: Zero-Knowledge Student Privacy Vault', () => {
   const vault = new PrivacyVaultEngine();
 
-  const laraPii: StudentPiiRecord = {
-    studentId: 'lara',
-    fullName: 'Lara Sherif',
-    guardianName: 'Sherif Kelly',
-    guardianPhone: '+201001234567',
-    nationalIdMasked: '2980101******8',
-    schoolName: 'Asten College',
-    dateOfBirth: '2016-04-12',
+  // Generic fixture (ADR-006): no real names, phone numbers or school details in the repository.
+  const studentPii: StudentPiiRecord = {
+    studentId: 'stu_test_a',
+    fullName: 'Student A Example',
+    guardianName: 'Guardian A Example',
+    guardianPhone: '+15550100123',
+    nationalIdMasked: '0000000******0',
+    schoolName: 'Example School',
+    dateOfBirth: '2016-01-01',
   };
 
   it('encrypts student PII with AES-256-GCM and decrypts back accurately', async () => {
-    const encrypted = await vault.encryptPii(laraPii);
+    const encrypted = await vault.encryptPii(studentPii);
 
     expect(encrypted.algorithm).toBe('AES-256-GCM');
     expect(encrypted.ciphertext).toBeDefined();
     expect(encrypted.iv).toBeDefined();
     expect(encrypted.salt).toBeDefined();
     expect(encrypted.tag).toBeDefined();
-    expect(encrypted.ciphertext).not.toContain('Lara Sherif');
+    expect(encrypted.ciphertext).not.toContain('Student A Example');
 
     const decrypted = await vault.decryptPii(encrypted);
-    expect(decrypted.fullName).toBe('Lara Sherif');
-    expect(decrypted.guardianPhone).toBe('+201001234567');
-    expect(decrypted.schoolName).toBe('Asten College');
+    expect(decrypted.fullName).toBe('Student A Example');
+    expect(decrypted.guardianPhone).toBe('+15550100123');
+    expect(decrypted.schoolName).toBe('Example School');
   });
 
   it('fails decryption if ciphertext is tampered or corrupted', async () => {
-    const encrypted = await vault.encryptPii(laraPii);
+    const encrypted = await vault.encryptPii(studentPii);
     const tampered = {
       ...encrypted,
       ciphertext: encrypted.ciphertext.slice(0, -4) + 'AAAA',
@@ -48,7 +49,7 @@ describe('Wave 28: Zero-Knowledge Student Privacy Vault', () => {
       workingMemoryCapacity: 'vulnerable_under_time_pressure',
     };
 
-    const pseudonymized = await vault.pseudonymizeProfile(laraPii, neuroProfile, 'Y4');
+    const pseudonymized = await vault.pseudonymizeProfile(studentPii, neuroProfile, 'Y4');
 
     expect(pseudonymized.pseudonymToken).toMatch(/^stu_anon_[a-f0-9]{16}$/);
     expect(pseudonymized.yearGroup).toBe('Y4');
@@ -57,14 +58,14 @@ describe('Wave 28: Zero-Knowledge Student Privacy Vault', () => {
   });
 
   it('redacts student PII from natural language prompt before sending to LLM', () => {
-    const rawPrompt = 'Evaluate worksheet for Lara Sherif. Contact Sherif Kelly at +201001234567 if assistance is needed.';
+    const rawPrompt = 'Evaluate worksheet for Student A Example. Contact Guardian A Example at +15550100123 if assistance is needed.';
     const token = 'stu_anon_9f8a1234b5c67890';
 
-    const redacted = vault.redactPromptForLlm(rawPrompt, laraPii, token);
+    const redacted = vault.redactPromptForLlm(rawPrompt, studentPii, token);
 
-    expect(redacted).not.toContain('Lara Sherif');
-    expect(redacted).not.toContain('Sherif Kelly');
-    expect(redacted).not.toContain('+201001234567');
+    expect(redacted).not.toContain('Student A Example');
+    expect(redacted).not.toContain('Guardian A Example');
+    expect(redacted).not.toContain('+15550100123');
     expect(redacted).toContain(token);
     expect(redacted).toContain('[GUARDIAN_COACH]');
     expect(redacted).toContain('[REDACTED_PHONE]');

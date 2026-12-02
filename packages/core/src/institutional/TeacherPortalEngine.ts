@@ -3,6 +3,7 @@ import type {
   TeacherCohortHeatmapItem,
   TeacherStudentRosterItem,
 } from '@hex-aim/types';
+import { displayNameAt, studentIdAt } from '../identity/studentSlots.js';
 
 /**
  * Wave 27: Teacher Institutional Analytics Portal
@@ -46,7 +47,7 @@ export class TeacherPortalEngine {
         subject: 'science',
         masteryPercentage: 68,
         status: 'critical_gap',
-        studentsAtRisk: ['Student A', 'Student C'],
+        studentsAtRisk: [displayNameAt(1), displayNameAt(3)],
       },
       {
         conceptCode: 'Y4.MATH.COL.SUBTRACT',
@@ -54,7 +55,7 @@ export class TeacherPortalEngine {
         subject: 'maths',
         masteryPercentage: 74,
         status: 'stabilizing',
-        studentsAtRisk: ['Student A', 'Student D'],
+        studentsAtRisk: [displayNameAt(1), displayNameAt(4)],
       },
       {
         conceptCode: 'Y4.MATH.FRACTION.ADD',
@@ -84,8 +85,8 @@ export class TeacherPortalEngine {
 
     const roster: TeacherStudentRosterItem[] = [
       {
-        studentId: 'stu_aaaaaaaaaaaa',
-        name: 'Student A',
+        studentId: studentIdAt(1),
+        name: displayNameAt(1),
         yearGroup,
         averageScore: 89,
         needsSensoryScaffold: true,
@@ -93,8 +94,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.MEDIUM',
       },
       {
-        studentId: 'stu_bbbbbbbbbbbb',
-        name: 'Student B',
+        studentId: studentIdAt(2),
+        name: displayNameAt(2),
         yearGroup,
         averageScore: 94,
         needsSensoryScaffold: false,
@@ -102,8 +103,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.VIBRATION',
       },
       {
-        studentId: 'stu_cccccccccccc',
-        name: 'Student C',
+        studentId: studentIdAt(3),
+        name: displayNameAt(3),
         yearGroup,
         averageScore: 82,
         needsSensoryScaffold: true,
@@ -111,8 +112,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.MEDIUM',
       },
       {
-        studentId: 'stu_dddddddddddd',
-        name: 'Student D',
+        studentId: studentIdAt(4),
+        name: displayNameAt(4),
         yearGroup,
         averageScore: 86,
         needsSensoryScaffold: false,

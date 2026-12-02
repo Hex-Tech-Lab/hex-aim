@@ -1,4 +1,6 @@
 import type { IMessagingPort } from '@hex-aim/types';
+import { displayNameAt, studentIdAt } from '@hex-aim/core';
+import { arabicNameAt } from '@hex-aim/core';
 
 export interface TelegramConfig {
   botToken: string;
@@ -94,16 +96,16 @@ export class TelegramMessagingAdapter implements IMessagingPort {
     const inlineKeyboard = {
       inline_keyboard: isAr ? [
         [
-          { text: '📊 ملخص لارا الأكاديمي', callback_data: 'view_progress:lara' },
-          { text: '📊 ملخص مايا الأكاديمي', callback_data: 'view_progress:maya' }
+          { text: `📊 ملخص ${arabicNameAt(1)} الأكاديمي`, callback_data: `view_progress:${studentIdAt(1)}` },
+          { text: `📊 ملخص ${arabicNameAt(2)} الأكاديمي`, callback_data: `view_progress:${studentIdAt(2)}` }
         ],
         [
-          { text: '👧 تمارين لارا (تطبيق مصغر)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
-          { text: '👧 تمارين مايا (تطبيق مصغر)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
+          { text: `👧 تمارين ${arabicNameAt(1)} (تطبيق مصغر)`, web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
+          { text: `👧 تمارين ${arabicNameAt(2)} (تطبيق مصغر)`, web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
         ],
         [
-          { text: '🧭 دليل لارا السقراطي', web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
-          { text: '🧭 دليل مايا السقراطي', web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
+          { text: `🧭 دليل ${arabicNameAt(1)} السقراطي`, web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
+          { text: `🧭 دليل ${arabicNameAt(2)} السقراطي`, web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
         ],
         [
           { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: 'https://aim.getvintel.com' } }
@@ -121,16 +123,16 @@ export class TelegramMessagingAdapter implements IMessagingPort {
         ]
       ] : [
         [
-          { text: '📊 Lara Progress Snapshot', callback_data: 'view_progress:lara' },
-          { text: '📊 Maya Progress Snapshot', callback_data: 'view_progress:maya' }
+          { text: `📊 ${displayNameAt(1)} Progress Snapshot`, callback_data: `view_progress:${studentIdAt(1)}` },
+          { text: `📊 ${displayNameAt(2)} Progress Snapshot`, callback_data: `view_progress:${studentIdAt(2)}` }
         ],
         [
-          { text: '👧 Lara Sprint (Mini-App)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
-          { text: '👧 Maya Sprint (Mini-App)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
+          { text: `👧 ${displayNameAt(1)} Sprint (Mini-App)`, web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
+          { text: `👧 ${displayNameAt(2)} Sprint (Mini-App)`, web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
         ],
         [
-          { text: '🧭 Lara Guide (Mini-App)', web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
-          { text: '🧭 Maya Guide (Mini-App)', web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
+          { text: `🧭 ${displayNameAt(1)} Guide (Mini-App)`, web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
+          { text: `🧭 ${displayNameAt(2)} Guide (Mini-App)`, web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
         ],
         [
           { text: '📱 Open AIM Mastery Console', web_app: { url: 'https://aim.getvintel.com' } }

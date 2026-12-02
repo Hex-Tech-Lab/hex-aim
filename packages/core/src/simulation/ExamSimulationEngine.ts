@@ -1,3 +1,4 @@
+import { getStudentRegistry } from '../identity/StudentRegistry.js';
 import type {
   ExamSimulationConfig,
   ExamSimulationQuestion,
@@ -76,7 +77,7 @@ export class ExamSimulationEngine {
     const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
     const passed = percentage >= 70;
 
-    const studentName = studentId.toLowerCase() === 'maya' ? 'Maya' : 'Lara';
+    const studentName = getStudentRegistry().displayName(studentId.toLowerCase());
 
     const feedback = {
       en: passed

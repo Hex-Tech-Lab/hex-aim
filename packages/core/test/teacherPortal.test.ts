@@ -42,7 +42,7 @@ describe('Wave 27: Teacher Institutional Analytics Portal', () => {
   it('records teacher observation notes with ISO timestamps', () => {
     const result = engine.recordTeacherObservation(
       'asten-college',
-      'stu_aaaaaaaaaaaa',
+      'stu_test_a',
       'Y4.SCI.SND.MEDIUM',
       'Student A responded very positively to the domino particle analogy.'
     );

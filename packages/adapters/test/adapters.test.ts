@@ -25,7 +25,7 @@ describe('Adapters & Factory Hierarchy', () => {
 
     const student: Student = {
       id: 'student_123',
-      name: 'Youssef',
+      name: 'Student C',
       schoolId: 'asten-college',
       yearGroup: 'Y4',
       curriculumTrack: 'british',
@@ -39,7 +39,7 @@ describe('Adapters & Factory Hierarchy', () => {
 
     await storage.saveStudent(student);
     const retrieved = await storage.getStudent('student_123');
-    expect(retrieved?.name).toBe('Youssef');
+    expect(retrieved?.name).toBe('Student C');
 
     const gap: CognitiveGap = {
       id: 'g1',
@@ -135,7 +135,7 @@ describe('Adapters & Factory Hierarchy', () => {
     const family = {
       id: 'family_101',
       name: 'Test Family',
-      studentIds: ['lara', 'maya'],
+      studentIds: ['stu_test_a', 'stu_test_b'],
       guardians: [
         { guardianId: 'g1', chatId: '12345', channel: 'telegram' as const, name: 'Dad', role: 'primary_coach' as const },
         { guardianId: 'g2', chatId: '67890', channel: 'whatsapp' as const, name: 'Mom', role: 'co_guardian' as const }
