@@ -1,0 +1,53 @@
+.gitignore
+  s_99ed77941625bd::t_f5992acd4921dc 35-40
+docs/ADR-001-STUDENT-RESOURCE-HIERARCHY-AND-MIGRATION.md
+  s_99ed77941625bd::t_2b7aaa84a4d2d5 10-11,25,50-54,61,65,93-94,97
+docs/ADR-002-DECOUPLED-STUDENT-IDENTITY-AND-DYNAMIC-HYDRATION.md
+  s_99ed77941625bd::t_ad0d7de8aada6b 9,18,63,85-87,127
+docs/ADR-003-INGESTION-WORKFLOW-AND-CURRICULUM-SSOT.md
+  s_99ed77941625bd::t_15e3c5f72fc0a4 20,119
+docs/AGENT_LEDGER.md
+  s_99ed77941625bd::t_0f7dec454d0a2b 43
+docs/ARCHITECTURE.md
+  s_99ed77941625bd::t_e39e5354492f66 8
+docs/THOUGHT_PARTNER_PUSHBACK.md
+  s_99ed77941625bd::t_aca102030bfac3 69,74
+docs/agent_ledger.jsonl
+  s_99ed77941625bd::t_ff25430053e112 14,18,23,27-28,42
+docs/history/THOS_2026-10-28_1635_WAVES_19_TO_22_AND_TELEGRAM_STABILIZATION.md
+  s_99ed77941625bd::t_4cbbae8d0256b1 13,21,59-60,71,75,110,120-121,144,187,208,222
+docs/history/THOS_2026-10-28_1645_WAVES_6_TO_22_FULL_SESSION_MEGA_HANDOVER.md
+  s_99ed77941625bd::t_534b92e048cdb7 129,164,174-175,192,200,255,301,307
+docs/reports/CHECKLIST_2026-11-12.html
+  s_99ed77941625bd::t_c49724c88c66bb 35,37-38,41,43
+docs/reports/NEXT_5_WAVES_ROADMAP_34_38.html
+  s_99ed77941625bd::t_79a567d5675ed2 224
+docs/reports/NEXT_5_WAVES_ROADMAP_34_38.md
+  s_99ed77941625bd::t_f99dd0c5362f74 60
+docs/reports/STATUS_2026-11-12.html
+  s_99ed77941625bd::t_60c9d130df3f7e 41-42,58
+docs/reports/WAVE_31_GENERATIVE_MOCK_BUILDER.html
+  s_99ed77941625bd::t_b94932d791c3dd 131-132,146,173
+docs/reports/WAVE_31_GENERATIVE_MOCK_BUILDER.md
+  s_99ed77941625bd::t_2de168c1815765 32-33,71
+docs/reports/WAVE_32_WORKLOAD_BALANCER.html
+  s_99ed77941625bd::t_989492e31f0400 159,164
+docs/reports/WAVE_32_WORKLOAD_BALANCER.md
+  s_99ed77941625bd::t_25f253a23d4783 31-32,88-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "875130e277436c1320cbbc711496a4ab144eaff1",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
