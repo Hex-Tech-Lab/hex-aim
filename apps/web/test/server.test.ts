@@ -77,36 +77,36 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /api/mastery/:studentUid returns live cognitive mastery payload', async () => {
-    const resStudentA = await fetch(`${baseUrl}/api/mastery/stu_test_a`);
+    const resStudentA = await fetch(`${baseUrl}/api/mastery/stu_aaaaaaaaaaaa`);
     expect(resStudentA.status).toBe(200);
     const dataStudentA = await resStudentA.json() as any;
-    expect(dataStudentA.studentUid).toBe('stu_test_a');
+    expect(dataStudentA.studentUid).toBe('stu_aaaaaaaaaaaa');
     expect(dataStudentA.displayName).toBe('Student A');
     expect(dataStudentA.subjectMasteries.science).toBe(94);
 
-    const resStudentB = await fetch(`${baseUrl}/api/mastery/stu_test_b`);
+    const resStudentB = await fetch(`${baseUrl}/api/mastery/stu_bbbbbbbbbbbb`);
     expect(resStudentB.status).toBe(200);
     const dataStudentB = await resStudentB.json() as any;
-    expect(dataStudentB.studentUid).toBe('stu_test_b');
+    expect(dataStudentB.studentUid).toBe('stu_bbbbbbbbbbbb');
     expect(dataStudentB.displayName).toBe('Student B');
     expect(dataStudentB.subjectMasteries.science).toBe(96);
   });
 
   it('GET /api/decay/:studentId returns cognitive decay ledger and profile', async () => {
-    const res = await fetch(`${baseUrl}/api/decay/stu_test_a`);
+    const res = await fetch(`${baseUrl}/api/decay/stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
-    expect(data.studentId).toBe('stu_test_a');
+    expect(data.studentId).toBe('stu_aaaaaaaaaaaa');
     expect(data.profile.hasAdhdFocusAccommodations).toBe(true);
     expect(Array.isArray(data.records)).toBe(true);
     expect(data.records.length).toBeGreaterThan(0);
   });
 
   it('GET /api/decay/:studentId/queue returns prioritized micro-sprint queue', async () => {
-    const res = await fetch(`${baseUrl}/api/decay/stu_test_a/queue`);
+    const res = await fetch(`${baseUrl}/api/decay/stu_aaaaaaaaaaaa/queue`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
-    expect(data.studentId).toBe('stu_test_a');
+    expect(data.studentId).toBe('stu_aaaaaaaaaaaa');
     expect(Array.isArray(data.queue)).toBe(true);
     expect(data.queue[0].recommendedDurationMins).toBe(8); // Student A 8m ADHD micro-sprint
   });
@@ -122,11 +122,11 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /api/school/submissions lists ingested classwork papers', async () => {
-    const res = await fetch(`${baseUrl}/api/school/submissions?studentId=stu_test_a`);
+    const res = await fetch(`${baseUrl}/api/school/submissions?studentId=stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
     expect(data.count).toBeGreaterThan(0);
-    expect(data.submissions[0].studentId).toBe('stu_test_a');
+    expect(data.submissions[0].studentId).toBe('stu_aaaaaaaaaaaa');
     expect(data.submissions[0].teacherComments).toBeDefined();
   });
 
@@ -135,10 +135,10 @@ describe('Apps/Web HTTP Server & Console', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        submissionId: 'sub_asten_y4_sci_w8_stu_test_a',
-        studentId: 'stu_test_a',
+        submissionId: 'sub_asten_y4_sci_w8_stu_aaaaaaaaaaaa',
+        studentId: 'stu_aaaaaaaaaaaa',
         schoolId: 'asten-college',
-        remediationSprintId: 'sprint_stu_test_a_sci_w8',
+        remediationSprintId: 'sprint_stu_aaaaaaaaaaaa_sci_w8',
         resolvedConcepts: ['Y4.SCI.SND.MEDIUM'],
         postRemediationScore: 94,
         homeFeedbackNotes: 'Completed Socratic sprint with Dad'
@@ -162,7 +162,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /api/collaboration/siblings returns reciprocal Socratic pairing for Student A & Student B', async () => {
-    const res = await fetch(`${baseUrl}/api/collaboration/siblings?studentA=stu_test_a&studentB=stu_test_b`);
+    const res = await fetch(`${baseUrl}/api/collaboration/siblings?studentA=stu_aaaaaaaaaaaa&studentB=stu_bbbbbbbbbbbb`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
     expect(data.ok).toBe(true);
@@ -177,7 +177,7 @@ describe('Apps/Web HTTP Server & Console', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cardId: 'peer_card_stu_test_a_science_Y4_SCI_SND_MEDIUM',
+        cardId: 'peer_card_stu_aaaaaaaaaaaa_science_Y4_SCI_SND_MEDIUM',
         tutorExplanation: 'Sound waves need particles to vibrate',
         learnerResponse: 'Because sound cannot travel in a vacuum!'
       })
@@ -191,7 +191,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /exam/:id renders full-screen distraction-free testing environment', async () => {
-    const res = await fetch(`${baseUrl}/exam/exam_y4_sci_term1?student=stu_test_a`);
+    const res = await fetch(`${baseUrl}/exam/exam_y4_sci_term1?student=stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('AIM Exam Simulator');
@@ -213,7 +213,7 @@ describe('Apps/Web HTTP Server & Console', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         answers: { q_sci_01: 'A', q_sci_02: 'B', q_sci_03: 'A', q_sci_04: 'A' },
         timeSpentSeconds: 380,
         adhdPausesTaken: 1
@@ -258,7 +258,7 @@ describe('Apps/Web HTTP Server & Console', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         conceptCode: 'Y4.SCI.SND.MEDIUM',
         observationNote: 'Demonstrated solid grasp during small group discussion.'
       })
@@ -298,7 +298,7 @@ describe('Apps/Web HTTP Server & Console', () => {
       body: JSON.stringify({
         // The request supplies identity fields; the server never stores them in code (ADR-006).
         pii: {
-          studentId: 'stu_test_a',
+          studentId: 'stu_aaaaaaaaaaaa',
           fullName: 'Student A',
           guardianName: 'Guardian A',
           guardianPhone: '+15550100123',
@@ -321,10 +321,10 @@ describe('Apps/Web HTTP Server & Console', () => {
 
   // Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-005)
   it('GET /api/archive/:studentId/dossier returns tamper-evident longitudinal dossier with R2 manifest', async () => {
-    const res = await fetch(`${baseUrl}/api/archive/stu_test_a/dossier`);
+    const res = await fetch(`${baseUrl}/api/archive/stu_aaaaaaaaaaaa/dossier`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
-    expect(data.dossierId).toBe('dossier_2026_t1_stu_test_a');
+    expect(data.dossierId).toBe('dossier_2026_t1_stu_aaaaaaaaaaaa');
     expect(data.studentDisplayName).toBe('Student A');
     expect(data.summary.totalAssessmentsArchived).toBe(6);
     expect(data.integrity.payloadChecksum).toMatch(/^[a-f0-9]{64}$/);
@@ -333,7 +333,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /api/archive/:studentId/verify returns authentic integrity verification status', async () => {
-    const res = await fetch(`${baseUrl}/api/archive/stu_test_a/verify`);
+    const res = await fetch(`${baseUrl}/api/archive/stu_aaaaaaaaaaaa/verify`);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
     expect(data.isValid).toBe(true);
@@ -341,7 +341,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /archive/:studentId returns standalone printable HTML dossier', async () => {
-    const res = await fetch(`${baseUrl}/archive/stu_test_a`);
+    const res = await fetch(`${baseUrl}/archive/stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('Longitudinal Assessment Dossier');
@@ -351,7 +351,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /archive/:studentId?lang=ar returns Arabic RTL dossier', async () => {
-    const res = await fetch(`${baseUrl}/archive/stu_test_b?lang=ar`);
+    const res = await fetch(`${baseUrl}/archive/stu_bbbbbbbbbbbb?lang=ar`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('dir="rtl"');
@@ -365,7 +365,7 @@ describe('Apps/Web HTTP Server & Console', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         conceptCode: 'Y4.SCI.SND.MEDIUM',
         language: 'bilingual',
       }),
@@ -373,7 +373,7 @@ describe('Apps/Web HTTP Server & Console', () => {
     expect(res.status).toBe(200);
     const data = await res.json() as any;
     expect(data.ok).toBe(true);
-    expect(data.session.sessionId).toMatch(/^vsession_stu_test_a_/);
+    expect(data.session.sessionId).toMatch(/^vsession_stu_aaaaaaaaaaaa_/);
     expect(data.session.conceptCode).toBe('Y4.SCI.SND.MEDIUM');
     expect(data.session.state).toBe('agent_speaking');
     expect(data.session.remainingSeconds).toBe(180);
@@ -385,7 +385,7 @@ describe('Apps/Web HTTP Server & Console', () => {
     const startRes = await fetch(`${baseUrl}/api/voice/session/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ studentId: 'stu_test_a' }),
+      body: JSON.stringify({ studentId: 'stu_aaaaaaaaaaaa' }),
     });
     const { session } = await startRes.json() as any;
 

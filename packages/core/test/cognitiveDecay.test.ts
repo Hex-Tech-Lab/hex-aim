@@ -5,8 +5,8 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
   const engine = CognitiveDecayEngine.getInstance();
 
   it('correctly loads divergent cognitive profiles for Student A vs Student B', () => {
-    const studentAProfile = engine.getProfile('stu_test_a');
-    const studentBProfile = engine.getProfile('stu_test_b');
+    const studentAProfile = engine.getProfile('stu_aaaaaaaaaaaa');
+    const studentBProfile = engine.getProfile('stu_bbbbbbbbbbbb');
 
     expect(studentAProfile.hasAdhdFocusAccommodations).toBe(true);
     expect(studentAProfile.workingMemoryIndex).toBeLessThan(1.0);
@@ -17,7 +17,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
   });
 
   it('computes effective half-life reflecting visual anchors and review streaks', () => {
-    const studentAProfile = engine.getProfile('stu_test_a');
+    const studentAProfile = engine.getProfile('stu_aaaaaaaaaaaa');
 
     // Base with visual anchor
     const s0 = engine.computeEffectiveHalfLife(studentAProfile, 0, true);
@@ -33,7 +33,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
     // Freshly practiced concept (2 days ago)
     const healthy = engine.calculateDecay(
-      'stu_test_a',
+      'stu_aaaaaaaaaaaa',
       'Y4.MATH.TEST',
       'Math Test',
       'maths',
@@ -48,7 +48,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
     // Stale concept (20 days ago with 0 review streak)
     const decayed = engine.calculateDecay(
-      'stu_test_a',
+      'stu_aaaaaaaaaaaa',
       'Y4.ENG.TEST',
       'English Test',
       'english',
@@ -64,7 +64,7 @@ describe('CognitiveDecayEngine (Wave 22: Spaced Repetition & ADHD Decay Modeling
 
   it('generates prioritized spaced repetition queue with ADHD duration accommodations', () => {
     const mockNow = new Date('2026-10-28T12:00:00Z');
-    const queue = engine.generateSpacedRepetitionQueue('stu_test_a', mockNow);
+    const queue = engine.generateSpacedRepetitionQueue('stu_aaaaaaaaaaaa', mockNow);
 
     expect(queue.length).toBeGreaterThan(0);
     // Student A gets 8-minute micro-sprint accommodation

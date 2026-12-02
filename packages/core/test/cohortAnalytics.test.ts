@@ -28,15 +28,15 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
 
   it('generates 2D Class Mastery Heatmap and identifies critical intervention clusters', () => {
     const mockStudents: Student[] = [
-      { id: 'stu_test_a', name: 'Student A', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
-      { id: 'stu_test_b', name: 'Student B', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
-      { id: 'stu_test_c', name: 'Student C', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_aaaaaaaaaaaa', name: 'Student A', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_bbbbbbbbbbbb', name: 'Student B', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_cccccccccccc', name: 'Student C', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
     ];
 
     const mockAssessments: Assessment[] = [
       {
-        id: 'ass_stu_test_a_1',
-        studentId: 'stu_test_a',
+        id: 'ass_stu_aaaaaaaaaaaa_1',
+        studentId: 'stu_aaaaaaaaaaaa',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),
@@ -50,8 +50,8 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
         ],
       },
       {
-        id: 'ass_stu_test_b_1',
-        studentId: 'stu_test_b',
+        id: 'ass_stu_bbbbbbbbbbbb_1',
+        studentId: 'stu_bbbbbbbbbbbb',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),
@@ -65,8 +65,8 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
         ],
       },
       {
-        id: 'ass_stu_test_c_1',
-        studentId: 'stu_test_c',
+        id: 'ass_stu_cccccccccccc_1',
+        studentId: 'stu_cccccccccccc',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),

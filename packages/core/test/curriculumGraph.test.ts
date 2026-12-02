@@ -53,7 +53,7 @@ describe('Wave 19: CurriculumDependencyGraph (DAG)', () => {
   it('generates student-tailored worksheet recommendations cascading to Tab 5', () => {
     // Student A: Active gap in Sound Transmission Medium
     const studentARec = graph.getStudentRecommendation(
-      'stu_test_a',
+      'stu_aaaaaaaaaaaa',
       'Student A',
       'Y4',
       ['Y4.SCI.SND.MEDIUM'],
@@ -65,7 +65,7 @@ describe('Wave 19: CurriculumDependencyGraph (DAG)', () => {
 
     // Student B: Active gap in Unlike Fractions
     const studentBRec = graph.getStudentRecommendation(
-      'stu_test_b',
+      'stu_bbbbbbbbbbbb',
       'Student B',
       'Y4',
       ['Y4.MATH.FRAC.UNLIKE_DENOM'],

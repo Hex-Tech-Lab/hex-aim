@@ -17,7 +17,7 @@ import {
 // Generic fixtures only (ADR-006).
 const ENTRIES = [
   {
-    id: 'stu_test_a',
+    id: 'stu_aaaaaaaaaaaa',
     displayName: 'Student A',
     enrolments: [
       { schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: '2027-07-31' },
@@ -25,7 +25,7 @@ const ENTRIES = [
     ],
   },
   {
-    id: 'stu_test_b',
+    id: 'stu_bbbbbbbbbbbb',
     displayName: 'Student B',
     enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
   },
@@ -52,8 +52,8 @@ describe('StudentRegistry loader (ADR-006)', () => {
   it('loads inline JSON from STUDENT_REGISTRY_JSON', () => {
     vi.stubEnv('STUDENT_REGISTRY_JSON', JSON_TEXT);
     const reg = getStudentRegistry();
-    expect(reg.ids()).toEqual(['stu_test_a', 'stu_test_b']);
-    expect(reg.displayName('stu_test_a')).toBe('Student A');
+    expect(reg.ids()).toEqual(['stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb']);
+    expect(reg.displayName('stu_aaaaaaaaaaaa')).toBe('Student A');
   });
 
   it('loads from a private file at STUDENT_REGISTRY_PATH', () => {
@@ -89,6 +89,10 @@ describe('StudentRegistry loader (ADR-006)', () => {
     const badId = JSON.stringify([{ ...ENTRIES[0], id: 'Bad-ID-01' }]);
     expect(() => StudentRegistry.parse(badId, 'test')).toThrow(/invalid id/);
 
+    // Name-shaped IDs must be rejected: the generator never produces them (ADR-006).
+    const nameShaped = JSON.stringify([{ ...ENTRIES[0], id: 'stu_lara' }]);
+    expect(() => StudentRegistry.parse(nameShaped, 'test')).toThrow(/invalid id/);
+
     const blank = JSON.stringify([{ ...ENTRIES[0], displayName: '   ' }]);
     expect(() => StudentRegistry.parse(blank, 'test')).toThrow(/displayName/);
 
@@ -111,8 +115,8 @@ describe('StudentRegistry loader (ADR-006)', () => {
 
   it('fails loudly for an unknown student ID', () => {
     const reg = StudentRegistry.parse(JSON_TEXT, 'test');
-    expect(() => reg.get('stu_missing_1')).toThrow(UnknownStudentError);
-    expect(() => reg.displayName('stu_missing_1')).toThrow(UnknownStudentError);
+    expect(() => reg.get('stu_mmmmmmmmmmmm')).toThrow(UnknownStudentError);
+    expect(() => reg.displayName('stu_mmmmmmmmmmmm')).toThrow(UnknownStudentError);
   });
 
   it('never echoes a display name in the error for unrecognised input', () => {
@@ -128,23 +132,23 @@ describe('StudentRegistry loader (ADR-006)', () => {
 
   it('looks up the enrolment that covers a date', () => {
     const reg = StudentRegistry.parse(JSON_TEXT, 'test');
-    expect(reg.enrolmentOn('stu_test_a', '2026-10-01')?.yearGroup).toBe('Y4');
-    expect(reg.enrolmentOn('stu_test_a', '2027-10-01')?.yearGroup).toBe('Y5');
-    expect(reg.enrolmentOn('stu_test_a', '2027-08-15')).toBeNull(); // gap between enrolments
-    expect(reg.enrolmentOn('stu_test_a', '2026-08-31')).toBeNull(); // before first enrolment
-    expect(reg.enrolmentOn('stu_test_b', '2031-01-01')?.yearGroup).toBe('Y4'); // open-ended
+    expect(reg.enrolmentOn('stu_aaaaaaaaaaaa', '2026-10-01')?.yearGroup).toBe('Y4');
+    expect(reg.enrolmentOn('stu_aaaaaaaaaaaa', '2027-10-01')?.yearGroup).toBe('Y5');
+    expect(reg.enrolmentOn('stu_aaaaaaaaaaaa', '2027-08-15')).toBeNull(); // gap between enrolments
+    expect(reg.enrolmentOn('stu_aaaaaaaaaaaa', '2026-08-31')).toBeNull(); // before first enrolment
+    expect(reg.enrolmentOn('stu_bbbbbbbbbbbb', '2031-01-01')?.yearGroup).toBe('Y4'); // open-ended
   });
 
   it('rejects a malformed query date', () => {
     const reg = StudentRegistry.parse(JSON_TEXT, 'test');
-    expect(() => reg.enrolmentOn('stu_test_a', 'last Tuesday')).toThrow(/YYYY-MM-DD/);
+    expect(() => reg.enrolmentOn('stu_aaaaaaaaaaaa', 'last Tuesday')).toThrow(/YYYY-MM-DD/);
   });
 
   it('resolves display names case-insensitively and defaults to the configured or first student', () => {
-    const reg = StudentRegistry.parse(JSON_TEXT, 'test', { defaultId: 'stu_test_b' });
-    expect(reg.resolve('STUDENT a')).toBe('stu_test_a');
-    expect(reg.resolve('')).toBe('stu_test_b');
-    expect(StudentRegistry.parse(JSON_TEXT, 'test').defaultId()).toBe('stu_test_a');
+    const reg = StudentRegistry.parse(JSON_TEXT, 'test', { defaultId: 'stu_bbbbbbbbbbbb' });
+    expect(reg.resolve('STUDENT a')).toBe('stu_aaaaaaaaaaaa');
+    expect(reg.resolve('')).toBe('stu_bbbbbbbbbbbb');
+    expect(StudentRegistry.parse(JSON_TEXT, 'test').defaultId()).toBe('stu_aaaaaaaaaaaa');
   });
 
   it('uses the registry parent title, else the default parent title', () => {
@@ -153,8 +157,8 @@ describe('StudentRegistry loader (ADR-006)', () => {
       'test',
       { defaultParentTitle: 'Guardian' }
     );
-    expect(reg.parentTitle('stu_test_a')).toBe('Dad');
-    expect(reg.parentTitle('stu_test_b')).toBe('Guardian');
+    expect(reg.parentTitle('stu_aaaaaaaaaaaa')).toBe('Dad');
+    expect(reg.parentTitle('stu_bbbbbbbbbbbb')).toBe('Guardian');
   });
 
   it('computes today in Cairo time, never UTC', () => {

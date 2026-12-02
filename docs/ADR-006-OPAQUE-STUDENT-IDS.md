@@ -28,7 +28,7 @@ Runtime code, tests, sample data and generator scripts used children's first nam
 5. **Fail loudly.** Unconfigured registry: `StudentRegistryError` naming both variables. Unknown ID or unrecognised name: `UnknownStudentError` (404 Not Found on the mastery endpoint, 400 Bad Request elsewhere). Error messages never echo a display name.
 6. **Names resolve only at the boundary.** Display names appear in presentation copy and in names read from a page. A name read from a page resolves against the registry or throws; it never becomes a new key.
 7. **Fixed-slot views** (the dashboard) use tokens (`__S1_ID__`, `__S1_NAME__`, `__S1_NAME_AR__`, `__S1_IDENT__`). Rendering binds slot n to the n-th registry entry and fails if the registry is shorter.
-8. **Tests use a generic five-student registry** (`tests/fixtures/studentRegistry.setup.ts`): `stu_test_a` … `stu_test_e`, displayed as "Student A" … "Student E". The setup file forces this registry, so a developer's private registry never reaches test output.
+8. **Tests use a generic five-student registry** (`tests/fixtures/studentRegistry.setup.ts`): `stu_aaaaaaaaaaaa` … `stu_eeeeeeeeeeee`, displayed as "Student A" … "Student E". The setup file forces this registry, so a developer's private registry never reaches test output.
 
 ## Options considered
 
@@ -60,7 +60,7 @@ ADR-002 named ULID or UUIDv7 as examples. We chose random base32 instead:
 | name-based key, slot 4 | from private registry | 4 | assigned at migration, recorded only in the private registry |
 | name-based key, slot 5 | from private registry | 5 | assigned at migration, recorded only in the private registry |
 | vault-era `stu_…<name>` values | from private registry | n/a | retired; mapped to the opaque ID in the same migration |
-| test fixtures | "Student A" … "Student E" | 1–5 | `stu_test_a` … `stu_test_e` |
+| test fixtures | "Student A" … "Student E" | 1–5 | `stu_aaaaaaaaaaaa` … `stu_eeeeeeeeeeee` |
 
 The legacy keys themselves are not written in this public document. The private migration map lists them.
 

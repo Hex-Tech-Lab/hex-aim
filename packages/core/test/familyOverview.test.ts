@@ -3,8 +3,8 @@ import type { LmsSnapshot } from '@hex-aim/types';
 import { percentOf, renderFamilyOverview, trendOf } from '../src/progress/familyOverview.js';
 
 // LMS scores are keyed by opaque student ID (ADR-006). Test IDs come from the shared test registry.
-const A = 'stu_test_a';
-const B = 'stu_test_b';
+const A = 'stu_aaaaaaaaaaaa';
+const B = 'stu_bbbbbbbbbbbb';
 
 const snapshot: LmsSnapshot = {
   updated: '2026-11-11',
@@ -33,7 +33,7 @@ describe('trendOf', () => {
     expect(trendOf([], A)).toBeNull();
   });
   it('returns null when a student has no score on the graded items', () => {
-    expect(trendOf(snapshot.records, 'stu_test_z')).toBeNull();
+    expect(trendOf(snapshot.records, 'stu_zzzzzzzzzzzz')).toBeNull();
   });
 });
 

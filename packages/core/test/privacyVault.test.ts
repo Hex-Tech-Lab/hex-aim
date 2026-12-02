@@ -7,7 +7,7 @@ describe('Wave 28: Zero-Knowledge Student Privacy Vault', () => {
 
   // Generic fixture (ADR-006): no real names, phone numbers or school details in the repository.
   const studentPii: StudentPiiRecord = {
-    studentId: 'stu_test_a',
+    studentId: 'stu_aaaaaaaaaaaa',
     fullName: 'Student A Example',
     guardianName: 'Guardian A Example',
     guardianPhone: '+15550100123',

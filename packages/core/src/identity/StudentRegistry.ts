@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { StudentNeuroProfile } from '@hex-aim/types';
 import { SettingsManager } from '../settings/SettingsManager.js';
+import { isOpaqueStudentId } from './opaqueStudentId.js';
 
 /**
  * Private student registry (ADR-006).
@@ -42,13 +43,13 @@ export class StudentRegistryError extends Error {
 export class UnknownStudentError extends StudentRegistryError {
   constructor(studentId: string) {
     // Only opaque IDs are echoed. Anything else (free text, a typed name) is redacted, so it never reaches logs or responses.
-    const shown = ID_PATTERN.test(studentId) ? studentId : '[unrecognised input]';
+    const shown = isOpaqueStudentId(studentId) ? studentId : '[unrecognised input]';
     super(`Unknown student id "${shown}": not present in the private student registry`);
     this.name = 'UnknownStudentError';
   }
 }
 
-const ID_PATTERN = /^stu_[a-z0-9_]{4,32}$/;
+// IDs are validated by isOpaqueStudentId, the generator's own format (ADR-006). A looser pattern let name-shaped IDs such as stu_lara through.
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function assertDate(value: unknown, label: string, id: string): string {
@@ -69,7 +70,7 @@ function validateEntries(raw: unknown, source: string): StudentRegistryEntry[] {
       throw new StudentRegistryError(`Student registry from ${source}: entry ${index} is not an object`);
     }
     const entry = item as Record<string, unknown>;
-    if (typeof entry.id !== 'string' || !ID_PATTERN.test(entry.id)) {
+    if (typeof entry.id !== 'string' || !isOpaqueStudentId(entry.id)) {
       throw new StudentRegistryError(`Student registry from ${source}: entry ${index} has an invalid id`);
     }
     const id = entry.id;

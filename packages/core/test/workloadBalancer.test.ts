@@ -5,8 +5,8 @@ describe('Wave 32: WorkloadBalancerEngine', () => {
   const engine = WorkloadBalancerEngine.getInstance();
 
   it('generates a balanced weekly workload plan respecting student daily caps', () => {
-    const studentAPlan = engine.generateWeeklyPlan('stu_test_a');
-    expect(studentAPlan.studentId).toBe('stu_test_a');
+    const studentAPlan = engine.generateWeeklyPlan('stu_aaaaaaaaaaaa');
+    expect(studentAPlan.studentId).toBe('stu_aaaaaaaaaaaa');
     expect(studentAPlan.studentDisplayName).toBe('Student A');
     expect(studentAPlan.dailyCapMins).toBe(25);
     expect(studentAPlan.cognitiveFatigueAvoidanceScore).toBeGreaterThanOrEqual(90);
@@ -27,14 +27,14 @@ describe('Wave 32: WorkloadBalancerEngine', () => {
   });
 
   it('generates an RFC 5545 compliant iCalendar (.ics) feed', () => {
-    const ics = engine.generateIcsFeed('stu_test_a');
+    const ics = engine.generateIcsFeed('stu_aaaaaaaaaaaa');
     expect(ics).toContain('BEGIN:VCALENDAR');
     expect(ics).toContain('VERSION:2.0');
     expect(ics).toContain('PRODID:-//HEX-AIM//Cognitive Homework Balancer v1.0//EN');
     expect(ics).toContain('X-WR-CALNAME:AIM Homework - Student A');
     expect(ics).toContain('X-WR-TIMEZONE:Africa/Cairo');
     expect(ics).toContain('BEGIN:VEVENT');
-    expect(ics).toContain('UID:hw_stu_test_a_');
+    expect(ics).toContain('UID:hw_stu_aaaaaaaaaaaa_');
     expect(ics).toContain('SUMMARY:🎯 AIM:');
     expect(ics).toContain('DESCRIPTION:');
     expect(ics).toContain('CATEGORIES:EDUCATION,HOMEWORK,AIM');

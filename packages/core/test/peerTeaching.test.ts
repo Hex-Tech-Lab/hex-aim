@@ -5,9 +5,9 @@ describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
   const engine = new PeerTeachingEngine();
 
   it('generates reciprocal sibling pairing between Student A and Student B', () => {
-    const pairing = engine.generatePairing('stu_test_a', 'stu_test_b', new Date('2026-10-28T12:00:00Z'));
+    const pairing = engine.generatePairing('stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb', new Date('2026-10-28T12:00:00Z'));
 
-    expect(pairing.sessionId).toContain('peer_sess_2026-10-28_stu_test_a_stu_test_b');
+    expect(pairing.sessionId).toContain('peer_sess_2026-10-28_stu_aaaaaaaaaaaa_stu_bbbbbbbbbbbb');
     expect(pairing.activeCardsCount).toBe(2);
     expect(pairing.primaryPairing.scienceLead.tutorStudentName).toBe('Student A');
     expect(pairing.primaryPairing.scienceLead.learnerStudentName).toBe('Student B');
@@ -19,7 +19,7 @@ describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
   });
 
   it('scaffolds bilingual Socratic discovery rubrics with English and Arabic', () => {
-    const card = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
+    const card = engine.generateDialogueCard('stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb', 'science');
 
     expect(card.hookPrompt.en).toContain('outer space');
     expect(card.hookPrompt.ar).toContain('الفضاء الخارجي');
@@ -35,15 +35,15 @@ describe('Wave 25: Sibling Cross-Teaching Collaboration Mode', () => {
   });
 
   it('enforces ADHD-friendly micro-sprint durations of 8 minutes', () => {
-    const scienceCard = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
-    const mathsCard = engine.generateDialogueCard('stu_test_b', 'stu_test_a', 'maths');
+    const scienceCard = engine.generateDialogueCard('stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb', 'science');
+    const mathsCard = engine.generateDialogueCard('stu_bbbbbbbbbbbb', 'stu_aaaaaaaaaaaa', 'maths');
 
     expect(scienceCard.recommendedDurationMins).toBeLessThanOrEqual(8);
     expect(mathsCard.recommendedDurationMins).toBe(8);
   });
 
   it('evaluates peer dialogue responses and awards confidence gains', () => {
-    const scienceCard = engine.generateDialogueCard('stu_test_a', 'stu_test_b', 'science');
+    const scienceCard = engine.generateDialogueCard('stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb', 'science');
     
     // Successful peer interaction mentioning vacuum / particles
     const resultSuccess = engine.evaluatePeerInteraction(

@@ -4,7 +4,7 @@ import type { Student, Guardian, CognitiveGap } from '@hex-aim/types';
 
 describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule', () => {
   const mockStudent: Student = {
-    id: 'stu_test_a',
+    id: 'stu_aaaaaaaaaaaa',
     name: 'Student A',
     schoolId: 'asten-college',
     yearGroup: 'Y4',
@@ -20,7 +20,7 @@ describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule',
   const mockGaps: CognitiveGap[] = [
     {
       id: 'gap_1',
-      studentId: 'stu_test_a',
+      studentId: 'stu_aaaaaaaaaaaa',
       conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
       errorClass: 'ERR_PHANTOM_ZERO',
       description: 'Omits zero in unmentioned place-value rooms',
@@ -39,7 +39,7 @@ describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule',
       name: 'Dad',
       preferredLanguage: 'bilingual',
       arabicRequestCount: 0,
-      students: ['stu_test_a'],
+      students: ['stu_aaaaaaaaaaaa'],
     };
 
     // Strike 1
@@ -91,7 +91,7 @@ describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule',
       name: 'أحمد',
       preferredLanguage: 'ar',
       arabicRequestCount: 3,
-      students: ['stu_test_a'],
+      students: ['stu_aaaaaaaaaaaa'],
     };
 
     const guide = SocraticGuideCompiler.compile(mockStudent, mockGaps, arabicGuardian);

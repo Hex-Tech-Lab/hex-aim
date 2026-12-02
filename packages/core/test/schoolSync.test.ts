@@ -18,7 +18,7 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     const newSubmission: SchoolClassworkSubmission = {
       id: 'sub_test_001',
       schoolId: 'asten-college',
-      studentId: 'stu_test_a',
+      studentId: 'stu_aaaaaaaaaaaa',
       assignmentId: 'assign_y4_eng_w8',
       title: 'Year 4 English: Fronted Adverbials with Punctuation Guards',
       subjectId: 'english',
@@ -33,16 +33,16 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     expect(result.success).toBe(true);
     expect(result.autoSprintGenerated).toBe(true);
 
-    const subs = engine.listSubmissions('stu_test_a');
+    const subs = engine.listSubmissions('stu_aaaaaaaaaaaa');
     expect(subs.some(s => s.id === 'sub_test_001')).toBe(true);
   });
 
   it('pushes completed home Socratic remediation results back to school gradebook', () => {
     const remediationPayload: RemediationSyncPayload = {
-      submissionId: 'sub_asten_y4_sci_w8_stu_test_a',
-      studentId: 'stu_test_a',
+      submissionId: 'sub_asten_y4_sci_w8_stu_aaaaaaaaaaaa',
+      studentId: 'stu_aaaaaaaaaaaa',
       schoolId: 'asten-college',
-      remediationSprintId: 'sprint_stu_test_a_sci_w8',
+      remediationSprintId: 'sprint_stu_aaaaaaaaaaaa_sci_w8',
       resolvedConcepts: ['Y4.SCI.SND.MEDIUM'],
       postRemediationScore: 94,
       homeFeedbackNotes: 'Student A completed 8m Elevator Model visual sprint with Dad. Fully resolved solid vs gas transmission bottleneck.',
@@ -56,7 +56,7 @@ describe('SchoolMisSyncEngine (Wave 23: 2-Way School MIS Integration)', () => {
     expect(syncResult.payload.status).toBe('synced_to_school');
 
     const auditLog = engine.getSyncAuditLog();
-    expect(auditLog.some(a => a.submissionId === 'sub_asten_y4_sci_w8_stu_test_a')).toBe(true);
+    expect(auditLog.some(a => a.submissionId === 'sub_asten_y4_sci_w8_stu_aaaaaaaaaaaa')).toBe(true);
   });
 
   it('provides real-time telemetry and active assignment status for school dashboard', () => {

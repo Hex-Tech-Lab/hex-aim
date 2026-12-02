@@ -117,13 +117,13 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     expect(existingMaster).toBeNull();
 
     const studentAResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
-      studentId: 'stu_test_a',
+      studentId: 'stu_aaaaaaaaaaaa',
       guardianId: 'guardian_dad',
       rawScore: 1,
       totalScore: 3,
       percentage: 33,
       items: sampleItemsStudentA,
-      sourceImageUrls: ['https://example.com/stu_test_a_p1.jpg'],
+      sourceImageUrls: ['https://example.com/stu_aaaaaaaaaaaa_p1.jpg'],
     });
 
     expect(studentAResult.isNewMaster).toBe(true);
@@ -144,13 +144,13 @@ describe('Wave 10: Canonical Assessment Master Deduplication & Delta Ingestion',
     expect(existingMaster?.id).toBe(studentAResult.master.id);
 
     const studentBResult = CanonicalDeduplicator.processSubmission(existingMaster, dedupCtx, {
-      studentId: 'stu_test_b',
+      studentId: 'stu_bbbbbbbbbbbb',
       guardianId: 'guardian_dad',
       rawScore: 2,
       totalScore: 3,
       percentage: 67,
       items: sampleItemsStudentB,
-      sourceImageUrls: ['https://example.com/stu_test_b_p1.jpg'],
+      sourceImageUrls: ['https://example.com/stu_bbbbbbbbbbbb_p1.jpg'],
     });
 
     expect(studentBResult.isNewMaster).toBe(false);

@@ -7,8 +7,8 @@ describe('Wave 31: GenerativeMockEngine', () => {
   const simEngine = ExamSimulationEngine.getInstance();
 
   it('predicts exam readiness score with cognitive decay and confidence interval', () => {
-    const studentAMaths = engine.predictReadiness('stu_test_a', 'maths', 'gl_assessment');
-    expect(studentAMaths.studentId).toBe('stu_test_a');
+    const studentAMaths = engine.predictReadiness('stu_aaaaaaaaaaaa', 'maths', 'gl_assessment');
+    expect(studentAMaths.studentId).toBe('stu_aaaaaaaaaaaa');
     expect(studentAMaths.predictedExamPercentage).toBeGreaterThanOrEqual(70);
     expect(studentAMaths.predictedExamPercentage).toBeLessThanOrEqual(95);
     expect(studentAMaths.confidenceInterval[0]).toBeLessThan(studentAMaths.predictedExamPercentage);
@@ -17,8 +17,8 @@ describe('Wave 31: GenerativeMockEngine', () => {
     expect(studentAMaths.recommendedPacingMins).toBe(18);
     expect(studentAMaths.criticalInterventionConcepts.length).toBeGreaterThan(0);
 
-    const studentBScience = engine.predictReadiness('stu_test_b', 'science', 'cambridge_primary');
-    expect(studentBScience.studentId).toBe('stu_test_b');
+    const studentBScience = engine.predictReadiness('stu_bbbbbbbbbbbb', 'science', 'cambridge_primary');
+    expect(studentBScience.studentId).toBe('stu_bbbbbbbbbbbb');
     expect(studentBScience.predictedExamPercentage).toBeGreaterThanOrEqual(90);
     expect(studentBScience.anxietyRiskIndex).toBe('optimal_flow');
     expect(studentBScience.recommendedPacingMins).toBe(15);
@@ -26,13 +26,13 @@ describe('Wave 31: GenerativeMockEngine', () => {
 
   it('generates an isomorphic mock exam along graduated anxiety curve', () => {
     const mock = engine.generateMockExam({
-      studentId: 'stu_test_a',
+      studentId: 'stu_aaaaaaaaaaaa',
       subject: 'maths',
       examBoardSpec: 'gl_assessment',
       targetQuestionCount: 4,
     });
 
-    expect(mock.examId).toContain('mock_stu_test_a_maths');
+    expect(mock.examId).toContain('mock_stu_aaaaaaaaaaaa_maths');
     expect(mock.questions.length).toBe(4);
     expect(mock.difficultyCurve[0]).toBe('warmup_recall');
     expect(mock.difficultyCurve).toContain('targeted_challenge');
@@ -50,7 +50,7 @@ describe('Wave 31: GenerativeMockEngine', () => {
 
   it('automatically registers the generated mock in ExamSimulationEngine for immediate sitting', () => {
     const mock = engine.generateMockExam({
-      studentId: 'stu_test_b',
+      studentId: 'stu_bbbbbbbbbbbb',
       subject: 'science',
       examBoardSpec: 'cambridge_primary',
       targetQuestionCount: 3,
@@ -64,7 +64,7 @@ describe('Wave 31: GenerativeMockEngine', () => {
     // End-to-end test: sit and grade the generated exam
     const submission = simEngine.gradeExam(
       mock.examId,
-      'stu_test_b',
+      'stu_bbbbbbbbbbbb',
       {
         [mock.questions[0]!.id]: mock.questions[0]!.correctAnswer,
         [mock.questions[1]!.id]: mock.questions[1]!.correctAnswer,
@@ -81,9 +81,9 @@ describe('Wave 31: GenerativeMockEngine', () => {
   });
 
   it('allows retrieval and filtering of generated exams by student', () => {
-    const studentAExams = engine.listGeneratedExams('stu_test_a');
+    const studentAExams = engine.listGeneratedExams('stu_aaaaaaaaaaaa');
     expect(studentAExams.length).toBeGreaterThanOrEqual(1);
-    expect(studentAExams.every((e) => e.studentId === 'stu_test_a')).toBe(true);
+    expect(studentAExams.every((e) => e.studentId === 'stu_aaaaaaaaaaaa')).toBe(true);
 
     const first = studentAExams[0]!;
     const fetched = engine.getGeneratedExam(first.examId);

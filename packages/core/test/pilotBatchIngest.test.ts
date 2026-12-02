@@ -75,9 +75,9 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     mockVision = {
       extractAssessment: vi.fn().mockImplementation(async (urls: string[]) => {
         const url = urls[0] || '';
-        const isStudentB = url.includes('stu_test_b');
+        const isStudentB = url.includes('stu_bbbbbbbbbbbb');
         return {
-          detectedStudentName: isStudentB ? 'stu_test_b' : 'stu_test_a',
+          detectedStudentName: isStudentB ? 'stu_bbbbbbbbbbbb' : 'stu_aaaaaaaaaaaa',
           detectedSubject: 'science',
           detectedWeek: 8,
           detectedYearGroup: 'Y4',
@@ -110,21 +110,21 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
       {
         filename: 'Student A_Science_W8.jpg',
         fileSizeBytes: 95485,
-        hash: 'hash_stu_test_a_w8_unique_1',
-        url: 'https://cdn.example.com/stu_test_a_science.jpg',
+        hash: 'hash_stu_aaaaaaaaaaaa_w8_unique_1',
+        url: 'https://cdn.example.com/stu_aaaaaaaaaaaa_science.jpg',
       },
       {
         filename: 'Student B_Science_W8.jpg',
         fileSizeBytes: 156387,
-        hash: 'hash_stu_test_b_w8_unique_2',
-        url: 'https://cdn.example.com/stu_test_b_science.jpg',
+        hash: 'hash_stu_bbbbbbbbbbbb_w8_unique_2',
+        url: 'https://cdn.example.com/stu_bbbbbbbbbbbb_science.jpg',
       },
       {
         // Duplicate re-submission of Student A's sheet
         filename: 'Student A_Science_W8_copy.jpg',
         fileSizeBytes: 95485,
-        hash: 'hash_stu_test_a_w8_unique_1',
-        url: 'https://cdn.example.com/stu_test_a_science_dup.jpg',
+        hash: 'hash_stu_aaaaaaaaaaaa_w8_unique_1',
+        url: 'https://cdn.example.com/stu_aaaaaaaaaaaa_science_dup.jpg',
       },
     ];
 
@@ -146,17 +146,17 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     expect(report.deltasRecordedCount).toBe(1);
 
     // Verify student profiles hydrated
-    expect(studentsMap.has('stu_test_a')).toBe(true);
-    expect(studentsMap.has('stu_test_b')).toBe(true);
+    expect(studentsMap.has('stu_aaaaaaaaaaaa')).toBe(true);
+    expect(studentsMap.has('stu_bbbbbbbbbbbb')).toBe(true);
 
     // Verify Student A has active cognitive gap recorded
-    const studentAGaps = await mockStorage.getStudentGaps('stu_test_a');
+    const studentAGaps = await mockStorage.getStudentGaps('stu_aaaaaaaaaaaa');
     expect(studentAGaps.length).toBe(1);
     expect(studentAGaps[0]?.conceptCode).toBe('Y4.SCI.SKELETONS');
     expect(studentAGaps[0]?.errorClass).toBe('ERR_INVERTEBRATE_CONFUSION');
 
     // Verify Student B has 0 gaps (she scored 100% on these questions)
-    const studentBGaps = await mockStorage.getStudentGaps('stu_test_b');
+    const studentBGaps = await mockStorage.getStudentGaps('stu_bbbbbbbbbbbb');
     expect(studentBGaps.length).toBe(0);
   });
 });

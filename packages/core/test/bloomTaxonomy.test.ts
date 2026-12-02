@@ -6,7 +6,7 @@ describe('Wave 16: Adaptive Bloom Taxonomy Difficulty Engine & Cognitive Load Ca
   const engine = BloomTaxonomyEngine.getInstance();
 
   const initialRecord: BloomDifficultyRecord = {
-    studentId: 'stu_test_a',
+    studentId: 'stu_aaaaaaaaaaaa',
     subjectId: 'science',
     conceptCode: 'ASTEN.Y4.SCI.VERTEBRATES.1',
     currentBloomLevel: 'understand',

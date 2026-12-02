@@ -79,7 +79,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
         imageUrls: ['https://example.com/quiz_p1.jpg'],
         subjectId: 'maths',
@@ -130,9 +130,9 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     const storage = StorageFactory.getStorage();
     for (const n of [1, 2, 3]) {
       await storage.saveAssessment({
-        id: `sub_stu_test_a_maths_${n}`,
+        id: `sub_stu_aaaaaaaaaaaa_maths_${n}`,
         canonicalMasterId: 'master_asten-college:Y4:maths:w3',
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         subjectId: 'maths',
         date: '2026-10-25',
         termWeek: 3,
@@ -146,14 +146,14 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       });
     }
 
-    // 2. Click callback query view_progress:stu_test_a
+    // 2. Click callback query view_progress:stu_aaaaaaaaaaaa
     const reqCallbackStudentA = new Request('https://worker/webhook/telegram', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_123',
-          data: 'view_progress:stu_test_a',
+          data: 'view_progress:stu_aaaaaaaaaaaa',
           message: {
             chat: { id: 987654 },
             message_id: 111,
@@ -171,14 +171,14 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     expect(studentACard?.text).toContain('1 · 33%');
     expect(studentACard?.text).not.toContain('No results recorded yet');
 
-    // 3. Click callback query view_progress:stu_test_b
+    // 3. Click callback query view_progress:stu_bbbbbbbbbbbb
     const reqCallbackStudentB = new Request('https://worker/webhook/telegram', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         callback_query: {
           id: 'cb_124',
-          data: 'view_progress:stu_test_b',
+          data: 'view_progress:stu_bbbbbbbbbbbb',
           message: {
             chat: { id: 987654 },
             message_id: 112,
@@ -256,7 +256,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        studentId: 'stu_test_a',
+        studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
         imageUrls: ['https://example.com/quiz_science_1.jpg'],
         subjectId: 'science',
@@ -284,7 +284,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         callback_query: {
           id: 'cb_gen_sprint_1',
-          data: 'gen_sprint:stu_test_a:science:8',
+          data: 'gen_sprint:stu_aaaaaaaaaaaa:science:8',
           message: {
             chat: { id: 987654 },
             message_id: 301,
@@ -310,7 +310,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         callback_query: {
           id: 'cb_save_1',
-          data: 'save_portfolio:stu_test_b:maths:8',
+          data: 'save_portfolio:stu_bbbbbbbbbbbb:maths:8',
           message: {
             chat: { id: 987654 },
             message_id: 401,

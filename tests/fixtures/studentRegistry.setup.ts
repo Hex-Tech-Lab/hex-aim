@@ -1,11 +1,11 @@
 /**
  * Shared vitest setup (ADR-006). Every test run uses this generic five-student registry,
  * never a private registry, so no real name, school or clinical detail reaches test output.
- * Slot order matches the dashboard slots: slot 1 is stu_test_a, slot 5 is stu_test_e.
+ * Slot order matches the dashboard slots: slot 1 is stu_aaaaaaaaaaaa, slot 5 is stu_eeeeeeeeeeee.
  */
 const TEST_STUDENT_REGISTRY = [
   {
-    id: 'stu_test_a',
+    id: 'stu_aaaaaaaaaaaa',
     displayName: 'Student A',
     displayNameAr: 'طالب أ',
     parentTitle: 'Parent',
@@ -21,7 +21,7 @@ const TEST_STUDENT_REGISTRY = [
     enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
   },
   {
-    id: 'stu_test_b',
+    id: 'stu_bbbbbbbbbbbb',
     displayName: 'Student B',
     displayNameAr: 'طالب ب',
     parentTitle: 'Parent',
@@ -37,7 +37,7 @@ const TEST_STUDENT_REGISTRY = [
     enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
   },
   {
-    id: 'stu_test_c',
+    id: 'stu_cccccccccccc',
     displayName: 'Student C',
     displayNameAr: 'طالب ج',
     parentTitle: 'Parent',
@@ -46,7 +46,7 @@ const TEST_STUDENT_REGISTRY = [
     enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
   },
   {
-    id: 'stu_test_d',
+    id: 'stu_dddddddddddd',
     displayName: 'Student D',
     displayNameAr: 'طالب د',
     parentTitle: 'Parent',
@@ -55,7 +55,7 @@ const TEST_STUDENT_REGISTRY = [
     enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }],
   },
   {
-    id: 'stu_test_e',
+    id: 'stu_eeeeeeeeeeee',
     displayName: 'Student E',
     displayNameAr: 'طالب هـ',
     parentTitle: 'Parent',

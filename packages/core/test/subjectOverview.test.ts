@@ -11,9 +11,9 @@ import {
 // Same test uploaded again under a new photo URL: identical content, new source.
 function maths(photo: number): AssessmentSubmission {
   return {
-    id: `sub_stu_test_a_maths_${photo}`,
+    id: `sub_stu_aaaaaaaaaaaa_maths_${photo}`,
     canonicalMasterId: 'master_asten-college:Y4:maths:w3',
-    studentId: 'stu_test_a',
+    studentId: 'stu_aaaaaaaaaaaa',
     subjectId: 'maths',
     date: '2026-10-25',
     termWeek: 3,
@@ -30,9 +30,9 @@ function maths(photo: number): AssessmentSubmission {
 }
 
 const englishTest: AssessmentSubmission = {
-  id: 'sub_stu_test_b_english_1',
+  id: 'sub_stu_bbbbbbbbbbbb_english_1',
   canonicalMasterId: 'master_asten-college:Y4:english:w1',
-  studentId: 'stu_test_b',
+  studentId: 'stu_bbbbbbbbbbbb',
   subjectId: 'english',
   date: '2026-10-26',
   termWeek: 1,
@@ -42,14 +42,14 @@ const englishTest: AssessmentSubmission = {
   items: [
     { qNum: 'Vocab.B.3', conceptCode: 'Y4.ENG.VOCAB.CONTEXT', studentAnswer: 'braid', correctAnswer: 'braided', status: 'fail', errorClass: 'ERR_GRAMMAR_INFLECTION', cognitiveFactor: 'tense_agreement_omission' },
   ],
-  sourceImageUrls: ['https://example.test/photos/stu_test_b_1.jpg'],
+  sourceImageUrls: ['https://example.test/photos/stu_bbbbbbbbbbbb_1.jpg'],
 };
 
 const snapshot: LmsSnapshot = {
   updated: '2026-11-11',
   subjectProgress: {
-    'Maths Y4 A': { stu_test_a: 82.7, stu_test_b: 0 },
-    'Humanities Y4 A': { stu_test_a: 85.43, stu_test_b: 90.62 },
+    'Maths Y4 A': { stu_aaaaaaaaaaaa: 82.7, stu_bbbbbbbbbbbb: 0 },
+    'Humanities Y4 A': { stu_aaaaaaaaaaaa: 85.43, stu_bbbbbbbbbbbb: 90.62 },
   },
   records: [],
 };

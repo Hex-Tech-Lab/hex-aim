@@ -135,7 +135,7 @@ describe('Adapters & Factory Hierarchy', () => {
     const family = {
       id: 'family_101',
       name: 'Test Family',
-      studentIds: ['stu_test_a', 'stu_test_b'],
+      studentIds: ['stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb'],
       guardians: [
         { guardianId: 'g1', chatId: '12345', channel: 'telegram' as const, name: 'Dad', role: 'primary_coach' as const },
         { guardianId: 'g2', chatId: '67890', channel: 'whatsapp' as const, name: 'Mom', role: 'co_guardian' as const }
