@@ -79,6 +79,11 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   // Compiler & Browser Pool Settings
   'compiler.chrome_bin': '/usr/bin/google-chrome',
   'compiler.use_warm_pool': true,
+  // Warm pool bounds (generic-pool). max_pages caps live pages, idle and in flight.
+  'compiler.warm_pool.max_pages': 3,
+  'compiler.warm_pool.max_renders_before_recycle': 100,
+  'compiler.warm_pool.acquire_timeout_ms': 15000,
+  'compiler.warm_pool.page_timeout_ms': 15000,
 
   // Redis: empty = no prefix (dedicated database). Set REDIS_PREFIX to change it everywhere.
   'redis.prefix': '',

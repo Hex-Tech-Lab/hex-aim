@@ -1,9 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { CanonicalTemplateGenerator } from '../src/compilers/CanonicalTemplateGenerator.js';
+import { WarmBrowserPoolCompiler } from '../src/compilers/WarmBrowserPoolCompiler.js';
 import { PDF_LIB_WARM_BOUND_MS } from './designTargets.js';
 
 describe('CanonicalTemplateGenerator (Wave 20)', () => {
+  // compileToPdf uses the shared warm pool, which launches Chromium. Close it so the browser does not outlive this file.
+  afterAll(async () => {
+    await WarmBrowserPoolCompiler.getInstance().shutdown();
+  });
+
   it('generates pristine A4 printable HTML for known templates', () => {
     const html = CanonicalTemplateGenerator.generateHtml('sci-w8');
     expect(html).toContain('Asten College • Cairo');

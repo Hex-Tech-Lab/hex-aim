@@ -19,10 +19,9 @@ const WARM_POOL_TARGET_MS = 250;
 const PDF_LIB_TARGET_MS = 100;
 
 /**
- * Pool page cap: `config?.maxWarmPages || 3` (WarmBrowserPoolCompiler.ts:30).
- * Enforced on retained idle pages in releasePage (:112-122). Not enforced on
- * in-flight pages: acquirePage (:89-97) creates temporary pages when no idle
- * page is free.
+ * Pool page cap: the `compiler.warm_pool.max_pages` setting (default 3). generic-pool
+ * enforces it on every live page, idle and in flight (WarmBrowserPoolCompiler.ts). A
+ * render beyond the cap waits for a page instead of opening one.
  */
 export const WARM_POOL_MAX_PAGES = 3;
 
