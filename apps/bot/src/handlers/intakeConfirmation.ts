@@ -20,6 +20,15 @@ function heldDeadlineMs(held: PendingIntakeRecord, ttlSeconds: number): number {
   return held.expiresAt ? Date.parse(held.expiresAt) : Date.parse(held.createdAt) + ttlSeconds * 1000;
 }
 
+/**
+ * A reply to a tap. A failed send is logged and not rethrown: a rethrow would reach the catch-all, which sends
+ * "tap again" for a hold that is already expired or cancelled.
+ */
+async function say(ctx: { messaging: IMessagingPort }, chatId: string, text: string): Promise<void> {
+  await ctx.messaging.sendMessage(chatId, text)
+    .catch((sendErr) => console.error('[intakeConfirmation] a reply to the parent was not delivered:', sendErr));
+}
+
 async function runIntakeCallback(
   data: string,
   chatId: string,
@@ -32,7 +41,7 @@ async function runIntakeCallback(
 
   if (!token || (action !== 'intake_confirm' && action !== 'intake_cancel')) {
     console.error(`[intakeConfirmation] malformed callback "${action}". Nothing was changed.`);
-    await ctx.messaging.sendMessage(chatId, copy.expired);
+    await say(ctx, chatId, copy.expired);
     return;
   }
 
@@ -42,7 +51,7 @@ async function runIntakeCallback(
     const cancelled = held && held.chatId === chatId ? await storage.claimPendingIntake(token) : null;
     if (!cancelled) {
       console.error('[intakeConfirmation] cancel for no live held intake in this chat. Nothing was stored.');
-      await ctx.messaging.sendMessage(chatId, copy.expired);
+      await say(ctx, chatId, copy.expired);
       return;
     }
     await releaseHeldFingerprints(storage, cancelled.guardianId, (cancelled.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
@@ -58,12 +67,12 @@ async function runIntakeCallback(
   const pending = await storage.getPendingIntake(token);
   if (!pending || pending.chatId !== chatId) {
     console.error('[intakeConfirmation] no live held intake for this chat (expired, already used, or another chat). Nothing was stored.');
-    await ctx.messaging.sendMessage(chatId, copy.expired);
+    await say(ctx, chatId, copy.expired);
     return;
   }
   if (!studentId || !pending.allowedStudentIds.includes(studentId)) {
     console.error('[intakeConfirmation] confirmation named a child not linked to this account. Nothing was stored.');
-    await ctx.messaging.sendMessage(chatId, copy.notLinked);
+    await say(ctx, chatId, copy.notLinked);
     return;
   }
 
@@ -77,7 +86,7 @@ async function runIntakeCallback(
         .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks for a late tap failed:', releaseErr));
     }
     console.error('[intakeConfirmation] tap arrived after the held intake expired. Nothing was stored.');
-    await ctx.messaging.sendMessage(chatId, copy.expired);
+    await say(ctx, chatId, copy.expired);
     return;
   }
 
@@ -193,6 +202,7 @@ export async function handleIntakeLifecycleJob(
   const copy = intakeCopy(lang);
 
   if (jobName === 'intake-reminder') {
+    if (Date.now() >= heldDeadlineMs(pending, settings.get<number>('intake.confirm.ttl_seconds'))) return 'noop'; // past its deadline: expiry owns it now
     const ageSeconds = (Date.now() - Date.parse(pending.createdAt)) / 1000;
     if (ageSeconds < settings.get<number>('intake.confirm.reminder_seconds')) throw new IntakeLifecycleNotDueError(jobName);
     await ctx.messaging.sendMessage(
@@ -211,8 +221,10 @@ export async function handleIntakeLifecycleJob(
   try {
     await ctx.messaging.sendMessage(chatId, copy.expiredNotice);
   } catch (err) {
-    // Put the hold back so the QStash retry can claim it and send the notice.
-    await storage.savePendingIntake(expired, settings.get<number>('intake.confirm.grace_seconds'));
+    // Put the hold back so the QStash retry can claim it and send the notice. A failed restore is logged, and the
+    // original send error is still the one thrown.
+    await storage.savePendingIntake(expired, settings.get<number>('intake.confirm.grace_seconds'))
+      .catch((restoreErr) => console.error('[intakeConfirmation] the expiry hold could not be restored after a failed notice; the notice will not be retried:', restoreErr));
     throw err;
   }
   // The notice is delivered. Releasing the photo marks is bookkeeping: a failure here must not resend the notice.

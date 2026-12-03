@@ -2,7 +2,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { redisKey } from '@hex-aim/core';
 import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter, verifyQStashDelivery } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
-import { processAssessmentJob, processBatchAssessmentJob, IntakeAwaitingConfirmationError, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { processAssessmentJob, processBatchAssessmentJob, CommittedDeliveryError, IntakeAwaitingConfirmationError, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { intakeCopy } from './jobs/intakeCopy.js';
 import { handleIntakeLifecycleJob, IntakeLifecycleNotDueError } from './handlers/intakeConfirmation.js';
 import { redactBotToken } from './jobs/pendingIntakeStore.js';
 import { escapeTelegramHtml } from './telegramHtml.js';
@@ -653,7 +654,12 @@ export default {
                 console.error('[Worker] Batch processing error:', err);
                 // FAIL LOUD: never swallow errors!
                 // A rejected unresolved intake already got its explicit reply from processAssessment: do not send a second one.
-                if (!(err instanceof UnresolvedStudentError)) await messaging.sendMessage(chatId,
+                if (err instanceof CommittedDeliveryError) {
+                  // Saved already: nothing is re-filed. The parent gets the delivery notice, not the generic failure.
+                  const lang = await getChatLanguage(storage, chatId).catch(() => 'en' as const);
+                  await messaging.sendMessage(chatId, intakeCopy(lang).deliveryFailed)
+                    .catch((sendErr) => console.error('[Worker] the delivery-failed notice was not delivered:', sendErr));
+                } else if (!(err instanceof UnresolvedStudentError)) await messaging.sendMessage(chatId,
                   `⚠️ <b>Assessment Diagnostic Failed:</b>\n${escapeTelegramHtml(err?.message || String(err))}\n\n` +
                   `<i>Zero Silent Fallback Active. Error logged to telemetry.</i>`
                 );
@@ -737,6 +743,14 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err) {
+        if (err instanceof CommittedDeliveryError) {
+          // The assessment is saved. A retry would file it a second time, so answer 200 and tell the parent once.
+          console.error('[Worker] job saved the assessment, then a delivery step failed. Not retried, so it is not filed twice.', err);
+          const lang = await getChatLanguage(StorageFactory.getStorage(), err.chatId).catch(() => 'en' as const);
+          await MessagingFactory.getMessaging().sendMessage(err.chatId, intakeCopy(lang).deliveryFailed)
+            .catch((sendErr) => console.error('[Worker] the delivery-failed notice was not delivered:', sendErr));
+          return new Response(JSON.stringify({ ok: false, rejected: 'delivery_failed' }), { headers: { 'Content-Type': 'application/json' } });
+        }
         if (err instanceof UnresolvedStudentError) {
           // Permanent rejection, already logged and answered in chat. 200 stops QStash retrying an intake that can never resolve.
           return new Response(JSON.stringify({ ok: false, rejected: err instanceof IntakeAwaitingConfirmationError ? 'awaiting_confirmation' : 'unresolved_student' }), {

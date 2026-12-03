@@ -92,7 +92,7 @@ export class IntakeAwaitingConfirmationError extends UnresolvedStudentError {
  * intake would file it again under the chosen child, so callers must not restore the held intake for this error.
  */
 export class CommittedDeliveryError extends Error {
-  constructor(cause: unknown) {
+  constructor(cause: unknown, readonly chatId: string) {
     super(`Assessment saved, but delivery failed: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
     this.name = 'CommittedDeliveryError';
   }
@@ -175,7 +175,9 @@ export const INTAKE_REJECT_REPLIES: Record<IntakeRejectCode, string> = {
 
 async function rejectUnresolvedIntake(chatId: string, code: IntakeRejectCode): Promise<never> {
   console.error(`[processAssessment] intake rejected (${code}). Nothing was stored.`);
-  await MessagingFactory.getMessaging().sendMessage(chatId, INTAKE_REJECT_REPLIES[code]);
+  // The rejection is logged either way. A failed reply must not hide it behind a different error.
+  await MessagingFactory.getMessaging().sendMessage(chatId, INTAKE_REJECT_REPLIES[code])
+    .catch((sendErr) => console.error(`[processAssessment] the rejection reply (${code}) was not delivered:`, sendErr));
   throw new UnresolvedStudentError(code);
 }
 
@@ -382,9 +384,11 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     console.log(`[processAssessment] Reused Canonical Master: ${master.id}. Student delta coverage: ${delta.coveragePct}% (${delta.matchedQuestionCount}/${master.schemaQuestions.length})`);
   }
 
-  try {
-    await storage.saveAssessment(submission);
+  // The assessment write is the commit point. A failure before it is an ordinary failure (the hold is restored).
+  await storage.saveAssessment(submission);
 
+  // Committed from here on. A failure in the gap ledger or delivery must not re-open the child choice.
+  try {
     // 4. Update Cognitive Gap Ledger
     let targetGaps: CognitiveGap[] = [];
     const existingGaps = await storage.getStudentGaps(resolvedStudentId);
@@ -515,7 +519,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     };
   } catch (err) {
     // Everything from here on runs after the assessment was saved. A failure is not a reason to re-open the child choice.
-    throw new CommittedDeliveryError(err);
+    throw new CommittedDeliveryError(err, payload.chatId);
   }
 }
 
