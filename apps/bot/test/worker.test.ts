@@ -5,7 +5,8 @@ import worker from '../src/worker.js';
 // Fixture secret, never a real token. Every Telegram webhook call must present it (worker webhook gate).
 const TEST_TELEGRAM_SECRET = 'test-telegram-secret';
 const TEST_QSTASH_KEY = 'test-qstash-current-signing-key';
-const ENV = { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET, QSTASH_CURRENT_SIGNING_KEY: TEST_QSTASH_KEY };
+const TEST_AGY_ACK_SECRET = 'test-agy-ack-secret-not-real';
+const ENV = { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET, QSTASH_CURRENT_SIGNING_KEY: TEST_QSTASH_KEY, AGY_ACK_SECRET: TEST_AGY_ACK_SECRET };
 
 // Signs a job delivery the way QStash does: HS256 JWT, issuer Upstash, sub = URL, body = unpadded base64url SHA-256.
 const JOB_URL = 'https://worker/jobs/process-assessment';
@@ -249,7 +250,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/api/telegram/acknowledge', {
       method: 'POST',
-      headers: WEBHOOK_HEADERS,
+      headers: { ...WEBHOOK_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET },
       body: JSON.stringify({
         chatId: '987654',
         taskNumber: 'TASK-101',
@@ -428,6 +429,32 @@ describe('Telegram webhook secret check (fail closed)', () => {
       body: JSON.stringify(update),
     });
     const res = await worker.fetch(req, {} as any, {} as any);
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('AGY acknowledgement authentication (fail closed)', () => {
+  const ackRequest = (headers: Record<string, string>) => new Request('https://worker/api/telegram/acknowledge', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ chatId: '987654', taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }),
+  });
+
+  it('rejects an acknowledgement with no X-AGY-Ack-Secret header with 401 and sends nothing', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const before = messaging.sentMessages.length;
+    const res = await worker.fetch(ackRequest(WEBHOOK_HEADERS), ENV, {} as any);
+    expect(res.status).toBe(401);
+    expect(messaging.sentMessages.length).toBe(before);
+  });
+
+  it('rejects a wrong secret with 401', async () => {
+    const res = await worker.fetch(ackRequest({ ...WEBHOOK_HEADERS, 'X-AGY-Ack-Secret': 'wrong' }), ENV, {} as any);
+    expect(res.status).toBe(401);
+  });
+
+  it('stays closed when AGY_ACK_SECRET is not configured, even with a header', async () => {
+    const res = await worker.fetch(ackRequest({ ...WEBHOOK_HEADERS, 'X-AGY-Ack-Secret': 'anything' }), { ...ENV, AGY_ACK_SECRET: undefined } as any, {} as any);
     expect(res.status).toBe(401);
   });
 });

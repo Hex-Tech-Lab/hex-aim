@@ -4,7 +4,13 @@ async function main() {
   const taskNumber = process.argv[2] || 'TASK-20A';
   const action = process.argv[3] || 'Completed & Live in Production';
   const summary = process.argv[4] || 'Delivered side-by-side all-kids comparative progress card in Telegram and established AGY session acknowledgement loop.';
-  const chatId = process.argv[5] || '5055012900';
+  const chatId = process.argv[5] || process.env.AGY_ACK_CHAT_ID || '';
+  // The secret and the chat come from the environment. Nothing is hard-coded, and the secret is never printed.
+  const secret = process.env.AGY_ACK_SECRET || '';
+  if (!secret || !chatId) {
+    console.error('Set AGY_ACK_SECRET and AGY_ACK_CHAT_ID (or pass the chat as the fifth argument). Nothing was sent.');
+    process.exit(1);
+  }
 
   console.log(`📤 Sending AGY session confirmation receipt to chat ${chatId}...`);
   console.log(`📌 Task: ${taskNumber}`);
@@ -13,7 +19,7 @@ async function main() {
 
   const res = await fetch(`${WORKER_URL}/api/telegram/acknowledge`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-AGY-Ack-Secret': secret },
     body: JSON.stringify({
       chatId,
       taskNumber,

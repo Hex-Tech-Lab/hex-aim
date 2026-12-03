@@ -25,6 +25,7 @@ export interface Env {
   VISION_PROVIDER?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
+  AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
   PUBLIC_BASE_URL?: string;
   AGY_ACK_CHAT_ID?: string;
   QSTASH_TOKEN?: string;
@@ -48,14 +49,21 @@ export const TELEGRAM_SECRET_HEADER = 'X-Telegram-Bot-Api-Secret-Token';
  * Both values are SHA-256 hashed first, so timingSafeEqual always compares two 32-byte buffers in constant time,
  * whatever the lengths of the received and expected secrets.
  */
-export function isTelegramWebhookAuthorised(request: Request, expectedSecret: string | undefined): boolean {
+export function isSecretHeaderAuthorised(request: Request, headerName: string, expectedSecret: string | undefined): boolean {
   if (!expectedSecret) return false;
-  const received = request.headers.get(TELEGRAM_SECRET_HEADER);
+  const received = request.headers.get(headerName);
   if (received === null) return false;
   const receivedDigest = createHash('sha256').update(received, 'utf8').digest();
   const expectedDigest = createHash('sha256').update(expectedSecret, 'utf8').digest();
   return timingSafeEqual(receivedDigest, expectedDigest);
 }
+
+export function isTelegramWebhookAuthorised(request: Request, expectedSecret: string | undefined): boolean {
+  return isSecretHeaderAuthorised(request, TELEGRAM_SECRET_HEADER, expectedSecret);
+}
+
+/** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
+export const AGY_ACK_SECRET_HEADER = 'X-AGY-Ack-Secret';
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -106,6 +114,10 @@ export default {
 
     // API endpoint for AGY session to acknowledge instructions or send system receipts
     if (url.pathname === '/api/telegram/acknowledge' && request.method === 'POST') {
+      if (!isSecretHeaderAuthorised(request, AGY_ACK_SECRET_HEADER, env.AGY_ACK_SECRET)) {
+        console.error(`[Worker] AGY acknowledgement rejected: ${AGY_ACK_SECRET_HEADER} header missing or wrong, or AGY_ACK_SECRET is not set (401 Unauthorized, fail closed)`);
+        return new Response(JSON.stringify({ ok: false, error: '401 Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+      }
       try {
         const body = await request.json() as any;
         const { taskNumber, summary, action = 'In Progress' } = body;
