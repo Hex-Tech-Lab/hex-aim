@@ -1,0 +1,65 @@
+apps/bot/src/chatLanguage.ts
+  s_99ed77941625bd::t_21dfc3a35862f6 1-16
+apps/bot/src/handlers/callbackHandler.ts
+  s_99ed77941625bd::t_742b373c9c49f8 5,36-38
+apps/bot/src/handlers/intakeConfirmation.ts
+  s_99ed77941625bd::t_ba6481c6056cf6 1-146
+apps/bot/src/handlers/sessionHandler.ts
+  s_99ed77941625bd::t_5d4462e9f47242 2-4
+apps/bot/src/jobs/intakeCopy.ts
+  s_99ed77941625bd::t_4d7c0b7914a778 1-32
+apps/bot/src/jobs/pendingIntakeStore.ts
+  s_99ed77941625bd::t_781a0f81035b2d 1-49
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_c4555e1b781e4c 22-28,41-42,46-48,73-128,156,165,173-177,278,339-340,487,492,531,644-653,655,659,664,669,673,678
+apps/bot/src/keyboards.ts
+  s_99ed77941625bd::t_065132767c84db 1-3,44-59
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_a420b77ed63cde 3,5-7,29-30,532,535,578,583,610-611,622,631,687-712,725
+apps/bot/test/intakeConfirmation.test.ts
+  s_99ed77941625bd::t_8263a04f443472 1-171
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_55eea4a9a3435e 1,7-24,101,111,277,286,434-453
+packages/adapters/src/index.ts
+  s_99ed77941625bd::t_2d51f50d734b89 9
+packages/adapters/src/queue/DirectExecutionQueueAdapter.ts
+  s_99ed77941625bd::t_5c5913886a0a87 13-16
+packages/adapters/src/queue/QStashDelivery.ts
+  s_99ed77941625bd::t_0599ea3f4cf3dc 1-29
+packages/adapters/src/storage/GitStateStorageAdapter.ts
+  s_99ed77941625bd::t_52fe78c6953920 4-5,17,51-68
+packages/adapters/src/storage/InMemoryStorageAdapter.ts
+  s_99ed77941625bd::t_a7e79fbcf95cdf 2-3,16,27-53,201,203,209
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_0411915422acb4 4-5,25,52-67,242,253
+packages/adapters/test/directExecutionDelay.test.ts
+  s_99ed77941625bd::t_03a8ccb6c162cb 1-14
+packages/core/src/identity/StudentRegistry.ts
+  s_99ed77941625bd::t_a079fe324a22b8 218-222
+packages/core/src/identity/intakeIdentity.ts
+  s_99ed77941625bd::t_2153762ce60e88 7-9,13,16-18,26,34,46,67-76,79,90,100-104
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_62bd12aeb4d877 74-77
+packages/core/test/intakeIdentity.test.ts
+  s_99ed77941625bd::t_2d08567a8b50cd 6,8,10,24-33,39-40,44-48,64,81,86,100-111
+packages/core/test/studentRegistryMatchName.test.ts
+  s_99ed77941625bd::t_fbd5565dbdd05b 34-46
+packages/types/src/index.ts
+  s_99ed77941625bd::t_7444cce8778256 286-309,346-347
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90e7699dd9ed6376d4c77dd0a5214014d3fb644f",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
