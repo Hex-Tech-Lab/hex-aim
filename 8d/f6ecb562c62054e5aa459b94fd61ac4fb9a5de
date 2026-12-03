@@ -1,0 +1,23 @@
+apps/web/test/server.test.ts
+  s_99ed77941625bd::t_de1f3d2b70d2d7 253
+packages/core/src/institutional/TeacherPortalEngine.ts
+  s_99ed77941625bd::t_c679e90fcdc40b 49,57,73,87-88,96-97,105-106,114-115,123-124
+packages/core/test/teacherPortal.test.ts
+  s_99ed77941625bd::t_95f5ed1e51bac4 13,26,36-39,45,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8df6ecb562c62054e5aa459b94fd61ac4fb9a5de",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
