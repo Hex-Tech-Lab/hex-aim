@@ -7,7 +7,8 @@ import { renderExamSimulationHtml } from './ui/examSimulationHtml.js';
 import { renderTeacherPortalHtml } from './ui/teacherPortalHtml.js';
 import { StorageFactory } from '@hex-aim/adapters';
 import { AdaptiveSprintCompiler, SocraticGuideCompiler, StudentIdentityVault, CanonicalTemplateGenerator, WarmBrowserPoolCompiler, SocraticOralEvaluator, CognitiveDecayEngine, SchoolMisSyncEngine, SocraticInpaintingEngine, PeerTeachingEngine, ExamSimulationEngine, TeacherPortalEngine, PrivacyVaultEngine, AssessmentArchiveEngine, SocraticVoiceEngine, GenerativeMockEngine, WorkloadBalancerEngine, FederatedBenchmarkEngine } from '@hex-aim/core';
-import type { Student, CognitiveGap } from '@hex-aim/types';
+import { getStudentRegistry } from '@hex-aim/core';
+import { arabicNameOf, defaultSchoolId, defaultStudentId, displayNameOf, previewGaps, resolveStudentParam, siblingIdsOf, studentFor } from './studentContext.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -82,45 +83,10 @@ export function createServer(): http.Server {
 
     // Sprint Preview / View
     if (url.pathname.startsWith('/sprint/')) {
-      const student: Student = {
-        id: 'lara',
-        name: 'Lara',
-        schoolId: 'asten-college',
-        yearGroup: 'Y4',
-        curriculumTrack: 'british',
-        neuroProfile: {
-          hasAdhdTraits: true,
-          hasDyslexiaTraits: true,
-          workingMemoryCapacity: 'vulnerable_under_time_pressure',
-          optimalSprintDurationMins: 8,
-        },
-        siblingStudentIds: ['maya'],
-      };
+      const studentId = defaultStudentId();
+      const student = studentFor(studentId);
 
-      const gaps: CognitiveGap[] = [
-        {
-          id: 'gap_1',
-          studentId: 'lara',
-          conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
-          errorClass: 'ERR_PHANTOM_ZERO',
-          description: 'Omitting zeros in unmentioned place-value rooms (writes 24,16 for 24,106)',
-          firstObservedDate: '2026-10-08',
-          lastObservedDate: '2026-10-24',
-          recurrenceCount: 3,
-          status: 'active_priority',
-        },
-        {
-          id: 'gap_2',
-          studentId: 'lara',
-          conceptCode: 'Y4.MATH.NPV.NEGATIVE_NUMBERS',
-          errorClass: 'ERR_NEGATIVE_MAGNITUDE_INVERSION',
-          description: 'Applying positive intuition to negatives (orders -4°C as warmer than -1°C)',
-          firstObservedDate: '2026-10-15',
-          lastObservedDate: '2026-10-24',
-          recurrenceCount: 2,
-          status: 'progressing',
-        },
-      ];
+      const gaps = previewGaps(studentId);
 
       const sprint = AdaptiveSprintCompiler.compile(student, gaps, {
         sprintNumber: 3,
@@ -134,35 +100,10 @@ export function createServer(): http.Server {
 
     // Parent Socratic Guide Preview / View
     if (url.pathname.startsWith('/guide/')) {
-      const student: Student = {
-        id: 'lara',
-        name: 'Lara',
-        schoolId: 'asten-college',
-        yearGroup: 'Y4',
-        curriculumTrack: 'british',
-        neuroProfile: {
-          hasAdhdTraits: true,
-          hasDyslexiaTraits: true,
-          workingMemoryCapacity: 'vulnerable_under_time_pressure',
-          optimalSprintDurationMins: 8,
-        },
-        siblingStudentIds: ['maya'],
-      };
+      const studentId = defaultStudentId();
+      const student = studentFor(studentId);
 
-      const gaps: CognitiveGap[] = [
-        {
-          id: 'gap_1',
-          studentId: 'lara',
-          conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
-          errorClass: 'ERR_PHANTOM_ZERO',
-          description: 'Omitting zeros in unmentioned place-value rooms (writes 24,16 for 24,106)',
-          firstObservedDate: '2026-10-08',
-          lastObservedDate: '2026-10-24',
-          recurrenceCount: 3,
-          status: 'active_priority',
-          socraticHint: 'Ask: "If there are zero hundreds, who guards the hundreds chair?"',
-        },
-      ];
+      const gaps = previewGaps(studentId);
 
       const guide = SocraticGuideCompiler.compile(student, gaps, undefined, {
         language: 'bilingual',
@@ -177,7 +118,7 @@ export function createServer(): http.Server {
     // Wave 26: Full-Screen Adaptive Exam Simulation Interface
     if (url.pathname.startsWith('/exam/')) {
       const examId = url.pathname.replace('/exam/', '').trim() || 'exam_y4_sci_term1';
-      const studentId = url.searchParams.get('student') || 'lara';
+      const studentId = resolveStudentParam(url.searchParams.get('student'));
       const examEngine = ExamSimulationEngine.getInstance();
       const exam = examEngine.getExam(examId) || examEngine.getExam('exam_y4_sci_term1')!;
 
@@ -193,7 +134,7 @@ export function createServer(): http.Server {
 
     // Wave 27: Teacher Institutional Analytics Portal Interface
     if (url.pathname.startsWith('/school/') && !url.pathname.startsWith('/school/api/')) {
-      const schoolId = url.pathname.replace('/school/', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/school/', '').trim() || defaultSchoolId();
       const yearGroup = url.searchParams.get('year') || 'Y4';
       const teacherEngine = TeacherPortalEngine.getInstance();
       const metrics = teacherEngine.getCohortMetrics(schoolId, yearGroup);
@@ -248,34 +189,10 @@ export function createServer(): http.Server {
     // Wave 20: Live Vector PDF Compilation for Adaptive Remediation Sprints
     if (url.pathname.startsWith('/api/sprint/') && url.pathname.endsWith('/pdf')) {
       const sprintId = url.pathname.replace('/api/sprint/', '').replace('/pdf', '').trim();
-      const student: Student = {
-        id: 'lara',
-        name: 'Lara',
-        schoolId: 'asten-college',
-        yearGroup: 'Y4',
-        curriculumTrack: 'british',
-        neuroProfile: {
-          hasAdhdTraits: true,
-          hasDyslexiaTraits: true,
-          workingMemoryCapacity: 'vulnerable_under_time_pressure',
-          optimalSprintDurationMins: 8,
-        },
-        siblingStudentIds: ['maya'],
-      };
+      const studentId = defaultStudentId();
+      const student = studentFor(studentId);
 
-      const gaps: CognitiveGap[] = [
-        {
-          id: 'gap_1',
-          studentId: 'lara',
-          conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
-          errorClass: 'ERR_PHANTOM_ZERO',
-          description: 'Omitting zeros in unmentioned place-value rooms (writes 24,16 for 24,106)',
-          firstObservedDate: '2026-10-08',
-          lastObservedDate: '2026-10-24',
-          recurrenceCount: 3,
-          status: 'active_priority',
-        },
-      ];
+      const gaps = previewGaps(studentId);
 
       const sprint = AdaptiveSprintCompiler.compile(student, gaps, {
         sprintNumber: 3,
@@ -322,7 +239,7 @@ export function createServer(): http.Server {
             targetConceptCode: payload.targetConceptCode || 'Y4.MATH.NPV.EMPTY_COLUMNS',
             expectedKeywords: payload.expectedKeywords || ['zero', 'guards', 'chair', 'hundreds', 'place-value'],
             commonMisconceptions: payload.commonMisconceptions || ['skip zero', 'no number'],
-            studentName: payload.studentName || 'Lara',
+            studentName: payload.studentName || displayNameOf(defaultStudentId()),
           });
 
           res.writeHead(200, {
@@ -340,21 +257,23 @@ export function createServer(): http.Server {
 
     // Wave 21: Socratic Audio Coaching Prompts (Bilingual Egyptian Arabic + English)
     if (url.pathname === '/api/socratic/audio-prompts') {
+      const promptTarget1 = defaultStudentId();
+      const promptTarget2 = siblingIdsOf(promptTarget1)[0] ?? promptTarget1;
       const prompts = [
         {
           id: 'prompt_1',
           conceptCode: 'Y4.MATH.NPV.EMPTY_COLUMNS',
           title: 'Place Value Room Guard (Hundreds Chair)',
-          targetStudent: 'lara',
+          targetStudent: promptTarget1,
           english: {
             title: 'Hundreds Chair Guard Script',
-            hintText: 'Ask Lara: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"',
+            hintText: `Ask ${displayNameOf(promptTarget1)}: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"`,
             drillQuestion: 'Why must we write a zero in the hundreds column even if no hundreds are spoken?',
             expectedKeywords: ['zero', 'guards', 'chair', 'column', 'room', 'place-value'],
           },
           arabic: {
             title: 'حارس خانة المئات (نموذج الكرسي المحجوز)',
-            hintText: 'قول للارا: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"',
+            hintText: `قول ل${arabicNameOf(promptTarget1)}: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"`,
             drillQuestion: 'ليه لازم نكتب صفر في خانة المئات حتى لو مش بننطقه؟',
             expectedKeywords: ['صفر', 'حارس', 'كرسي', 'خانة', 'مكان'],
           }
@@ -363,16 +282,16 @@ export function createServer(): http.Server {
           id: 'prompt_2',
           conceptCode: 'Y4.MATH.NPV.5DIGIT_ORDERING',
           title: 'Prefix Ordering & Leading Digit Tie-Breakers',
-          targetStudent: 'maya',
+          targetStudent: promptTarget2,
           english: {
             title: 'Prefix Comparison Strategy',
-            hintText: 'Ask Maya: "When comparing 32,540 and 32,450, both start with 32 thousand. Which room breaks the tie?"',
+            hintText: `Ask ${displayNameOf(promptTarget2)}: "When comparing 32,540 and 32,450, both start with 32 thousand. Which room breaks the tie?"`,
             drillQuestion: 'How do you decide which 5-digit number is larger when their first two digits are identical?',
             expectedKeywords: ['hundreds', 'tie-breaker', 'prefix', 'compare', 'digits'],
           },
           arabic: {
             title: 'مقارنة الأرقام ذات البادئة المتطابقة',
-            hintText: 'اسأل مايا: "لما نقارن ٣٢,٥٤٠ و ٣٢,٤٥٠، الاتنين بيبدأوا بـ ٣٢ ألف. أنهي خانة اللي بتحدد مين الأكبر؟"',
+            hintText: `اسأل ${arabicNameOf(promptTarget2)}: "لما نقارن ٣٢,٥٤٠ و ٣٢,٤٥٠، الاتنين بيبدأوا بـ ٣٢ ألف. أنهي خانة اللي بتحدد مين الأكبر؟"`,
             drillQuestion: 'إزاي بنحدد الرقم الأكبر لما أول رقمين يكونوا متطابقين؟',
             expectedKeywords: ['مئات', 'مقارنة', 'خانة', 'أكبر'],
           }
@@ -389,7 +308,7 @@ export function createServer(): http.Server {
     // Wave 22: Predictive Cognitive Mastery Decay API
     if (url.pathname.startsWith('/api/decay/')) {
       const parts = url.pathname.replace('/api/decay/', '').split('/');
-      const studentId = parts[0] || 'lara';
+      const studentId = resolveStudentParam(parts[0]);
       const isQueue = parts[1] === 'queue';
       const decayEngine = CognitiveDecayEngine.getInstance();
 
@@ -415,7 +334,7 @@ export function createServer(): http.Server {
 
     // Wave 23: 2-Way School MIS Integration & Telemetry API
     if (url.pathname.startsWith('/api/school/telemetry/')) {
-      const schoolId = url.pathname.replace('/api/school/telemetry/', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/api/school/telemetry/', '').trim() || defaultSchoolId();
       const misEngine = SchoolMisSyncEngine.getInstance();
       const telemetry = misEngine.getSchoolTelemetry(schoolId);
       res.writeHead(200, {
@@ -428,7 +347,7 @@ export function createServer(): http.Server {
 
     // Wave 27: Teacher Institutional Metrics & CSV Export APIs
     if (url.pathname.startsWith('/api/school/') && url.pathname.endsWith('/metrics')) {
-      const schoolId = url.pathname.replace('/api/school/', '').replace('/metrics', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/api/school/', '').replace('/metrics', '').trim() || defaultSchoolId();
       const yearGroup = url.searchParams.get('year') || 'Y4';
       const teacherEngine = TeacherPortalEngine.getInstance();
       const metrics = teacherEngine.getCohortMetrics(schoolId, yearGroup);
@@ -442,7 +361,7 @@ export function createServer(): http.Server {
     }
 
     if (url.pathname.startsWith('/api/school/') && url.pathname.endsWith('/export.csv')) {
-      const schoolId = url.pathname.replace('/api/school/', '').replace('/export.csv', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/api/school/', '').replace('/export.csv', '').trim() || defaultSchoolId();
       const yearGroup = url.searchParams.get('year') || 'Y4';
       const teacherEngine = TeacherPortalEngine.getInstance();
       const csv = teacherEngine.exportCohortCsv(schoolId, yearGroup);
@@ -457,7 +376,7 @@ export function createServer(): http.Server {
     }
 
     if (url.pathname.startsWith('/api/school/') && url.pathname.endsWith('/observation') && req.method === 'POST') {
-      const schoolId = url.pathname.replace('/api/school/', '').replace('/observation', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/api/school/', '').replace('/observation', '').trim() || defaultSchoolId();
       let body = '';
       req.on('data', chunk => { body += chunk; });
       req.on('end', () => {
@@ -466,7 +385,7 @@ export function createServer(): http.Server {
           const teacherEngine = TeacherPortalEngine.getInstance();
           const result = teacherEngine.recordTeacherObservation(
             schoolId,
-            payload.studentId || 'lara',
+            resolveStudentParam(payload.studentId),
             payload.conceptCode || 'Y4.SCI.SND.MEDIUM',
             payload.observationNote || ''
           );
@@ -506,8 +425,8 @@ export function createServer(): http.Server {
           const misEngine = SchoolMisSyncEngine.getInstance();
           const result = misEngine.ingestClassworkSubmission({
             id: payload.id || `sub_ext_${Date.now()}`,
-            schoolId: payload.schoolId || 'asten-college',
-            studentId: payload.studentId || 'lara',
+            schoolId: payload.schoolId || defaultSchoolId(),
+            studentId: resolveStudentParam(payload.studentId),
             assignmentId: payload.assignmentId || 'assign_ext',
             title: payload.title || 'External School Assignment',
             subjectId: payload.subjectId || 'science',
@@ -538,10 +457,10 @@ export function createServer(): http.Server {
           const payload = body ? JSON.parse(body) : {};
           const misEngine = SchoolMisSyncEngine.getInstance();
           const syncResult = misEngine.pushRemediationToSchool({
-            submissionId: payload.submissionId || 'sub_asten_y4_sci_w8_lara',
-            studentId: payload.studentId || 'lara',
-            schoolId: payload.schoolId || 'asten-college',
-            remediationSprintId: payload.remediationSprintId || 'sprint_lara_sci_w8',
+            submissionId: payload.submissionId || `sub_asten_y4_sci_w8_${resolveStudentParam(payload.studentId)}`,
+            studentId: resolveStudentParam(payload.studentId),
+            schoolId: payload.schoolId || defaultSchoolId(),
+            remediationSprintId: payload.remediationSprintId || `sprint_${resolveStudentParam(payload.studentId)}_sci_w8`,
             resolvedConcepts: payload.resolvedConcepts || ['Y4.SCI.SND.MEDIUM'],
             postRemediationScore: payload.postRemediationScore || 94,
             homeFeedbackNotes: payload.homeFeedbackNotes || 'Socratic remediation completed at home.',
@@ -578,8 +497,10 @@ export function createServer(): http.Server {
 
     // Wave 25: Sibling Cross-Teaching Collaboration Mode API
     if (url.pathname === '/api/collaboration/siblings') {
-      const studentA = url.searchParams.get('studentA') || 'lara';
-      const studentB = url.searchParams.get('studentB') || 'maya';
+      const studentA = resolveStudentParam(url.searchParams.get('studentA'));
+      const studentB = url.searchParams.get('studentB')
+        ? resolveStudentParam(url.searchParams.get('studentB'))
+        : (siblingIdsOf(studentA)[0] ?? studentA);
       const peerEngine = PeerTeachingEngine.getInstance();
       const pairing = peerEngine.generatePairing(studentA, studentB);
 
@@ -599,7 +520,7 @@ export function createServer(): http.Server {
           const payload = body ? JSON.parse(body) : {};
           const peerEngine = PeerTeachingEngine.getInstance();
           const evaluation = peerEngine.evaluatePeerInteraction(
-            payload.cardId || 'peer_card_lara_science_Y4_SCI_SND_MEDIUM',
+            payload.cardId || `peer_card_${defaultStudentId()}_science_Y4_SCI_SND_MEDIUM`,
             payload.tutorExplanation || '',
             payload.learnerResponse || ''
           );
@@ -625,7 +546,7 @@ export function createServer(): http.Server {
           const payload = body ? JSON.parse(body) : {};
           const mockEngine = GenerativeMockEngine.getInstance();
           const mockExam = mockEngine.generateMockExam({
-            studentId: payload.studentId || 'lara',
+            studentId: resolveStudentParam(payload.studentId),
             subject: payload.subject || 'science',
             examBoardSpec: payload.examBoardSpec || 'gl_assessment',
             targetQuestionCount: Number(payload.targetQuestionCount) || 4,
@@ -645,7 +566,7 @@ export function createServer(): http.Server {
     }
 
     if (url.pathname.startsWith('/api/exam/predictive-readiness/')) {
-      const studentId = url.pathname.replace('/api/exam/predictive-readiness/', '').trim() || 'lara';
+      const studentId = resolveStudentParam(url.pathname.replace('/api/exam/predictive-readiness/', '').trim());
       const subject = (url.searchParams.get('subject') as any) || 'science';
       const spec = (url.searchParams.get('spec') as any) || 'gl_assessment';
       const mockEngine = GenerativeMockEngine.getInstance();
@@ -685,7 +606,7 @@ export function createServer(): http.Server {
             const payload = body ? JSON.parse(body) : {};
             const result = examEngine.gradeExam(
               examId,
-              payload.studentId || 'lara',
+              resolveStudentParam(payload.studentId),
               payload.answers || {},
               Number(payload.timeSpentSeconds) || 300,
               Number(payload.adhdPausesTaken) || 0
@@ -720,7 +641,7 @@ export function createServer(): http.Server {
 
     // Wave 32: Intelligent Homework Balancer & Calendar Integration APIs
     if (url.pathname.startsWith('/api/calendar/') && url.pathname.endsWith('/feed.ics')) {
-      const studentId = url.pathname.replace('/api/calendar/', '').replace('/feed.ics', '').trim() || 'lara';
+      const studentId = resolveStudentParam(url.pathname.replace('/api/calendar/', '').replace('/feed.ics', '').trim());
       const balancer = WorkloadBalancerEngine.getInstance();
       const ics = balancer.generateIcsFeed(studentId);
       res.writeHead(200, {
@@ -734,7 +655,7 @@ export function createServer(): http.Server {
     }
 
     if (url.pathname.startsWith('/api/workload/')) {
-      const studentId = url.pathname.replace('/api/workload/', '').trim() || 'lara';
+      const studentId = resolveStudentParam(url.pathname.replace('/api/workload/', '').trim());
       const balancer = WorkloadBalancerEngine.getInstance();
       const plan = balancer.generateWeeklyPlan(studentId);
       res.writeHead(200, {
@@ -747,7 +668,7 @@ export function createServer(): http.Server {
 
     // Wave 33: Multi-School Federated Benchmark APIs (epsilon-Differential Privacy)
     if (url.pathname.startsWith('/api/benchmark/')) {
-      const schoolId = url.pathname.replace('/api/benchmark/', '').trim() || 'asten-college';
+      const schoolId = url.pathname.replace('/api/benchmark/', '').trim() || defaultSchoolId();
       const subject = (url.searchParams.get('subject') as any) || 'science';
       const epsilon = parseFloat(url.searchParams.get('epsilon') || '0.5');
       const benchmarkEngine = FederatedBenchmarkEngine.getInstance();
@@ -791,15 +712,8 @@ export function createServer(): http.Server {
         try {
           const payload = body ? JSON.parse(body) : {};
           const vault = PrivacyVaultEngine.getInstance();
-          const pii = payload.pii || {
-            studentId: 'lara',
-            fullName: 'Lara Sherif',
-            guardianName: 'Sherif Kelly',
-            guardianPhone: '+201001234567',
-            nationalIdMasked: '2980101******8',
-            schoolName: 'Asten College',
-            dateOfBirth: '2016-04-12'
-          };
+          const pii = payload.pii;
+          if (!pii) throw new Error('payload.pii is required: identity fields are not stored in code (ADR-006)');
           const pseudonymized = await vault.pseudonymizeProfile(pii, payload.neuroProfile || {}, payload.yearGroup || 'Y4');
           const redactedPrompt = payload.prompt ? vault.redactPromptForLlm(payload.prompt, pii, pseudonymized.pseudonymToken) : '';
 
@@ -821,7 +735,7 @@ export function createServer(): http.Server {
     // Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-005)
     if (url.pathname.startsWith('/api/archive/')) {
       const parts = url.pathname.replace('/api/archive/', '').split('/');
-      const studentId = parts[0] || 'lara';
+      const studentId = resolveStudentParam(parts[0]);
       const action = parts[1] || 'dossier'; // 'dossier', 'html', 'verify'
       const archiveEngine = AssessmentArchiveEngine.getInstance();
       const dossier = archiveEngine.generateStudentDossier(studentId);
@@ -859,7 +773,7 @@ export function createServer(): http.Server {
 
     // Direct /archive/:studentId printable route
     if (url.pathname.startsWith('/archive/')) {
-      const studentId = url.pathname.replace('/archive/', '').split('/')[0] || 'lara';
+      const studentId = resolveStudentParam(url.pathname.replace('/archive/', '').split('/')[0]);
       const archiveEngine = AssessmentArchiveEngine.getInstance();
       const dossier = archiveEngine.generateStudentDossier(studentId);
       const lang = (url.searchParams.get('lang') || 'en') as 'en' | 'ar';
@@ -882,7 +796,7 @@ export function createServer(): http.Server {
           const payload = body ? JSON.parse(body) : {};
           const voiceEngine = SocraticVoiceEngine.getInstance();
           const session = voiceEngine.startSession({
-            studentId: payload.studentId || 'lara',
+            studentId: resolveStudentParam(payload.studentId),
             conceptCode: payload.conceptCode,
             language: payload.language || 'bilingual',
             maxDurationSecs: payload.maxDurationSecs || 180,
@@ -958,34 +872,39 @@ export function createServer(): http.Server {
 
     // API: live student mastery & cognitive gaps
     if (url.pathname.startsWith('/api/mastery/')) {
-      const studentIdOrUid = url.pathname.replace('/api/mastery/', '').trim();
-      const vault = StudentIdentityVault.getInstance();
-      const studentUid = vault.resolveStudentUid(studentIdOrUid);
-      const identity = vault.getIdentity(studentUid);
-      const storage = StorageFactory.getStorage();
-      const gaps = await storage.getStudentGaps(studentIdOrUid);
-      const assessments = await storage.getStudentAssessments(studentIdOrUid);
+      try {
+        const studentIdOrUid = url.pathname.replace('/api/mastery/', '').trim();
+        const vault = StudentIdentityVault.getInstance();
+        const studentUid = vault.resolveStudentUid(studentIdOrUid);
+        const identity = vault.getIdentity(studentUid);
+        const storage = StorageFactory.getStorage();
+        const gaps = await storage.getStudentGaps(studentUid);
+        const assessments = await storage.getStudentAssessments(studentUid);
+        // Baseline academic figures are private registry data, never code constants.
+        const baseline = getStudentRegistry().get(studentUid).baselineMastery ?? {};
 
-      const isMaya = studentUid.includes('maya');
-      const masteryPayload = {
-        studentUid,
-        displayName: identity?.displayName || (isMaya ? 'Maya' : 'Lara'),
-        preferredParentTitle: identity?.preferredParentTitle || 'Dad',
-        status: identity?.status || 'active',
-        activePriorityGaps: gaps.filter(g => g.status === 'active_priority'),
-        progressingGaps: gaps.filter(g => g.status === 'progressing'),
-        resolvedGaps: gaps.filter(g => g.status === 'resolved'),
-        recentAssessments: assessments.slice(-5),
-        termAverage: isMaya ? 94 : 92,
-        subjectMasteries: {
-          science: isMaya ? 96 : 94,
-          maths: isMaya ? 86 : 82,
-          english: isMaya ? 91 : 88,
-        },
-      };
+        const masteryPayload = {
+          studentUid,
+          displayName: identity?.displayName,
+          preferredParentTitle: identity?.preferredParentTitle,
+          status: identity?.status,
+          activePriorityGaps: gaps.filter(g => g.status === 'active_priority'),
+          progressingGaps: gaps.filter(g => g.status === 'progressing'),
+          resolvedGaps: gaps.filter(g => g.status === 'resolved'),
+          recentAssessments: assessments.slice(-5),
+          termAverage: baseline.termAverage ?? null,
+          subjectMasteries: baseline.subjectMasteries ?? null,
+        };
 
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(masteryPayload));
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(masteryPayload));
+      } catch (e: any) {
+        // Fail loudly: unknown IDs are 404, everything else is logged and returned as 500.
+        const isUnknown = e?.name === 'UnknownStudentError';
+        if (!isUnknown) console.error('[mastery] request failed:', e?.message || e);
+        res.writeHead(isUnknown ? 404 : 500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: e?.message || String(e) }));
+      }
       return;
     }
 

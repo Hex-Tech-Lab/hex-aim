@@ -1,10 +1,16 @@
 import type { ExamSimulationConfig } from '@hex-aim/types';
 import { renderUniversalHeader, renderUniversalHeaderScripts } from './universalHeader.js';
 import { renderDashboardStyles } from './dashboardStyles.js';
+import { applyStudentSlotTokens, arabicNameOf, defaultStudentId, displayNameOf } from '../studentContext.js';
 
-export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: string = 'lara'): string {
-  const studentName = studentId.toLowerCase() === 'maya' ? 'Maya' : 'Lara';
-  const isLara = studentName === 'Lara';
+export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: string = defaultStudentId()): string {
+  return applyStudentSlotTokens(renderExamSimulationHtmlRaw(exam, studentId));
+}
+
+function renderExamSimulationHtmlRaw(exam: ExamSimulationConfig, studentId: string): string {
+  // Logic compares registry values, never tokens: tokens are only resolved in rendered markup.
+  const studentName = displayNameOf(studentId);
+  const studentNameAr = arabicNameOf(studentId);
 
   const universalHeaderHtml = renderUniversalHeader({
     activePortal: 'exam',
@@ -13,7 +19,7 @@ export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: 
       returnLabelEn: '← Console',
       returnLabelAr: '→ لوحة التحكم',
       currentEn: `${exam.title} • Year ${exam.yearGroup} (${studentName})`,
-      currentAr: `${exam.title} • الصف الرابع (${isLara ? 'لارا' : 'مايا'})`,
+      currentAr: `${exam.title} • الصف الرابع (${studentNameAr})`,
       badgeTextEn: 'Wave 26 Simulator',
       badgeTextAr: 'المرحلة ٢٦ محاكي',
       actions: [

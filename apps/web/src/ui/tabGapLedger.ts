@@ -1,4 +1,9 @@
+import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderGapLedgerTab(): string {
+  return applyStudentSlotTokens(renderGapLedgerTabRaw());
+}
+
+function renderGapLedgerTabRaw(): string {
   return `  <!-- TAB 2: Cognitive Gap Ledger & Socratic Guidance -->
   <div id="tab-gap-ledger" class="tab-pane">
     <div class="grid-metrics">
@@ -31,7 +36,7 @@ export function renderGapLedgerTab(): string {
           <span style="font-size: 1.2rem;">⏳</span>
           <div>
             <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary, #f1f5f9);">Wave 22: Predictive Mastery Decay Warnings (Ebbinghaus Spaced Repetition)</h3>
-            <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: var(--text-muted, #94a3b8);">Mathematical retention modeling adjusted for Lara (ADHD visual anchor half-life: 6.2d) vs Maya (rapid consolidation: 8.8d).</p>
+            <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: var(--text-muted, #94a3b8);">Mathematical retention modeling adjusted for __S1_NAME__ (ADHD visual anchor half-life: 6.2d) vs __S2_NAME__ (rapid consolidation: 8.8d).</p>
           </div>
         </div>
         <span class="badge badge-orange" style="font-size: 11px;">Active Ebbinghaus Guard</span>
@@ -40,7 +45,7 @@ export function renderGapLedgerTab(): string {
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 8px;">
         <div style="background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.25); border-radius: 8px; padding: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <strong style="color: #f97316; font-size: 0.85rem;">👧 Lara • Sound Transmission</strong>
+            <strong style="color: #f97316; font-size: 0.85rem;">👧 __S1_NAME__ • Sound Transmission</strong>
             <span class="badge badge-orange" style="font-size: 10px;">Vulnerable (68%)</span>
           </div>
           <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-top: 6px;">
@@ -54,7 +59,7 @@ export function renderGapLedgerTab(): string {
 
         <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <strong style="color: #f59e0b; font-size: 0.85rem;">👧 Maya • Sound Wave Pitch</strong>
+            <strong style="color: #f59e0b; font-size: 0.85rem;">👧 __S2_NAME__ • Sound Wave Pitch</strong>
             <span class="badge badge-yellow" style="font-size: 10px;">Stabilizing (74%)</span>
           </div>
           <div style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-top: 6px;">
@@ -75,8 +80,8 @@ export function renderGapLedgerTab(): string {
           <span style="font-size: 1.25rem;">👭</span>
           <div>
             <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary, #f1f5f9);">
-              <span class="lang-en-only">Wave 25: Sibling Cross-Teaching Collaboration Mode (Lara ⇄ Maya)</span>
-              <span class="lang-ar-only">المرحلة ٢٥: نمط التعلم التبادلي بين الشقيقتين (لارا ⇄ مايا)</span>
+              <span class="lang-en-only">Wave 25: Sibling Cross-Teaching Collaboration Mode (__S1_NAME__ ⇄ __S2_NAME__)</span>
+              <span class="lang-ar-only">المرحلة ٢٥: نمط التعلم التبادلي بين الشقيقتين (__S1_NAME_AR__ ⇄ __S2_NAME_AR__)</span>
             </h3>
             <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: var(--text-muted, #94a3b8);">
               <span class="lang-en-only">Reciprocal peer-to-peer Socratic discovery cards pairing complementary cognitive profiles.</span>
@@ -91,12 +96,12 @@ export function renderGapLedgerTab(): string {
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;">
-        <!-- Card 1: Lara teaches Maya Science -->
+        <!-- Card 1: __S1_NAME__ teaches __S2_NAME__ Science -->
         <div style="background: rgba(6, 182, 212, 0.06); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 8px; padding: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <strong style="color: #06b6d4; font-size: 0.88rem;">
-              <span class="lang-en-only">🔬 Lara (Tutor) ➔ Maya (Learner)</span>
-              <span class="lang-ar-only">🔬 لارا (المعلمة) ➔ مايا (المتعلمة)</span>
+              <span class="lang-en-only">🔬 __S1_NAME__ (Tutor) ➔ __S2_NAME__ (Learner)</span>
+              <span class="lang-ar-only">🔬 __S1_NAME_AR__ (المعلمة) ➔ __S2_NAME_AR__ (المتعلمة)</span>
             </strong>
             <span class="badge badge-cyan" style="font-size: 10px;">
               <span class="lang-en-only">8m Micro-Sprint</span>
@@ -126,19 +131,19 @@ export function renderGapLedgerTab(): string {
               <span class="lang-en-only">✓ Mastery Gain: +15 pts</span>
               <span class="lang-ar-only">✓ مكسب الإتقان: +١٥ نقطة</span>
             </span>
-            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; margin: 0; width: auto;" onclick="alert('Session initialized: Lara guiding Maya on Sound Waves (8 mins)')">
+            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; margin: 0; width: auto;" onclick="alert('Session initialized: __S1_NAME__ guiding __S2_NAME__ on Sound Waves (8 mins)')">
               <span class="lang-en-only">▶ Launch Dialogue</span>
               <span class="lang-ar-only">▶ بدء الحوار</span>
             </button>
           </div>
         </div>
 
-        <!-- Card 2: Maya teaches Lara Maths -->
+        <!-- Card 2: __S2_NAME__ teaches __S1_NAME__ Maths -->
         <div style="background: rgba(168, 85, 247, 0.06); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 8px; padding: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <strong style="color: #a855f7; font-size: 0.88rem;">
-              <span class="lang-en-only">📐 Maya (Tutor) ➔ Lara (Learner)</span>
-              <span class="lang-ar-only">📐 مايا (المعلمة) ➔ لارا (المتعلمة)</span>
+              <span class="lang-en-only">📐 __S2_NAME__ (Tutor) ➔ __S1_NAME__ (Learner)</span>
+              <span class="lang-ar-only">📐 __S2_NAME_AR__ (المعلمة) ➔ __S1_NAME_AR__ (المتعلمة)</span>
             </strong>
             <span class="badge badge-purple" style="font-size: 10px;">
               <span class="lang-en-only">8m ADHD Sprint</span>
@@ -168,7 +173,7 @@ export function renderGapLedgerTab(): string {
               <span class="lang-en-only">✓ Mastery Gain: +18 pts</span>
               <span class="lang-ar-only">✓ مكسب الإتقان: +١٨ نقطة</span>
             </span>
-            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; margin: 0; width: auto;" onclick="alert('Session initialized: Maya guiding Lara on Column Decomposition (8 mins)')">
+            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; margin: 0; width: auto;" onclick="alert('Session initialized: __S2_NAME__ guiding __S1_NAME__ on Column Decomposition (8 mins)')">
               <span class="lang-en-only">▶ Launch Dialogue</span>
               <span class="lang-ar-only">▶ بدء الحوار</span>
             </button>
@@ -200,7 +205,7 @@ export function renderGapLedgerTab(): string {
         </thead>
         <tbody>
           <tr>
-            <td><strong>Lara</strong></td>
+            <td><strong>__S1_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.EMPTY_COLUMNS</code></td>
             <td><code>ERR_PHANTOM_ZERO</code></td>
             <td>Omits zero in unmentioned place-value rooms (writes 24,16 for 24,106)</td>
@@ -208,7 +213,7 @@ export function renderGapLedgerTab(): string {
             <td><span class="badge badge-orange">Active Priority</span></td>
           </tr>
           <tr>
-            <td><strong>Lara</strong></td>
+            <td><strong>__S1_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.NEGATIVE_NUMBERS</code></td>
             <td><code>ERR_NEGATIVE_MAGNITUDE_INVERSION</code></td>
             <td>Orders -4°C as warmer than -1°C</td>
@@ -216,7 +221,7 @@ export function renderGapLedgerTab(): string {
             <td><span class="badge badge-yellow">Progressing</span></td>
           </tr>
           <tr>
-            <td><strong>Lara</strong></td>
+            <td><strong>__S1_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.WRITING_NUMBERS</code></td>
             <td><code>ERR_TRANSPOSITION</code></td>
             <td>Transposing digits under time pressure (writes 03 for thirty)</td>
@@ -224,7 +229,7 @@ export function renderGapLedgerTab(): string {
             <td><span class="badge badge-yellow">Progressing</span></td>
           </tr>
           <tr>
-            <td><strong>Maya</strong></td>
+            <td><strong>__S2_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.5DIGIT_ORDERING</code></td>
             <td><code>ERR_SHARED_PREFIX_ORDERING</code></td>
             <td>Difficulty sequencing 5-digit numbers that share leading digits</td>
@@ -232,7 +237,7 @@ export function renderGapLedgerTab(): string {
             <td><span class="badge badge-orange">Active Priority</span></td>
           </tr>
           <tr>
-            <td><strong>Maya</strong></td>
+            <td><strong>__S2_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.NUMBER_LINE_SCALES</code></td>
             <td><code>ERR_INTERVAL_DECODE</code></td>
             <td>Counting tick marks by 1s instead of decoding jump size (+2, +5, +10)</td>
@@ -240,7 +245,7 @@ export function renderGapLedgerTab(): string {
             <td><span class="badge badge-yellow">Progressing</span></td>
           </tr>
           <tr>
-            <td><strong>Maya</strong></td>
+            <td><strong>__S2_NAME__</strong></td>
             <td><code>Y4.MATH.NPV.CROSSING_ZERO</code></td>
             <td><code>ERR_FENCEPOST_COUNT</code></td>
             <td>Counting the starting tick mark instead of jumps across zero bridge</td>
@@ -263,7 +268,7 @@ export function renderGapLedgerTab(): string {
           <ul style="padding-left: 18px; font-size: 13px; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
             <li>"If there are NO hundreds mentioned in 24 thousand and sixteen, what room guardian stays in that chair?"</li>
             <li>"Think of our elevator underwater: does going deeper from -1°C to -4°C make you feel colder or warmer?"</li>
-            <li>"Read that number backwards to your sister Maya and tell me what value is in the tens column."</li>
+            <li>"Read that number backwards to your sister __S2_NAME__ and tell me what value is in the tens column."</li>
           </ul>
         </div>
         <div style="background: #1e293b; padding: 16px; border-radius: 8px;">
@@ -298,10 +303,10 @@ export function renderGapLedgerTab(): string {
               Prompt 1: Place Value Room Guard (Hundreds Chair)
             </div>
             <div style="font-size: 12.5px; color: var(--muted); margin-top: 4px;" id="socratic-prompt-text">
-              Ask Lara: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"
+              Ask __S1_NAME__: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"
             </div>
           </div>
-          <span class="badge badge-cyan" id="socratic-student-target">Target: Lara (Y4)</span>
+          <span class="badge badge-cyan" id="socratic-student-target">Target: __S1_NAME__ (Y4)</span>
         </div>
 
         <!-- Canvas Waveform & Controls Bar -->

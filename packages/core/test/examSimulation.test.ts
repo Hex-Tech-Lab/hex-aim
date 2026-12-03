@@ -27,7 +27,7 @@ describe('Wave 26: Adaptive Exam Simulation Engine', () => {
       q_sci_04: 'A',
     };
 
-    const result = engine.gradeExam('exam_y4_sci_term1', 'lara', answers, 420, 2);
+    const result = engine.gradeExam('exam_y4_sci_term1', 'stu_aaaaaaaaaaaa', answers, 420, 2);
 
     expect(result.score).toBe(100);
     expect(result.totalPoints).toBe(100);
@@ -47,7 +47,7 @@ describe('Wave 26: Adaptive Exam Simulation Engine', () => {
       q_math_04: 'B', // Incorrect (10)
     };
 
-    const result = engine.gradeExam('exam_y4_math_term1', 'maya', answers, 540, 1);
+    const result = engine.gradeExam('exam_y4_math_term1', 'stu_bbbbbbbbbbbb', answers, 540, 1);
 
     expect(result.score).toBe(50);
     expect(result.percentage).toBe(50);

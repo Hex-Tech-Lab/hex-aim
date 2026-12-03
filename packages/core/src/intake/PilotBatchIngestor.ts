@@ -7,6 +7,8 @@ import type {
 } from '@hex-aim/types';
 import { IntakeDeduplicator } from '../dedup/IntakeDeduplicator.js';
 import { CanonicalDeduplicator } from '../dedup/CanonicalDeduplicator.js';
+import { getStudentRegistry } from '../identity/StudentRegistry.js';
+import { SettingsManager } from '../settings/SettingsManager.js';
 
 export interface IngestionFileItem {
   path?: string;
@@ -108,12 +110,14 @@ export class PilotBatchIngestor {
         // 2. Vision extraction
         const imageSource = file.url || file.path || file.filename;
         const extraction = await vision.extractAssessment([imageSource], {
-          studentId: 'unknown',
+          studentId: '',
           subjectId: defaultSubject,
           yearGroup: defaultYearGroup,
         });
 
-        const studentId = (extraction.detectedStudentName || 'lara').toLowerCase();
+        // Names read from the page resolve only against the private registry (ADR-001 gate). Unknown names throw.
+        const registry = getStudentRegistry();
+        const studentId = registry.resolve(extraction.detectedStudentName || registry.defaultId());
         const subjectId = (extraction.detectedSubject || defaultSubject).toLowerCase();
         const termWeek = extraction.detectedWeek || defaultWeek;
         const yearGroup = extraction.detectedYearGroup || defaultYearGroup;
@@ -121,17 +125,19 @@ export class PilotBatchIngestor {
         // Fetch or create student profile
         let student = await storage.getStudent(studentId);
         if (!student) {
+          // Clinical profile comes from the private registry entry, never from code.
+          const entry = registry.get(studentId);
           student = {
             id: studentId,
-            name: studentId.charAt(0).toUpperCase() + studentId.slice(1),
+            name: entry.displayName,
             schoolId: defaultSchoolId,
             yearGroup,
-            curriculumTrack: 'british',
-            neuroProfile: {
-              hasAdhdTraits: studentId === 'lara',
-              hasDyslexiaTraits: studentId === 'lara',
-              workingMemoryCapacity: studentId === 'lara' ? 'vulnerable_under_time_pressure' : 'standard',
-              optimalSprintDurationMins: studentId === 'lara' ? 8 : 10,
+            curriculumTrack: entry.curriculumTrack ?? 'british',
+            neuroProfile: entry.neuroProfile ?? {
+              hasAdhdTraits: false,
+              hasDyslexiaTraits: false,
+              workingMemoryCapacity: 'standard',
+              optimalSprintDurationMins: SettingsManager.getInstance().get<number>('sprint.default_duration_mins'),
             },
           } as Student;
           await storage.saveStudent(student);

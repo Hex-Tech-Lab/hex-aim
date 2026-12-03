@@ -3,9 +3,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { compileAllStaticPages, listStaticPages, PUBLIC_BUILD } from '../src/compileStaticPages.js';
+import { getStudentRegistry } from '@hex-aim/core';
+import { defaultSchoolId, defaultStudentId } from '../src/studentContext.js';
 
-const LATIN_CHILD_NAMES = /\b(lara|maya|youssef|omar|nour|bakri|vakri)\b/i;
-const ARABIC_CHILD_NAMES = /(لارا|مايا|يوسف|عمر|نور|بكري|فكري)/;
+// Every registered display name, Latin and Arabic. The public build must contain none of them.
+const reg = getStudentRegistry();
+const REGISTERED_NAMES = reg.ids().flatMap((id) => [reg.displayName(id), reg.displayNameAr(id)]);
 
 function walkFiles(root: string, dir: string = root): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -31,8 +34,8 @@ describe('compileStaticPages publication policy', () => {
 
   it('student build plans the dashboard, school, exam and archive pages', () => {
     const planned = listStaticPages({ includeStudentPages: true });
-    expect(planned).toContain('archive/lara.html');
-    expect(planned).toContain('school/asten-college.html');
+    expect(planned).toContain(`archive/${defaultStudentId()}.html`);
+    expect(planned).toContain(`school/${defaultSchoolId()}.html`);
     expect(planned).toContain('exam/exam_y4_sci_term1.html');
     expect(planned).toHaveLength(11);
   });
@@ -44,8 +47,9 @@ describe('compileStaticPages publication policy', () => {
     expect(walkFiles(publicDir)).toEqual(['index.html']);
     const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
     expect(html).toContain('AIM');
-    expect(html).not.toMatch(LATIN_CHILD_NAMES);
-    expect(html).not.toMatch(ARABIC_CHILD_NAMES);
+    for (const name of REGISTERED_NAMES) {
+      expect(html).not.toContain(name);
+    }
   });
 
   it('public build removes stale per-student output left by an earlier build', () => {

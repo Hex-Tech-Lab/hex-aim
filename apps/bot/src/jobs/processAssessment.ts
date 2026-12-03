@@ -15,8 +15,20 @@ import {
 } from '@hex-aim/core';
 import type {
   CognitiveGap,
+  StudentNeuroProfile,
   Student
 } from '@hex-aim/types';
+import { displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
+
+/** Neutral profile for a registry entry with no clinical detail. The sprint duration comes from settings, not code. */
+function neutralNeuroProfile(): StudentNeuroProfile {
+  return {
+    hasAdhdTraits: false,
+    hasDyslexiaTraits: false,
+    workingMemoryCapacity: 'standard',
+    optimalSprintDurationMins: SettingsManager.getInstance().get<number>('sprint.default_duration_mins'),
+  };
+}
 
 export interface ProcessAssessmentPayload {
   studentId?: string;
@@ -51,18 +63,15 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   const messaging = MessagingFactory.getMessaging();
   const settings = SettingsManager.getInstance();
 
+  // Profile fallback comes from the private registry entry (clinical detail is never in code). Unknown IDs throw.
+  const entry = getStudentRegistry().get(options.studentId);
   const student = await storage.getStudent(options.studentId) || {
     id: options.studentId,
-    name: options.studentId.charAt(0).toUpperCase() + options.studentId.slice(1),
+    name: entry.displayName,
     schoolId: options.schoolId || settings.get<string>('curriculum.default_school', 'asten-college'),
     yearGroup: settings.get<string>('curriculum.default_year_group', 'Y4'),
-    curriculumTrack: 'british' as const,
-    neuroProfile: {
-      hasAdhdTraits: true,
-      hasDyslexiaTraits: true,
-      workingMemoryCapacity: 'vulnerable_under_time_pressure',
-      optimalSprintDurationMins: 8,
-    },
+    curriculumTrack: entry.curriculumTrack ?? ('british' as const),
+    neuroProfile: entry.neuroProfile ?? neutralNeuroProfile(),
   } as Student;
 
   const subjectId = (options.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
@@ -132,20 +141,19 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
 
   // 1. Run Vision Extraction (OpenRouter AI Multimodal)
   const extraction = await vision.extractAssessment(payload.imageUrls, {
-    studentId: payload.studentId || 'auto',
+    studentId: payload.studentId && payload.studentId !== 'auto' ? payload.studentId : '',
     subjectId: payload.subjectId || 'auto',
     yearGroup: payload.yearGroup || defaultYearGroup,
   });
 
   // 2. Dynamic Classification via SSOT Taxonomy
-  let resolvedStudentId = 'lara';
+  // Only registry names and opaque IDs resolve (ADR-001 / ADR-006). An unrecognised name throws: it never becomes a new key.
+  const registry = getStudentRegistry();
+  let resolvedStudentId = registry.defaultId();
   if (extraction.detectedStudentName) {
-    const lower = extraction.detectedStudentName.toLowerCase();
-    if (lower.includes('maya')) resolvedStudentId = 'maya';
-    else if (lower.includes('lara')) resolvedStudentId = 'lara';
-    else resolvedStudentId = lower.trim().replace(/\s+/g, '_');
+    resolvedStudentId = registry.resolve(extraction.detectedStudentName);
   } else if (payload.studentId && payload.studentId !== 'auto') {
-    resolvedStudentId = payload.studentId.toLowerCase();
+    resolvedStudentId = registry.resolve(payload.studentId);
   }
 
   const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
@@ -159,19 +167,14 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   // Fetch or construct student profile
   let student = await storage.getStudent(resolvedStudentId);
   if (!student) {
-    const isMaya = resolvedStudentId === 'maya';
+    const entry = registry.get(resolvedStudentId);
     student = {
       id: resolvedStudentId,
-      name: resolvedStudentId.charAt(0).toUpperCase() + resolvedStudentId.slice(1),
+      name: entry.displayName,
       schoolId,
       yearGroup: resolvedYearGroup,
-      curriculumTrack: 'british' as const,
-      neuroProfile: {
-        hasAdhdTraits: !isMaya,
-        hasDyslexiaTraits: !isMaya,
-        workingMemoryCapacity: isMaya ? 'standard' : 'vulnerable_under_time_pressure',
-        optimalSprintDurationMins: isMaya ? 10 : 8,
-      },
+      curriculumTrack: entry.curriculumTrack ?? ('british' as const),
+      neuroProfile: entry.neuroProfile ?? neutralNeuroProfile(),
     } as Student;
   }
 
@@ -356,10 +359,10 @@ export async function processBatchAssessmentJob(payload: {
   const messaging = MessagingFactory.getMessaging();
   const totalCount = payload.imageUrls.length;
 
-  let laraImages: string[] = [];
-  let mayaImages: string[] = [];
-  let laraStatus = 'Partially Attempted';
-  let mayaStatus = 'Fully Attempted';
+  let slot1Images: string[] = [];
+  let slot2Images: string[] = [];
+  let slot1Status = 'Partially Attempted';
+  let slot2Status = 'Fully Attempted';
   let detectedBatchSubject: string | undefined = undefined;
   let detectedBatchWeek: number | undefined = undefined;
 
@@ -378,15 +381,16 @@ export async function processBatchAssessmentJob(payload: {
             text: `You are an expert curriculum evaluator analyzing ${totalCount} worksheet page photos for primary school students at Asten College.
 CRITICAL CONTEXT:
 - Identify the subject from the page contents based on curriculum rules (science, maths, english, arabic, humanities).
-- Inspect the student name header written on each page, handwriting style, and question sequence to partition the pages between students (e.g. Lara vs Maya).
+- Inspect the student name header written on each page, handwriting style, and question sequence to partition the pages between students (e.g. ${displayNameAt(1)} vs ${displayNameAt(2)}).
+slot1PageIndices lists the pages of ${displayNameAt(1)}; slot2PageIndices lists the pages of ${displayNameAt(2)}.
 Return strict JSON matching this schema:
 {
-  "laraPageIndices": number[],
-  "mayaPageIndices": number[],
+  "slot1PageIndices": number[],
+  "slot2PageIndices": number[],
   "detectedSubject": string,
   "detectedWeek": number | null,
-  "laraAttemptStatus": string,
-  "mayaAttemptStatus": string
+  "slot1AttemptStatus": string,
+  "slot2AttemptStatus": string
 }`
           }
         ];
@@ -440,14 +444,14 @@ Return strict JSON matching this schema:
         if (res.ok) {
           const d = await res.json() as any;
           const parsed = JSON.parse(d?.choices?.[0]?.message?.content || '{}');
-          if (Array.isArray(parsed.laraPageIndices) && parsed.laraPageIndices.length > 0) {
-            laraImages = parsed.laraPageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
+          if (Array.isArray(parsed.slot1PageIndices) && parsed.slot1PageIndices.length > 0) {
+            slot1Images = parsed.slot1PageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
           }
-          if (Array.isArray(parsed.mayaPageIndices) && parsed.mayaPageIndices.length > 0) {
-            mayaImages = parsed.mayaPageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
+          if (Array.isArray(parsed.slot2PageIndices) && parsed.slot2PageIndices.length > 0) {
+            slot2Images = parsed.slot2PageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
           }
-          if (parsed.laraAttemptStatus) laraStatus = parsed.laraAttemptStatus;
-          if (parsed.mayaAttemptStatus) mayaStatus = parsed.mayaAttemptStatus;
+          if (parsed.slot1AttemptStatus) slot1Status = parsed.slot1AttemptStatus;
+          if (parsed.slot2AttemptStatus) slot2Status = parsed.slot2AttemptStatus;
           if (parsed.detectedSubject) detectedBatchSubject = parsed.detectedSubject;
           if (typeof parsed.detectedWeek === 'number' && parsed.detectedWeek > 0) detectedBatchWeek = parsed.detectedWeek;
         } else {
@@ -462,9 +466,9 @@ Return strict JSON matching this schema:
 
   // Fallback partition: if AI partition did not assign images, do NOT blindly slice 50/50.
   // Treat entire batch as belonging to the primary detected student rather than guessing.
-  if (laraImages.length === 0 && mayaImages.length === 0) {
-    laraImages = payload.imageUrls;
-    laraStatus = 'Full Intake (Single Batch)';
+  if (slot1Images.length === 0 && slot2Images.length === 0) {
+    slot1Images = payload.imageUrls;
+    slot1Status = 'Full Intake (Single Batch)';
   }
 
   const batchSettings = SettingsManager.getInstance();
@@ -477,24 +481,24 @@ Return strict JSON matching this schema:
   // 2. Deliver exactly ONE consolidated monospace intake table
   if (messaging.sendBatchIntakeSummary) {
     const studentsSummary = [];
-    if (laraImages.length > 0) {
+    if (slot1Images.length > 0) {
       studentsSummary.push({
-        name: 'Lara',
+        name: displayNameAt(1),
         subject: batchSubject,
         week: batchWeek,
-        pageCount: laraImages.length,
+        pageCount: slot1Images.length,
         isPractice: true,
-        statusDescription: laraStatus,
+        statusDescription: slot1Status,
       });
     }
-    if (mayaImages.length > 0) {
+    if (slot2Images.length > 0) {
       studentsSummary.push({
-        name: 'Maya',
+        name: displayNameAt(2),
         subject: batchSubject,
         week: batchWeek,
-        pageCount: mayaImages.length,
+        pageCount: slot2Images.length,
         isPractice: true,
-        statusDescription: mayaStatus,
+        statusDescription: slot2Status,
       });
     }
 
@@ -504,26 +508,26 @@ Return strict JSON matching this schema:
     });
   }
 
-  // 3. Deliver Lara's Printable Sprint Pack & Parent Guide
-  if (laraImages.length > 0) {
+  // 3. Deliver Student A's Printable Sprint Pack & Parent Guide
+  if (slot1Images.length > 0) {
     await processAssessmentJob({
       chatId: payload.chatId,
       guardianId: payload.guardianId,
-      imageUrls: laraImages,
-      studentId: 'lara',
+      imageUrls: slot1Images,
+      studentId: studentIdAt(1),
       subjectId: batchSubject,
       termWeek: batchWeek,
-      skipMenu: mayaImages.length > 0, // only show menu after Maya
+      skipMenu: slot2Images.length > 0, // only show menu after slot 2
     });
   }
 
-  // 4. Deliver Maya's Printable Sprint Pack & Parent Guide
-  if (mayaImages.length > 0) {
+  // 4. Deliver Student B's Printable Sprint Pack & Parent Guide
+  if (slot2Images.length > 0) {
     await processAssessmentJob({
       chatId: payload.chatId,
       guardianId: payload.guardianId,
-      imageUrls: mayaImages,
-      studentId: 'maya',
+      imageUrls: slot2Images,
+      studentId: studentIdAt(2),
       subjectId: batchSubject,
       termWeek: batchWeek,
       skipMenu: false, // show menu at conclusion of entire batch!
