@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 const WORKER_URL = process.env.AIM_WORKER_URL || 'https://aim-bot-worker.hex-tech-lab.workers.dev';
 
 async function main() {
@@ -6,7 +9,8 @@ async function main() {
   const summary = process.argv[4] || 'Delivered side-by-side all-kids comparative progress card in Telegram and established AGY session acknowledgement loop.';
   const chatId = process.argv[5] || process.env.AGY_ACK_CHAT_ID || '';
   // The secret and the chat come from the environment. Nothing is hard-coded, and the secret is never printed.
-  const secret = process.env.AGY_ACK_SECRET || '';
+  // Defaults to the local 600-mode file written when the Worker secret was set. The value is never printed.
+  const secret = process.env.AGY_ACK_SECRET || readFileSync(join(homedir(), 'secure', 'hex-aim', 'agy-ack-secret'), 'utf8').trim();
   if (!secret || !chatId) {
     console.error('Set AGY_ACK_SECRET and AGY_ACK_CHAT_ID (or pass the chat as the fifth argument). Nothing was sent.');
     process.exit(1);
