@@ -71,6 +71,20 @@ export const UNRESOLVED_STUDENT_REPLY =
   `Please resend the pages with the student's name written on the first page, ` +
   `or use <code>/edit [name] Week [N]</code> with a registered name.`;
 
+/**
+ * Sends once, and once more after delayMs if the first attempt fails. The second failure is thrown.
+ * Use only after the outcome is committed: a retry must never repeat a write.
+ */
+export async function sendOnceMoreOnFailure<T>(send: () => Promise<T>, label: string, delayMs: number): Promise<T> {
+  try {
+    return await send();
+  } catch (firstErr) {
+    console.error(`[processAssessment] the ${label} send failed; retrying once after ${delayMs} ms:`, firstErr);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return send();
+  }
+}
+
 /** Setup of a held intake failed. The parent has been told and the hold removed: a permanent outcome, not a retry. */
 export class IntakeSetupFailedError extends UnresolvedStudentError {
   constructor() {
@@ -483,7 +497,13 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
         ]
       };
 
-      await messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard);
+      // One retry, after a short wait, for a transient send failure. The worksheet is already saved at this point,
+      // so a second failure is thrown and reported as a delivery failure. It is never a reason to file again.
+      await sendOnceMoreOnFailure(
+        () => messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard),
+        'scorecard',
+        settings.get<number>('intake.send_retry_delay_ms'),
+      );
 
       return {
         studentId: resolvedStudentId,
