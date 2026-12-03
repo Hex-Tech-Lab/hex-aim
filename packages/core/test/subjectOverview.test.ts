@@ -112,14 +112,14 @@ describe('renderSubjectOverview', () => {
     expect(mathsRow).toContain('82.7%');
     expect(mathsRow).toContain('1 · 33%');
     const englishRow = rows.find((r) => r.startsWith('English'));
-    expect(englishRow).toContain('no data');
+    expect(englishRow).toContain('n/a');
     expect(englishRow).toContain('1 · 93%');
   });
 
   it('uses the registry first names as column headers, never full names', () => {
     const text = renderSubjectOverview(snapshot, [maths(1)], [englishTest], 'en');
-    expect(text).toContain('Alpha LMS');
-    expect(text).toContain('Beta tests');
+    expect(text).toContain('Alpha');
+    expect(text).toContain('Beta');
     expect(text).not.toContain('Alpha Test');
   });
 
@@ -128,7 +128,7 @@ describe('renderSubjectOverview', () => {
     const text = renderSubjectOverview(snapshot, [], [], 'en');
     const rows = text.split('\n');
     expect(rows.find((r) => r.startsWith('Maths'))).toContain('82.7%');
-    expect(rows.find((r) => r.startsWith('Maths'))).toContain('no data');
+    expect(rows.find((r) => r.startsWith('Maths'))).toContain('n/a');
     expect(rows.find((r) => r.startsWith('Humanities'))).toContain('85.4%');
     const logged = warn.mock.calls.map((args) => args.join(' ')).join('\n');
     expect(logged).toContain('student=stu_aaaaaaaaaaaa');
@@ -145,7 +145,7 @@ describe('renderSubjectOverview', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const text = renderSubjectOverview(null, [maths(1)], [], 'en');
     expect(text).not.toContain('data as of');
-    expect(text.split('\n').find((r) => r.startsWith('Maths'))).toContain('no data');
+    expect(text.split('\n').find((r) => r.startsWith('Maths'))).toContain('n/a');
   });
 
   it('escapes HTML characters inside the pre block', () => {

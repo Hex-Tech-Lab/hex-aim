@@ -1,7 +1,7 @@
 import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
 
 import type { OverviewLang } from './familyOverview.js';
-import { childLabelAt, lmsAsOf, lmsPercent, logMissingRecord, noDataLabel, percentOf } from './familyOverview.js';
+import { childLabelAt, lmsAsOf, lmsPercent, logMissingRecord, percentOf } from './familyOverview.js';
 import { studentIdAt } from '../identity/studentSlots.js';
 
 export interface SubjectStat {
@@ -87,20 +87,23 @@ interface ChildColumn {
 }
 
 /** One block per child per subject: a title line, then the LMS percent and the test count and average. */
-function lmsCell(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
+/** Short missing-value marker for table cells: keeps the columns narrow on a phone. */
+const NA = 'n/a';
+
+function lmsCell(snapshot: LmsSnapshot | null, key: string, child: ChildColumn): string {
   const label = lmsLabelFor(snapshot, key);
   const pct = label === null ? null : lmsPercent(snapshot, label, child.id);
   if (pct === null) {
     logMissingRecord('LMS', key, child.id);
-    return noDataLabel(lang);
+    return NA;
   }
   return `${pct.toFixed(1)}%`;
 }
 
-function testsCell(stat: SubjectStat | undefined, key: string, child: ChildColumn, lang: OverviewLang): string {
+function testsCell(stat: SubjectStat | undefined, key: string, child: ChildColumn): string {
   if (!stat) {
     logMissingRecord('tests', key, child.id);
-    return noDataLabel(lang);
+    return NA;
   }
   return `${stat.tests} · ${stat.avgPct.toFixed(0)}%`;
 }
@@ -143,14 +146,16 @@ export function renderSubjectOverview(
     { id: studentIdAt(1), name: childLabelAt(1, lang), stats: slot1Stats },
     { id: studentIdAt(2), name: childLabelAt(2, lang), stats: slot2Stats },
   ];
-  const headers = [lang === 'ar' ? 'المادة' : 'Subject', ...children.flatMap((c) => [`${c.name} LMS`, `${c.name} tests`])];
+  const subjectHead = lang === 'ar' ? 'المادة' : 'Subject';
+  const headers = [subjectHead, ...children.flatMap((c) => [c.name, ''])];
+  const subHeaders = ['', ...children.flatMap(() => ['LMS', 'Tests'])];
   const body = keys.map((key) => [
     display(key, lang),
-    ...children.flatMap((child) => [lmsCell(snapshot, key, child, lang), testsCell(child.stats[key], key, child, lang)]),
+    ...children.flatMap((child) => [lmsCell(snapshot, key, child), testsCell(child.stats[key], key, child)]),
   ]);
   const asOf = lmsAsOf(snapshot);
   const header = asOf ? (lang === 'ar' ? `البيانات كما في ${asOf}` : `data as of ${asOf}`) : null;
-  return [header, renderTable([headers, ...body])].filter((part): part is string => part !== null).join('\n');
+  return [header, renderTable([headers, subHeaders, ...body])].filter((part): part is string => part !== null).join('\n');
 }
 
 /** Top error classes for one child, counted over de-duplicated tests. */
