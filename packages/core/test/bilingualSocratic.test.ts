@@ -35,7 +35,7 @@ describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule',
   it('enforces the 3-Strike Rule: permanently defaults to Arabic on 3rd request', () => {
     let guardian: Guardian = {
       id: 'guardian_123',
-      chatId: '5055012900',
+      chatId: '987654',
       name: 'Dad',
       preferredLanguage: 'bilingual',
       arabicRequestCount: 0,
@@ -87,7 +87,7 @@ describe('Wave 11: Bilingual Socratic Coaching Engine & 3-Strike Language Rule',
   it('compiles pure Arabic RTL layout when preferred language is ar', () => {
     const arabicGuardian: Guardian = {
       id: 'guardian_ar',
-      chatId: '5055012900',
+      chatId: '987654',
       name: 'أحمد',
       preferredLanguage: 'ar',
       arabicRequestCount: 3,

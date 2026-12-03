@@ -100,7 +100,7 @@ export interface IdentityVaultRecord {
   displayName: string;          // e.g. "Student A"
   preferredTitle?: string;      // e.g. "Student Detective"
   dateOfBirth?: string;
-  guardianIds: string[];        // e.g. ["guardian_5055012900"]
+  guardianIds: string[];        // e.g. ["guardian_987654"]
   preferredParentTitle: string; // e.g. "Dad" or "Mum"
   avatarUrl?: string;
   status: 'active' | 'anonymized' | 'archived';
