@@ -1,0 +1,45 @@
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_744cf99154e7fb 21,61-79,83-84,86-105,212
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_e093f5afd59b86 89,268
+packages/adapters/src/vision/GeminiVisionAdapter.ts
+  s_99ed77941625bd::t_a3e62dc0f35b71 31,37-38,116-118
+packages/adapters/src/vision/MockVisionAdapter.ts
+  s_99ed77941625bd::t_38e24595604866 43,48
+packages/adapters/src/vision/OpenRouterVisionAdapter.ts
+  s_99ed77941625bd::t_cacd5d0f0190ed 40,168-171
+packages/core/src/curriculum/CurriculumTaxonomyService.ts
+  s_99ed77941625bd::t_b857cb869f3657 223,245
+packages/core/src/identity/StudentRegistry.ts
+  s_99ed77941625bd::t_cd3ae01ed7a6bb 36-41,238-261,270-271
+packages/core/src/identity/intakeIdentity.ts
+  s_99ed77941625bd::t_14fff2cc76ef32 1-83
+packages/core/src/index.ts
+  s_99ed77941625bd::t_acc0fbb1da99c9 15
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_576a1c59053856 72-73
+packages/core/test/intakeIdentity.test.ts
+  s_99ed77941625bd::t_317778b8995256 1-95
+packages/core/test/studentRegistryMatchName.test.ts
+  s_99ed77941625bd::t_58527bf912917c 1-33
+packages/types/src/index.ts
+  s_99ed77941625bd::t_9c318ee24a95e8 378
+tests/fixtures/studentRegistry.setup.ts
+  s_99ed77941625bd::t_739cce2e2481d2 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "55509165445307f9a31b479b65e1450c07559503",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
