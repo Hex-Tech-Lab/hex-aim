@@ -40,10 +40,12 @@ export class MockVisionAdapter implements IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number;
   }> {
     const passed = this.mockItems.filter(i => i.status === 'pass').length;
     return {
       detectedStudentName: context.studentId || undefined,
+      detectedStudentNameConfidence: 1,
       rawScore: passed,
       totalScore: this.mockItems.length,
       items: this.mockItems,

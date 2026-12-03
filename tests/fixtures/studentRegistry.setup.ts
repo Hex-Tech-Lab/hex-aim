@@ -9,7 +9,7 @@ const TEST_STUDENT_REGISTRY = [
     displayName: 'Student A',
     displayNameAr: 'طالب أ',
     parentTitle: 'Parent',
-    guardianIds: ['guardian_test_1'],
+    guardianIds: ['guardian_test_1', 'guardian_987654'], // 987654 = the test parent chat (callbacks use guardian_<chatId>)
     curriculumTrack: 'british',
     neuroProfile: {
       hasAdhdTraits: true,

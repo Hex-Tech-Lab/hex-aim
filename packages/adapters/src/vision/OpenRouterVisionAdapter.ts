@@ -37,6 +37,7 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number;
     detectedSubject?: string;
     detectedWeek?: number;
     detectedYearGroup?: string;
@@ -164,7 +165,10 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
       const parsed = JSON.parse(cleaned);
 
       return {
-        detectedStudentName: parsed.detectedStudentName || context.studentId || undefined,
+        detectedStudentName: parsed.detectedStudentName || undefined,
+        detectedStudentNameConfidence: typeof parsed.detectedStudentNameConfidence === 'number'
+          ? Math.min(1, Math.max(0, parsed.detectedStudentNameConfidence))
+          : undefined,
         detectedSubject: parsed.detectedSubject || context.subjectId,
         detectedWeek: typeof parsed.detectedWeek === 'number' ? parsed.detectedWeek : 3,
         detectedYearGroup: parsed.detectedYearGroup || context.yearGroup || 'Y4',

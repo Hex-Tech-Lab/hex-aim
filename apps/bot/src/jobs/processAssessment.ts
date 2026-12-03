@@ -18,7 +18,7 @@ import type {
   StudentNeuroProfile,
   Student
 } from '@hex-aim/types';
-import { displayNameAt, getStudentRegistry, studentIdAt, UnknownStudentError } from '@hex-aim/core';
+import { decideIntakeIdentity, displayNameAt, getStudentRegistry, studentIdAt, type IntakeRejectCode } from '@hex-aim/core';
 import { publicUrl } from '../publicUrl.js';
 
 /** Neutral profile for a registry entry with no clinical detail. The sprint duration comes from settings, not code. */
@@ -58,29 +58,51 @@ export const UNRESOLVED_STUDENT_REPLY =
   `Please resend the pages with the student's name written on the first page, ` +
   `or use <code>/edit [name] Week [N]</code> with a registered name.`;
 
-async function rejectUnresolvedIntake(chatId: string, reason: string): Promise<never> {
-  console.error(`[processAssessment] ${reason}. Nothing was stored.`);
-  await MessagingFactory.getMessaging().sendMessage(chatId, UNRESOLVED_STUDENT_REPLY);
-  throw new UnresolvedStudentError(reason);
+/** Reply per rejection code. Names are never echoed; each reply says what the parent should do next. */
+export const INTAKE_REJECT_REPLIES: Record<IntakeRejectCode, string> = {
+  no_name: UNRESOLVED_STUDENT_REPLY,
+  unregistered_name: UNRESOLVED_STUDENT_REPLY,
+  ambiguous_name: UNRESOLVED_STUDENT_REPLY,
+  low_confidence:
+    `⚠️ <b>Intake not saved:</b> the name on the first page could not be read clearly.\n` +
+    `Please resend a clearer photo of the first page, with the full first and last name written.`,
+  first_name_only:
+    `⚠️ <b>Intake not saved:</b> only a first name was read.\n` +
+    `Please write the full first and last name on the first page and resend.`,
+  // Same generic reply as an unregistered name, so a non-guardian cannot learn which names are registered.
+  not_guardian: UNRESOLVED_STUDENT_REPLY,
+};
+
+async function rejectUnresolvedIntake(chatId: string, code: IntakeRejectCode): Promise<never> {
+  console.error(`[processAssessment] intake rejected (${code}). Nothing was stored.`);
+  await MessagingFactory.getMessaging().sendMessage(chatId, INTAKE_REJECT_REPLIES[code]);
+  throw new UnresolvedStudentError(code);
 }
 
 /**
- * Resolves the student an intake belongs to, through the registry resolver only (ADR-006).
- * There is no default child: an intake that names no registered student is rejected with a logged error and a reply.
+ * Resolves the student an intake belongs to. Identity is decided by decideIntakeIdentity (confidence gate,
+ * registry match, guardian check) using thresholds from the settings registry. There is no default child.
  */
-async function resolveIntakeStudent(payload: ProcessAssessmentPayload, detectedName: string | undefined): Promise<string> {
-  const candidate = (detectedName || payload.studentId || '').trim();
-  if (candidate === '') {
-    return rejectUnresolvedIntake(payload.chatId, 'no student name detected on the worksheet and none was named');
-  }
-  try {
-    return getStudentRegistry().resolve(candidate);
-  } catch (err) {
-    if (err instanceof UnknownStudentError) {
-      return rejectUnresolvedIntake(payload.chatId, err.message);
-    }
-    throw err;
-  }
+async function resolveIntakeStudent(
+  payload: ProcessAssessmentPayload,
+  extraction: { detectedStudentName?: string; detectedStudentNameConfidence?: number },
+): Promise<string> {
+  const settings = SettingsManager.getInstance();
+  const decision = decideIntakeIdentity(
+    {
+      handwrittenName: extraction.detectedStudentName,
+      handwrittenConfidence: extraction.detectedStudentNameConfidence,
+      callerStudentId: payload.studentId,
+      guardianId: payload.guardianId,
+    },
+    {
+      minConfidence: settings.get<number>('intake.identity.min_confidence'),
+      firstNameMinConfidence: settings.get<number>('intake.identity.first_name_min_confidence'),
+    },
+    getStudentRegistry(),
+  );
+  if (decision.kind === 'reject') return rejectUnresolvedIntake(payload.chatId, decision.code);
+  return decision.studentId;
 }
 
 export interface CompileSprintOptions {
@@ -187,7 +209,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   });
 
   // 2. Student resolution: registry only (ADR-001 / ADR-006). No default child; unresolved intake is rejected before any write.
-  const resolvedStudentId = await resolveIntakeStudent(payload, extraction.detectedStudentName);
+  const resolvedStudentId = await resolveIntakeStudent(payload, extraction);
   const registry = getStudentRegistry();
 
   const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject')).toLowerCase();

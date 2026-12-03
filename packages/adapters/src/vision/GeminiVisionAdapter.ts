@@ -28,12 +28,14 @@ export class GeminiVisionAdapter implements IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number;
   }> {
     const prompt = `You are an expert primary school educational diagnostic evaluator analyzing a teacher-marked handwritten quiz for Year ${context.yearGroup} in ${context.subjectId}.
 Analyze the student's handwritten responses, teacher's checkmarks/crosses, and error patterns.
 Return a STRICT JSON object with no markdown fences, matching this exact shape:
 {
-  "detectedStudentName": "string or null",
+  "detectedStudentName": "full name (first and last) as handwritten, or null",
+  "detectedStudentNameConfidence": "number from 0 to 1, or null",
   "rawScore": number,
   "totalScore": number,
   "items": [
@@ -111,6 +113,9 @@ Return a STRICT JSON object with no markdown fences, matching this exact shape:
       const parsed = JSON.parse(rawText);
       return {
         detectedStudentName: parsed.detectedStudentName || undefined,
+        detectedStudentNameConfidence: typeof parsed.detectedStudentNameConfidence === 'number'
+          ? Math.min(1, Math.max(0, parsed.detectedStudentNameConfidence))
+          : undefined,
         rawScore: Number(parsed.rawScore) || 0,
         totalScore: Number(parsed.totalScore) || parsed.items?.length || 1,
         items: Array.isArray(parsed.items) ? parsed.items : [],

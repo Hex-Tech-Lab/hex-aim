@@ -69,6 +69,8 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'intake.dedup.max_strikes': 5,
   'intake.dedup.ttl_seconds': 86400,
   'intake.dedup.enabled': true,
+  'intake.identity.min_confidence': 0.6, // handwritten-name confidence below this is rejected (fail loudly)
+  'intake.identity.first_name_min_confidence': 0.9, // a first-name-only match needs this confidence; a full name needs only min_confidence
 
   // Curriculum & Term Defaults
   'curriculum.default_school': 'asten-college',

@@ -375,6 +375,7 @@ export interface IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number; // 0..1, the model's certainty in its reading of the handwritten name
     detectedSubject?: string;
     detectedWeek?: number;
     detectedYearGroup?: string;

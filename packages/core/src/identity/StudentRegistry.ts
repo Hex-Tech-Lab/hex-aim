@@ -33,6 +33,12 @@ export interface StudentRegistryEntry {
   enrolments: StudentEnrolment[];
 }
 
+/** Outcome of StudentRegistry.matchName. `none` and `ambiguous` are normal results, not errors. */
+export type NameMatch =
+  | { kind: 'match'; studentId: string; match: 'id' | 'full' | 'first' }
+  | { kind: 'none' }
+  | { kind: 'ambiguous' };
+
 export class StudentRegistryError extends Error {
   constructor(message: string) {
     super(message);
@@ -230,6 +236,30 @@ export class StudentRegistry {
   }
 
   /**
+   * Matches a name against the registry without throwing. A full display name must match exactly
+   * (case-insensitive), so "Lara Abdallah" never matches "Lara Bakri". A first name alone matches only
+   * when exactly one registered student has it; more than one is reported as ambiguous.
+   */
+  matchName(input: string): NameMatch {
+    const clean = input.trim();
+    if (clean === '') return { kind: 'none' };
+    if (this.byId.has(clean)) return { kind: 'match', studentId: clean, match: 'id' };
+    const [full] = this.entriesByFullName(clean);
+    if (full) return { kind: 'match', studentId: full.id, match: 'full' };
+    const lower = clean.toLowerCase();
+    const first = [...this.byId.values()].filter((e) => (e.displayName.trim().split(/\s+/)[0] ?? '').toLowerCase() === lower);
+    if (first.length === 1 && first[0]) return { kind: 'match', studentId: first[0].id, match: 'first' };
+    if (first.length > 1) return { kind: 'ambiguous' };
+    return { kind: 'none' };
+  }
+
+  /** Every entry whose full display name equals `name` (case-insensitive). Names are validated unique on load. */
+  private entriesByFullName(name: string): StudentRegistryEntry[] {
+    const lower = name.trim().toLowerCase();
+    return [...this.byId.values()].filter((e) => e.displayName.trim().toLowerCase() === lower);
+  }
+
+  /**
    * Resolves an opaque ID or a display name (case-insensitive) to the opaque ID.
    * Display names are accepted only as inbound input, for example a Telegram reply; they never become keys.
    */
@@ -237,10 +267,8 @@ export class StudentRegistry {
     const clean = input.trim();
     if (clean === '') return this.defaultId();
     if (this.byId.has(clean)) return clean;
-    const lower = clean.toLowerCase();
-    for (const entry of this.byId.values()) {
-      if (entry.displayName.toLowerCase() === lower) return entry.id;
-    }
+    const [full] = this.entriesByFullName(clean);
+    if (full) return full.id;
     throw new UnknownStudentError(clean);
   }
 }

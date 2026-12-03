@@ -12,6 +12,7 @@ export * from './curriculum/CurriculumTaxonomyService.js';
 export * from './identity/StudentIdentityVault.js';
 export * from './identity/DynamicPresentationHydrator.js';
 export * from './identity/StudentRegistry.js';
+export * from './identity/intakeIdentity.js';
 export * from './identity/opaqueStudentId.js';
 export * from './intake/PilotBatchIngestor.js';
 export * from './family/FamilyAccessManager.js';

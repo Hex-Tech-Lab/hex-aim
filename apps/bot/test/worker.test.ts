@@ -86,6 +86,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
+        guardianId: 'guardian_987654', // uploader chat = guardian_<chatId>, must be a registered guardian (ADR-006)
         imageUrls: ['https://example.com/quiz_p1.jpg'],
         subjectId: 'maths',
         yearGroup: 'Y4',
@@ -264,6 +265,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       body: JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
+        guardianId: 'guardian_987654', // uploader chat = guardian_<chatId>, must be a registered guardian (ADR-006)
         imageUrls: ['https://example.com/quiz_science_1.jpg'],
         subjectId: 'science',
         termWeek: 8,

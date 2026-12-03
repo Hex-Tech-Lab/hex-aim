@@ -220,7 +220,7 @@ export class CurriculumTaxonomyService {
     return `You are an expert diagnostic evaluator analyzing teacher-marked school worksheets for ${yearGroup} students at ${schoolName}.
 
 CRITICAL INSTRUCTIONS:
-1. Student Identification: Inspect the name written at the top. Extract the handwritten student first name as "detectedStudentName" (e.g. ${displayNameAt(1)}, ${displayNameAt(2)}, or whatever name is written). If no name is found, return null.
+1. Student Identification: Inspect the name written at the top. Extract the full name (first and last name) exactly as handwritten as "detectedStudentName" (e.g. ${displayNameAt(1)}, ${displayNameAt(2)}, or whatever name is written). Also return "detectedStudentNameConfidence": a number from 0 to 1 for how certain you are of your reading (1 = clearly legible, 0 = guess). If no name is found, return null for both.
 2. Subject Classification: Inspect the content and classify into one of the canonical curriculum subjects:
 ${subjectSections}
    Return the matching subject identifier as "detectedSubject".
@@ -242,6 +242,7 @@ ${subjectSections}
 Return STRICT JSON ONLY matching this schema:
 {
   "detectedStudentName": string | null,
+  "detectedStudentNameConfidence": number | null,
   "detectedSubject": string,
   "assessmentType": string,
   "detectedWeek": number | null,
