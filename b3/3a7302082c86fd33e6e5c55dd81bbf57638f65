@@ -1,0 +1,35 @@
+apps/bot/src/handlers/intakeConfirmation.ts
+  s_99ed77941625bd::t_2e6804e2ecac8d 15,40-41,83-86,88-104,162-164
+apps/bot/src/jobs/intakeCopy.ts
+  s_99ed77941625bd::t_fb6ef354509005 16,28
+apps/bot/src/jobs/pendingIntakeStore.ts
+  s_99ed77941625bd::t_6312fcf5dd0942 2-3,22-24,38-41,43
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_61c8c2d2e04f9c 73-80,108-115,131,607-616,621,664-665,671-672,702-703
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_3fef093ebcf8f2 577-578
+apps/bot/test/intakeConfirmation.test.ts
+  s_99ed77941625bd::t_9029b9248e534d 1-8,29-33,184-225
+packages/adapters/src/queue/QStashDelivery.ts
+  s_99ed77941625bd::t_c04e8c321b6844 22,26-27
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_e86c9ef1b6afd2 228-229,231
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_ecece571551369 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b33a7302082c86fd33e6e5c55dd81bbf57638f65",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
