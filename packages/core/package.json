@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@hex-aim/types": "workspace:*",
+    "generic-pool": "3.9.0",
     "pdf-lib": "^1.17.1",
     "puppeteer-core": "^25.16.0"
   },
