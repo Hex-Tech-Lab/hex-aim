@@ -1,0 +1,27 @@
+apps/bot/src/webhookSecret.ts
+  s_99ed77941625bd::t_ce82747a8ea1b8 1-16
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_588a8e6f9daa08 8,106-110
+apps/bot/test/dedup_intake.test.ts
+  s_99ed77941625bd::t_d3ab0f10413432 5-6,41,45,68,72,99,102,110,113
+apps/bot/test/webhookSecret.test.ts
+  s_99ed77941625bd::t_77d32cab7991b7 1-21
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_8b05ac7e84e8ff 4-5,18,31,40,53,65,82,94,117,126,154,167,179,192,203,216,232,241,259,270,285,298,311,324,338,347,359,372,382-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "971c737b8b2842e98de3a0eff33d75aa13aacf35",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
