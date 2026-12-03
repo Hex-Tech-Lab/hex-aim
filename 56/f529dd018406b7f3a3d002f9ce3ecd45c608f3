@@ -1,0 +1,63 @@
+apps/bot/src/handlers/intakeConfirmation.ts
+  s_99ed77941625bd::t_e94b2635990eab 1,3,15-22,51-53,70-83,101-130,132-133,157,182-189,196,207-208
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_30eb82fc48ff33 91-100
+  s_99ed77941625bd::t_06ee419e73a84b 29
+  s_99ed77941625bd::t_5b6e13e32a6abd 5
+  s_99ed77941625bd::t_7b2e6e9f3cb5a7 146-149,493
+  s_99ed77941625bd::t_cfd76dc5463dc4 206-208
+  s_99ed77941625bd::t_b67d0dc3619627 449
+  s_99ed77941625bd::t_2aad49e8bf07ab 453-454
+  s_99ed77941625bd::t_ae86e528424c9c 119,122
+  s_99ed77941625bd::t_e1448bf87e76c5 465
+  s_99ed77941625bd::t_0b0609a45c9c20 107,115-118,123-124,131-132,144-145,150-153
+  s_0c865bbd36aa90::t_a287d11c09959b 30,90,385-386,388-390,392-396,398-425,429-436,439-448,450-452,455-464,466-478,480-492,495-503,506-507,516-518,572
+packages/adapters/src/vision/OpenRouterVisionAdapter.ts
+  s_99ed77941625bd::t_064a3caecc4480 63-65
+  s_99ed77941625bd::t_04b8ac2b9434af 6
+packages/adapters/src/vision/GeminiVisionAdapter.ts
+  s_99ed77941625bd::t_62f3de495625da 58-62,64
+  s_99ed77941625bd::t_f389af4e2d1793 1-3,5
+packages/adapters/test/visionImageFetch.test.ts
+  s_99ed77941625bd::t_9b79bbf1fe9546 1-60
+apps/bot/src/jobs/intakeCopy.ts
+  s_99ed77941625bd::t_e16fb6c5325076 16
+  s_99ed77941625bd::t_a6f27916c18c51 29
+packages/adapters/src/vision/imageSource.ts
+  s_99ed77941625bd::t_1722b5a154f7d6 1-33
+packages/adapters/src/index.ts
+  s_99ed77941625bd::t_d85d44c492c242 25
+packages/types/src/index.ts
+  s_99ed77941625bd::t_ab9f6371b60484 294-295
+apps/bot/src/telegramHtml.ts
+  s_99ed77941625bd::t_c2092d5ab61c0f 1-11
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_9654e4a3689546 645,649-655
+  s_99ed77941625bd::t_01b1f09487da4d 8-9
+apps/bot/test/intakeConfirmation.test.ts
+  s_99ed77941625bd::t_f40874062a03ea 215-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56f529dd018406b7f3a3d002f9ce3ecd45c608f3",
+  "prompts": {},
+  "sessions": {
+    "s_0c865bbd36aa90": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e91868c0-df8b-453c-a369-daac76d67031",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    },
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
