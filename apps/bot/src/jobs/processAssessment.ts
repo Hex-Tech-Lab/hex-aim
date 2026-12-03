@@ -2,8 +2,7 @@ import {
   StorageFactory,
   VisionFactory,
   MessagingFactory,
-  DubLinkAdapter,
-  resolveImageMime
+  DubLinkAdapter
 } from '@hex-aim/adapters';
 import {
   CanonicalDeduplicator,
@@ -27,6 +26,8 @@ import { pendingIntakeStore, redactBotToken, releaseHeldFingerprints, restoreBot
 import { confirmationKeyboard } from '../keyboards.js';
 import { intakeCopy } from './intakeCopy.js';
 import { publicUrl } from '../publicUrl.js';
+import { escapeTelegramHtml } from '../telegramHtml.js';
+import { imageToDataUri } from '@hex-aim/adapters';
 
 /** Neutral profile for a registry entry with no clinical detail. The sprint duration comes from settings, not code. */
 function neutralNeuroProfile(): StudentNeuroProfile {
@@ -87,12 +88,23 @@ export class IntakeAwaitingConfirmationError extends UnresolvedStudentError {
 }
 
 /**
+ * The worksheet was saved, then a later delivery step failed (scorecard, sprint, or guide). Retrying the whole
+ * intake would file it again under the chosen child, so callers must not restore the held intake for this error.
+ */
+export class CommittedDeliveryError extends Error {
+  constructor(cause: unknown) {
+    super(`Assessment saved, but delivery failed: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    this.name = 'CommittedDeliveryError';
+  }
+}
+
+/**
  * Holds the intake until the parent picks a child. Nothing is stored yet. The record keeps no bot token
  * (redacted), expires after intake.confirm.ttl_seconds, and two QStash jobs follow it up: a reminder, and
  * the expiry notice. If setup fails, the held record is removed so nothing lingers silently.
  */
 async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allowedStudentIds: string[], extraction: IntakeExtraction): Promise<never> {
-  const storage = pendingIntakeStore(StorageFactory.getStorage());
+  const rawStorage = StorageFactory.getStorage();
   const messaging = MessagingFactory.getMessaging();
   const settings = SettingsManager.getInstance();
   const token = randomBytes(16).toString('base64url'); // 128 bits; callback_data stays under Telegram's 64-byte limit
@@ -100,18 +112,24 @@ async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allo
   const reminderSeconds = settings.get<number>('intake.confirm.reminder_seconds');
   const graceSeconds = settings.get<number>('intake.confirm.grace_seconds');
   const botToken = settings.get<string>('TELEGRAM_BOT_TOKEN', '');
-  const lang = await getChatLanguage(storage, payload.chatId);
-  const copy = intakeCopy(lang);
-
+  const createdAt = new Date();
+  // Absolute deadline. A restored hold gets a new one, so the original expiry job cannot end it early.
+  const expiresAt = new Date(createdAt.getTime() + ttlSeconds * 1000).toISOString();
+  let lang: Parameters<typeof intakeCopy>[0] = 'en';
+  let storage: ReturnType<typeof pendingIntakeStore> | undefined;
 
   try {
+    storage = pendingIntakeStore(rawStorage);
+    lang = await getChatLanguage(storage, payload.chatId);
+    const copy = intakeCopy(lang);
     await storage.savePendingIntake({
       token,
       chatId: payload.chatId,
       guardianId: payload.guardianId ?? '',
       allowedStudentIds,
       payload: { ...payload, imageUrls: payload.imageUrls.map((url) => redactBotToken(url, botToken)), precomputedExtraction: extraction } as unknown as Record<string, unknown>,
-      createdAt: new Date().toISOString(),
+      createdAt: createdAt.toISOString(),
+      expiresAt,
     }, ttlSeconds + graceSeconds);
     const queue = QueueFactory.getQueue();
     await queue.enqueueJob('intake-reminder', { token, chatId: payload.chatId }, reminderSeconds);
@@ -123,10 +141,16 @@ async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allo
       confirmationKeyboard(token, allowedStudentIds, lang, copy.cancel),
     );
   } catch (err) {
-    // Setup failed: do not leave a held intake nobody will be told about. A cleanup failure must not hide the original error.
-    await storage.claimPendingIntake(token).catch((cleanupErr) => console.error('[processAssessment] held-intake cleanup failed:', cleanupErr));
-    await releaseHeldFingerprints(storage, payload.guardianId ?? '', payload.dedupFingerprints).catch((releaseErr) => console.error('[processAssessment] releasing duplicate marks failed:', releaseErr));
-    await messaging.sendMessage(payload.chatId, copy.setupFailed).catch((sendErr) => console.error('[processAssessment] setup-failed notice not delivered:', sendErr));
+    // Setup failed: remove any partial hold, free the photos for a resend, and tell the parent once.
+    // Each cleanup step is logged on failure, and none of them hides the original error.
+    if (storage) {
+      await storage.claimPendingIntake(token)
+        .catch((cleanupErr) => console.error('[processAssessment] held-intake cleanup failed:', cleanupErr));
+    }
+    await releaseHeldFingerprints(rawStorage, payload.guardianId ?? '', payload.dedupFingerprints)
+      .catch((releaseErr) => console.error('[processAssessment] releasing duplicate marks failed:', releaseErr));
+    await messaging.sendMessage(payload.chatId, intakeCopy(lang).setupFailed)
+      .catch((sendErr) => console.error('[processAssessment] setup-failed notice not delivered:', sendErr));
     console.error('[processAssessment] could not set up the held intake; it was removed. Nothing was stored.', err);
     throw new IntakeSetupFailedError();
   }
@@ -179,7 +203,9 @@ async function resolveIntakeStudent(
     getStudentRegistry(),
   );
   if (decision.kind === 'reject') {
-    await releaseHeldFingerprints(StorageFactory.getStorage(), payload.guardianId ?? '', payload.dedupFingerprints);
+    // The parent must still be told why, even if freeing the photos for a resend fails.
+    await releaseHeldFingerprints(StorageFactory.getStorage(), payload.guardianId ?? '', payload.dedupFingerprints)
+      .catch((releaseErr) => console.error('[processAssessment] releasing duplicate marks after a rejected intake failed:', releaseErr));
     return rejectUnresolvedIntake(payload.chatId, decision.code);
   }
   if (decision.kind === 'confirm') return requestIntakeConfirmation(payload, decision.allowedStudentIds, extraction);
@@ -356,105 +382,129 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     console.log(`[processAssessment] Reused Canonical Master: ${master.id}. Student delta coverage: ${delta.coveragePct}% (${delta.matchedQuestionCount}/${master.schemaQuestions.length})`);
   }
 
-  await storage.saveAssessment(submission);
+  try {
+    await storage.saveAssessment(submission);
 
-  // 4. Update Cognitive Gap Ledger
-  let targetGaps: CognitiveGap[] = [];
-  const existingGaps = await storage.getStudentGaps(resolvedStudentId);
+    // 4. Update Cognitive Gap Ledger
+    let targetGaps: CognitiveGap[] = [];
+    const existingGaps = await storage.getStudentGaps(resolvedStudentId);
 
-  if (!isDuplicateMilestone) {
-    const gapMap = new Map<string, CognitiveGap>();
-    for (const g of existingGaps) {
-      gapMap.set(g.conceptCode, g);
-    }
+    if (!isDuplicateMilestone) {
+      const gapMap = new Map<string, CognitiveGap>();
+      for (const g of existingGaps) {
+        gapMap.set(g.conceptCode, g);
+      }
 
-    const nowStr = new Date().toISOString().split('T')[0]!;
+      const nowStr = new Date().toISOString().split('T')[0]!;
 
-    for (const item of extraction.items) {
-      if (item.status === 'fail' && item.errorClass) {
-        const existing = gapMap.get(item.conceptCode);
-        if (existing) {
-          existing.lastObservedDate = nowStr;
-          existing.recurrenceCount += 1;
-          existing.status = 'active_priority';
-        } else {
-          gapMap.set(item.conceptCode, {
-            id: `gap_${resolvedStudentId}_${item.conceptCode}_${Date.now()}`,
-            studentId: resolvedStudentId,
-            conceptCode: item.conceptCode,
-            errorClass: item.errorClass,
-            description: `Identified error ${item.errorClass} in Question ${item.qNum}`,
-            firstObservedDate: nowStr,
-            lastObservedDate: nowStr,
-            recurrenceCount: 1,
-            status: 'active_priority',
-            socraticHint: 'Guide the student through socratic prompt questions.',
-          });
+      for (const item of extraction.items) {
+        if (item.status === 'fail' && item.errorClass) {
+          const existing = gapMap.get(item.conceptCode);
+          if (existing) {
+            existing.lastObservedDate = nowStr;
+            existing.recurrenceCount += 1;
+            existing.status = 'active_priority';
+          } else {
+            gapMap.set(item.conceptCode, {
+              id: `gap_${resolvedStudentId}_${item.conceptCode}_${Date.now()}`,
+              studentId: resolvedStudentId,
+              conceptCode: item.conceptCode,
+              errorClass: item.errorClass,
+              description: `Identified error ${item.errorClass} in Question ${item.qNum}`,
+              firstObservedDate: nowStr,
+              lastObservedDate: nowStr,
+              recurrenceCount: 1,
+              status: 'active_priority',
+              socraticHint: 'Guide the student through socratic prompt questions.',
+            });
+          }
+        } else if (item.status === 'pass') {
+          const existing = gapMap.get(item.conceptCode);
+          if (existing && existing.status === 'active_priority') {
+            existing.status = 'progressing';
+          }
         }
-      } else if (item.status === 'pass') {
-        const existing = gapMap.get(item.conceptCode);
-        if (existing && existing.status === 'active_priority') {
-          existing.status = 'progressing';
-        }
+      }
+
+      const updatedGaps = Array.from(gapMap.values());
+      await storage.saveStudentGaps(resolvedStudentId, updatedGaps);
+      targetGaps = updatedGaps.filter(g => g.status === 'active_priority');
+    } else {
+      targetGaps = existingGaps.filter(g => g.status === 'active_priority');
+      if (targetGaps.length === 0) {
+        targetGaps = existingGaps.slice(0, 3);
       }
     }
 
-    const updatedGaps = Array.from(gapMap.values());
-    await storage.saveStudentGaps(resolvedStudentId, updatedGaps);
-    targetGaps = updatedGaps.filter(g => g.status === 'active_priority');
-  } else {
-    targetGaps = existingGaps.filter(g => g.status === 'active_priority');
-    if (targetGaps.length === 0) {
-      targetGaps = existingGaps.slice(0, 3);
-    }
-  }
+    // 5. STAGE 1: Diagnostic Scorecard & Progress Snapshot
+    const shouldAutoCompile = payload.autoCompileSprint || settings.get<boolean>('sprint.auto_deliver', false);
 
-  // 5. STAGE 1: Diagnostic Scorecard & Progress Snapshot
-  const shouldAutoCompile = payload.autoCompileSprint || settings.get<boolean>('sprint.auto_deliver', false);
+    if (!shouldAutoCompile && payload.imageUrls.length > 0) {
+      const passedCount = extraction.items.filter(i => i.status === 'pass').length;
+      const gapItems = extraction.items.filter(i => i.status === 'fail');
+      const taxonomy = CurriculumTaxonomyService.getInstance();
+      const subjectDisplayName = taxonomy.getSubjectDisplayName(resolvedSubjectId);
 
-  if (!shouldAutoCompile && payload.imageUrls.length > 0) {
-    const passedCount = extraction.items.filter(i => i.status === 'pass').length;
-    const gapItems = extraction.items.filter(i => i.status === 'fail');
-    const taxonomy = CurriculumTaxonomyService.getInstance();
-    const subjectDisplayName = taxonomy.getSubjectDisplayName(resolvedSubjectId);
+      const gapDetails = gapItems.slice(0, 3).map(g => 
+        `• <b>Q${escapeTelegramHtml(g.qNum)}:</b> <code>${escapeTelegramHtml(g.errorClass || 'MISCONCEPTION')}</code> — <i>${escapeTelegramHtml(g.cognitiveFactor || 'Review recommended')}</i>`
+      ).join('\n') || '• <i>Zero critical misconceptions detected. Core concepts mastered!</i>';
 
-    const gapDetails = gapItems.slice(0, 3).map(g => 
-      `• <b>Q${g.qNum}:</b> <code>${g.errorClass || 'MISCONCEPTION'}</code> — <i>${g.cognitiveFactor || 'Review recommended'}</i>`
-    ).join('\n') || '• <i>Zero critical misconceptions detected. Core concepts mastered!</i>';
+      const scorecardText = 
+        `📊 <b>Assessment Diagnostic Scorecard: ${escapeTelegramHtml(student.name)}</b>\n` +
+        `📚 <b>Subject:</b> ${escapeTelegramHtml(subjectDisplayName)} • <b>Week ${resolvedWeek}</b>\n\n` +
+        `<pre>\n` +
+        `Metric         │ Result       │ Status\n` +
+        `───────────────┼──────────────┼──────────\n` +
+        `Score          │ ${extraction.rawScore} / ${extraction.totalScore}        │ ${percentage}%\n` +
+        `Mastered Items │ ${passedCount} items      │ 🟢 Pass\n` +
+        `Focus Gaps     │ ${gapItems.length} items      │ ${gapItems.length > 0 ? '🟠 Active' : '🟢 None'}\n` +
+        `</pre>\n\n` +
+        `🔍 <b>Key Misconceptions & Focus:</b>\n` +
+        `${gapDetails}\n\n` +
+        `📈 <b>Mastery Progress:</b>\n` +
+        `• Logged to ${escapeTelegramHtml(student.name)}'s continuous learning ledger.\n` +
+        `• Total active priority gaps: <b>${targetGaps.length}</b>.\n\n` +
+        `<i>Would you like to compile tonight's tailored 4-page sprint pack now?</i>`;
 
-    const scorecardText = 
-      `📊 <b>Assessment Diagnostic Scorecard: ${student.name}</b>\n` +
-      `📚 <b>Subject:</b> ${subjectDisplayName} • <b>Week ${resolvedWeek}</b>\n\n` +
-      `<pre>\n` +
-      `Metric         │ Result       │ Status\n` +
-      `───────────────┼──────────────┼──────────\n` +
-      `Score          │ ${extraction.rawScore} / ${extraction.totalScore}        │ ${percentage}%\n` +
-      `Mastered Items │ ${passedCount} items      │ 🟢 Pass\n` +
-      `Focus Gaps     │ ${gapItems.length} items      │ ${gapItems.length > 0 ? '🟠 Active' : '🟢 None'}\n` +
-      `</pre>\n\n` +
-      `🔍 <b>Key Misconceptions & Focus:</b>\n` +
-      `${gapDetails}\n\n` +
-      `📈 <b>Mastery Progress:</b>\n` +
-      `• Logged to ${student.name}'s continuous learning ledger.\n` +
-      `• Total active priority gaps: <b>${targetGaps.length}</b>.\n\n` +
-      `<i>Would you like to compile tonight's tailored 4-page sprint pack now?</i>`;
-
-    const inlineKeyboard = {
-      inline_keyboard: [
-        [
-          { text: '🚀 Generate Follow-up Sprint Now', callback_data: `gen_sprint:${resolvedStudentId}:${resolvedSubjectId}:${resolvedWeek}` },
-          { text: '⏱️ Save to Portfolio / Later', callback_data: `save_portfolio:${resolvedStudentId}:${resolvedSubjectId}:${resolvedWeek}` }
-        ],
-        [
-          { text: '📱 Open AIM Console', web_app: { url: publicUrl('') } },
-          { text: '↩️ Return to Menu', callback_data: 'open_main_menu' }
+      const inlineKeyboard = {
+        inline_keyboard: [
+          [
+            { text: '🚀 Generate Follow-up Sprint Now', callback_data: `gen_sprint:${resolvedStudentId}:${resolvedSubjectId}:${resolvedWeek}` },
+            { text: '⏱️ Save to Portfolio / Later', callback_data: `save_portfolio:${resolvedStudentId}:${resolvedSubjectId}:${resolvedWeek}` }
+          ],
+          [
+            { text: '📱 Open AIM Console', web_app: { url: publicUrl('') } },
+            { text: '↩️ Return to Menu', callback_data: 'open_main_menu' }
+          ]
         ]
-      ]
-    };
+      };
 
-    await messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard);
+      await messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard);
+
+      return {
+        studentId: resolvedStudentId,
+        subjectId: resolvedSubjectId,
+        score: {
+          raw: extraction.rawScore,
+          total: extraction.totalScore,
+          percentage,
+        },
+      };
+    }
+
+    // 6. STAGE 2: Compile & Deliver Sprint and Parent Guide
+    const compiled = await compileAndDeliverSprint({
+      studentId: resolvedStudentId,
+      guardianId: payload.guardianId,
+      chatId: payload.chatId,
+      subjectId: resolvedSubjectId,
+      termWeek: resolvedWeek,
+      schoolId,
+    });
 
     return {
+      sprintId: compiled.sprintId,
+      guideId: compiled.guideId,
       studentId: resolvedStudentId,
       subjectId: resolvedSubjectId,
       score: {
@@ -463,29 +513,10 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
         percentage,
       },
     };
+  } catch (err) {
+    // Everything from here on runs after the assessment was saved. A failure is not a reason to re-open the child choice.
+    throw new CommittedDeliveryError(err);
   }
-
-  // 6. STAGE 2: Compile & Deliver Sprint and Parent Guide
-  const compiled = await compileAndDeliverSprint({
-    studentId: resolvedStudentId,
-    guardianId: payload.guardianId,
-    chatId: payload.chatId,
-    subjectId: resolvedSubjectId,
-    termWeek: resolvedWeek,
-    schoolId,
-  });
-
-  return {
-    sprintId: compiled.sprintId,
-    guideId: compiled.guideId,
-    studentId: resolvedStudentId,
-    subjectId: resolvedSubjectId,
-    score: {
-      raw: extraction.rawScore,
-      total: extraction.totalScore,
-      percentage,
-    },
-  };
 }
 
 export async function processBatchAssessmentJob(payload: {
@@ -538,23 +569,7 @@ Return strict JSON matching this schema:
         for (let i = 0; i < payload.imageUrls.length; i++) {
           const rawUrl = payload.imageUrls[i] ? restoreBotToken(payload.imageUrls[i] as string, SettingsManager.getInstance().get<string>('TELEGRAM_BOT_TOKEN', '')) : undefined;
           if (!rawUrl) continue;
-          let finalUrl = rawUrl;
-          if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-            try {
-              const imgRes = await fetch(rawUrl, {
-                headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HEX-AIM-Intake/1.0)' },
-                signal: AbortSignal.timeout(routing.imageFetchTimeoutMs),
-              });
-              if (imgRes.ok) {
-                const arrayBuf = await imgRes.arrayBuffer();
-                const mimeType = resolveImageMime(new Uint8Array(arrayBuf), imgRes.headers.get('content-type'), rawUrl);
-                const base64 = Buffer.from(arrayBuf).toString('base64');
-                finalUrl = `data:${mimeType};base64,${base64}`;
-              }
-            } catch (fetchErr) {
-              console.warn('[processBatchAssessmentJob] Unable to inline image buffer to base64; sending raw URL:', fetchErr);
-            }
-          }
+          const finalUrl = await imageToDataUri(rawUrl, routing.imageFetchTimeoutMs);
           contentParts.push({ type: 'text', text: `PAGE INDEX ${i}:` });
           contentParts.push({ type: 'image_url', image_url: { url: finalUrl } });
         }

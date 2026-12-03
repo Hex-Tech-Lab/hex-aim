@@ -212,6 +212,74 @@ describe('confirming a child runs the held intake once', () => {
   });
 });
 
+describe('held-intake recovery: restores, committed saves, late taps', () => {
+  const run = vi.mocked(processAssessmentJob);
+  let storage: InMemoryStorageAdapter;
+  let sendMessage: ReturnType<typeof vi.fn>;
+  let ctx: { storage: InMemoryStorageAdapter; messaging: { sendMessage: ReturnType<typeof vi.fn> } };
+
+  beforeEach(() => {
+    run.mockReset();
+    run.mockResolvedValue(undefined);
+    storage = new InMemoryStorageAdapter();
+    sendMessage = vi.fn(async () => undefined);
+    ctx = { storage, messaging: { sendMessage } };
+  });
+
+  it('gives a restored hold its own deadline, so the first expiry job cannot end it', async () => {
+    // Hold created 23h59m ago, run fails now: the restore keeps about one minute. The first expiry job fires at the old deadline.
+    await storage.savePendingIntake(record('tokrestore001', { createdAt: new Date(Date.now() - (24 * HOURS - 90_000)).toISOString() }), 3600);
+    run.mockRejectedValueOnce(new Error('vision down'));
+    await handleIntakeCallback(`intake_confirm:tokrestore001:${LARA}`, CHAT, ctx as any);
+    const restored = await storage.getPendingIntake('tokrestore001');
+    expect(restored?.expiresAt).toBeDefined();
+    expect(Date.parse(restored!.expiresAt!)).toBeGreaterThan(Date.now() + 30_000);
+    // The old expiry job runs while the restored hold is still live: it must not expire it.
+    await expect(handleIntakeLifecycleJob('intake-expire', { token: 'tokrestore001', chatId: CHAT }, ctx as any))
+      .rejects.toThrow(/not due yet/);
+    expect(await storage.getPendingIntake('tokrestore001')).not.toBeNull();
+  });
+
+  it('does not restore the hold after the worksheet was saved, and says the reply was partly lost', async () => {
+    const { CommittedDeliveryError } = await import('../src/jobs/processAssessment.js');
+    await storage.savePendingIntake(record('tokcommit0001'), 3600);
+    run.mockRejectedValueOnce(new CommittedDeliveryError(new Error('telegram 500')));
+    await handleIntakeCallback(`intake_confirm:tokcommit0001:${LARA}`, CHAT, ctx as any);
+    expect(await storage.getPendingIntake('tokcommit0001')).toBeNull();
+    expect(sendMessage).toHaveBeenCalledWith(CHAT, expect.stringContaining('could not be sent'));
+    expect(sendMessage).not.toHaveBeenCalledWith(CHAT, expect.stringContaining('tap the child again'));
+  });
+
+  it('frees the photos and says the worksheet was not saved when the hold cannot be restored', async () => {
+    await storage.recordFileHash(`guardian_${CHAT}`, 'fp-restore-1', { timestamp: new Date().toISOString() });
+    await storage.savePendingIntake(record('tokrestorefail', { payload: { chatId: CHAT, guardianId: `guardian_${CHAT}`, imageUrls: [], dedupFingerprints: ['fp-restore-1'] } }), 3600);
+    run.mockRejectedValueOnce(new Error('vision down'));
+    const realSave = storage.savePendingIntake.bind(storage);
+    storage.savePendingIntake = vi.fn(async () => { throw new Error('redis write failed'); }) as any;
+    await handleIntakeCallback(`intake_confirm:tokrestorefail:${LARA}`, CHAT, ctx as any);
+    storage.savePendingIntake = realSave as any;
+    expect(sendMessage).toHaveBeenCalledWith(CHAT, expect.stringContaining('was not saved'));
+    expect(sendMessage).not.toHaveBeenCalledWith(CHAT, expect.stringContaining('tap the child again'));
+    expect(await storage.hasSeenFileHash(`guardian_${CHAT}`, 'fp-restore-1')).toBe(false);
+  });
+
+  it('expires a late tap past the deadline without running the intake', async () => {
+    await storage.savePendingIntake(record('toklate000001', { createdAt: new Date(Date.now() - 25 * HOURS).toISOString() }), 3600);
+    await handleIntakeCallback(`intake_confirm:toklate000001:${LARA}`, CHAT, ctx as any);
+    expect(run).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledWith(CHAT, expect.stringContaining('expired'));
+    expect(await storage.getPendingIntake('toklate000001')).toBeNull();
+  });
+
+  it('a failed cancel notice does not send the "tap again" reply after the cancel', async () => {
+    await storage.savePendingIntake(record('tokcancelfail'), 3600);
+    sendMessage.mockRejectedValueOnce(new Error('telegram timeout'));
+    await handleIntakeCallback('intake_cancel:tokcancelfail', CHAT, ctx as any);
+    expect(await storage.getPendingIntake('tokcancelfail')).toBeNull();
+    expect(sendMessage).not.toHaveBeenCalledWith(CHAT, expect.stringContaining('tap the child again'));
+  });
+});
+
 describe('held intakes refuse the per-isolate in-memory adapter', () => {
   it('throws loudly when the held flow would run on memory storage', () => {
     SettingsManager.getInstance().set('intake.require_persistent_storage', true);

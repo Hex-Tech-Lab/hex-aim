@@ -291,6 +291,8 @@ export interface PendingIntakeRecord {
   allowedStudentIds: string[];
   payload: Record<string, unknown>;
   createdAt: string; // UTC ISO timestamp with milliseconds
+  /** Absolute deadline (UTC ISO). A restored hold gets a new one. Absent on records written before this field: use createdAt plus the TTL. */
+  expiresAt?: string;
 }
 
 /**

@@ -1,7 +1,8 @@
-import type { 
-  IVisionExtractionPort, 
-  AssessmentItem 
+import type {
+  IVisionExtractionPort,
+  AssessmentItem
 } from '@hex-aim/types';
+import { imageToDataUri } from './imageSource.js';
 
 export interface GeminiVisionConfig {
   apiKey: string;
@@ -54,36 +55,13 @@ Return a STRICT JSON object with no markdown fences, matching this exact shape:
     const parts: Array<Record<string, unknown>> = [{ text: prompt }];
 
     for (const url of imageUrls) {
-      if (url.startsWith('data:')) {
-        const matches = url.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
-        if (matches && matches[1] && matches[2]) {
-          parts.push({
-            inline_data: {
-              mime_type: matches[1],
-              data: matches[2],
-            },
-          });
-        }
-      } else {
-        // For external URLs or test placeholders
-        try {
-          const fetchRes = await fetch(url, { signal: AbortSignal.timeout(10000) });
-          if (fetchRes.ok) {
-            const buf = await fetchRes.arrayBuffer();
-            const b64 = Buffer.from(buf).toString('base64');
-            const mime = fetchRes.headers.get('content-type') || 'image/jpeg';
-            parts.push({
-              inline_data: {
-                mime_type: mime,
-                data: b64,
-              },
-            });
-          }
-        } catch {
-          // If fetching URL fails in offline/test environment, append text descriptor
-          parts.push({ text: `[Image source: ${url}]` });
-        }
+      // A failed image stops the call. The URL is never sent instead (Telegram file URLs carry the bot token).
+      const dataUri = await imageToDataUri(url, 10000);
+      const matches = dataUri.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
+      if (!matches || !matches[1] || !matches[2]) {
+        throw new Error('Image data URI is malformed. The page was not sent to the vision model.');
       }
+      parts.push({ inline_data: { mime_type: matches[1], data: matches[2] } });
     }
 
     const endpoint = `${this.baseUrl}/models/${this.model}:generateContent?key=${this.apiKey}`;

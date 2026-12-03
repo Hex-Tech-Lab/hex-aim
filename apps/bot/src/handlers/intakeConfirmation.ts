@@ -1,6 +1,6 @@
-import type { IStoragePort, IMessagingPort } from '@hex-aim/types';
+import type { IStoragePort, IMessagingPort, PendingIntakeRecord } from '@hex-aim/types';
 import { SettingsManager } from '@hex-aim/core';
-import { processAssessmentJob, UnresolvedStudentError, type ProcessAssessmentPayload } from '../jobs/processAssessment.js';
+import { processAssessmentJob, CommittedDeliveryError, UnresolvedStudentError, type ProcessAssessmentPayload } from '../jobs/processAssessment.js';
 import { pendingIntakeStore, releaseHeldFingerprints } from '../jobs/pendingIntakeStore.js';
 import { confirmationKeyboard } from '../keyboards.js';
 import { QueueFactory } from '@hex-aim/adapters';
@@ -11,6 +11,14 @@ import { getChatLanguage } from '../chatLanguage.js';
  * Parent taps on a held intake (intake_confirm:<token>:<studentId> or intake_cancel:<token>), and the
  * reminder and expiry jobs that QStash runs later. Nothing is stored before a child is confirmed.
  */
+
+/**
+ * Absolute deadline of a held intake, in epoch milliseconds. A restored hold carries its own expiresAt, so the
+ * expiry job from its first hold cannot end it early. Records written before expiresAt existed use createdAt + TTL.
+ */
+function heldDeadlineMs(held: PendingIntakeRecord, ttlSeconds: number): number {
+  return held.expiresAt ? Date.parse(held.expiresAt) : Date.parse(held.createdAt) + ttlSeconds * 1000;
+}
 
 async function runIntakeCallback(
   data: string,
@@ -40,7 +48,9 @@ async function runIntakeCallback(
     await releaseHeldFingerprints(storage, cancelled.guardianId, (cancelled.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
       .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks after cancel failed; the cancel is still confirmed:', releaseErr));
     console.log('[intakeConfirmation] parent cancelled the held intake. Nothing was stored.');
-    await ctx.messaging.sendMessage(chatId, copy.cancelled);
+    // The cancel is already done. A failed notice is logged, and must not fall through to the "tap again" reply.
+    await ctx.messaging.sendMessage(chatId, copy.cancelled)
+      .catch((sendErr) => console.error('[intakeConfirmation] the cancel notice was not delivered; the cancel is still confirmed:', sendErr));
     return;
   }
 
@@ -57,6 +67,20 @@ async function runIntakeCallback(
     return;
   }
 
+  const settings = SettingsManager.getInstance();
+  const ttlSeconds = settings.get<number>('intake.confirm.ttl_seconds');
+  if (Date.now() >= heldDeadlineMs(pending, ttlSeconds)) {
+    // Past its deadline but not yet cleared by the expiry job (or its retry). Expire it now, and do not process it.
+    const expired = await storage.claimPendingIntake(token);
+    if (expired) {
+      await releaseHeldFingerprints(storage, expired.guardianId, (expired.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
+        .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks for a late tap failed:', releaseErr));
+    }
+    console.error('[intakeConfirmation] tap arrived after the held intake expired. Nothing was stored.');
+    await ctx.messaging.sendMessage(chatId, copy.expired);
+    return;
+  }
+
   // Claim is atomic: a double tap or a webhook retry cannot both run the intake.
   const claimed = await storage.claimPendingIntake(token);
   if (!claimed) {
@@ -64,7 +88,6 @@ async function runIntakeCallback(
     return;
   }
 
-  const settings = SettingsManager.getInstance();
   // The held payload keeps redacted URLs and the extraction taken at hold time, so no token is needed here.
   const payload = claimed.payload as unknown as ProcessAssessmentPayload;
   try {
@@ -75,14 +98,39 @@ async function runIntakeCallback(
     });
   } catch (err) {
     if (err instanceof UnresolvedStudentError) return; // already logged and answered in chat
-    // The run failed after the claim. Put the hold back for the time it has left, so the parent can tap again.
-    const ageSeconds = (Date.now() - Date.parse(claimed.createdAt)) / 1000;
-    const remaining = Math.max(settings.get<number>('intake.confirm.min_restore_seconds'), settings.get<number>('intake.confirm.ttl_seconds') - ageSeconds);
-    await storage.savePendingIntake(claimed, Math.ceil(remaining) + settings.get<number>('intake.confirm.grace_seconds'));
-    await ctx.messaging.sendMessage(chatId, copy.retry);
-    // The expiry job may have fired while the hold was claimed (and found nothing to expire). Re-arm it.
-    await QueueFactory.getQueue().enqueueJob('intake-expire', { token: claimed.token, chatId }, Math.ceil(remaining))
+
+    if (err instanceof CommittedDeliveryError) {
+      // The worksheet was saved before the failing step. Restoring the hold would file it again under either child.
+      console.error('[intakeConfirmation] worksheet saved, but a delivery step failed. The hold was not restored.', err);
+      await ctx.messaging.sendMessage(chatId, copy.deliveryFailed)
+        .catch((sendErr) => console.error('[intakeConfirmation] the delivery-failed notice was not delivered:', sendErr));
+      return;
+    }
+
+    // The run failed before anything was stored. Put the hold back for the time it has left, with its own deadline.
+    const nowMs = Date.now();
+    const remaining = Math.max(
+      settings.get<number>('intake.confirm.min_restore_seconds'),
+      (heldDeadlineMs(claimed, ttlSeconds) - nowMs) / 1000,
+    );
+    const restoreSeconds = Math.ceil(remaining);
+    const restored: PendingIntakeRecord = { ...claimed, expiresAt: new Date(nowMs + restoreSeconds * 1000).toISOString() };
+    try {
+      await storage.savePendingIntake(restored, restoreSeconds + settings.get<number>('intake.confirm.grace_seconds'));
+    } catch (restoreErr) {
+      // The hold could not be restored, so it is gone. Free the photos so a resend works, and say the worksheet was not saved.
+      console.error('[intakeConfirmation] the held intake could not be restored after a failed run; nothing was stored.', restoreErr);
+      await releaseHeldFingerprints(storage, claimed.guardianId, (claimed.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
+        .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks after a lost hold failed:', releaseErr));
+      await ctx.messaging.sendMessage(chatId, copy.setupFailed)
+        .catch((sendErr) => console.error('[intakeConfirmation] the not-saved notice was not delivered:', sendErr));
+      return;
+    }
+    // Re-arm expiry before the parent is told to tap again, so the reply cannot fail before the expiry is armed.
+    await QueueFactory.getQueue().enqueueJob('intake-expire', { token: claimed.token, chatId }, restoreSeconds)
       .catch((enqueueErr) => console.error('[intakeConfirmation] could not re-arm the expiry job; the hold will be cleared by its storage TTL without a notice:', enqueueErr));
+    await ctx.messaging.sendMessage(chatId, copy.retry)
+      .catch((sendErr) => console.error('[intakeConfirmation] the retry notice was not delivered:', sendErr));
     // Returned, not rethrown: a rethrow makes Telegram redeliver the tap, and the parent has already been told.
     console.error('[intakeConfirmation] confirmed intake failed; the hold was restored so the parent can retry.', err);
     return;
@@ -106,7 +154,7 @@ export async function handleIntakeCallback(
 }
 
 /**
- * Runs the reminder and expiry jobs that QStash delivers. Both check the held intake's age first, so a
+ * Runs the reminder and expiry jobs that QStash delivers. Both check timing first, so a
  * job that arrives early does nothing. Expiry claims the intake, so it cannot race a tap.
  */
 /** A lifecycle job arrived before its time. The worker answers non-2xx so QStash retries it later. */
@@ -131,14 +179,21 @@ export async function handleIntakeLifecycleJob(
   const { token, chatId } = body;
   const storage = pendingIntakeStore(ctx.storage);
   const pending = await storage.getPendingIntake(token);
-  if (!pending || pending.chatId !== chatId) return 'noop'; // already confirmed or cancelled
+  if (!pending) {
+    console.log(`[intakeConfirmation] ${jobName}: no held intake (confirmed, cancelled, or cleared by its storage TTL). Nothing sent.`);
+    return 'noop';
+  }
+  if (pending.chatId !== chatId) {
+    console.error(`[intakeConfirmation] ${jobName}: the job's chat does not match the held intake. Nothing sent.`);
+    return 'noop';
+  }
 
   const settings = SettingsManager.getInstance();
-  const ageSeconds = (Date.now() - Date.parse(pending.createdAt)) / 1000;
   const lang = await getChatLanguage(ctx.storage, chatId);
   const copy = intakeCopy(lang);
 
   if (jobName === 'intake-reminder') {
+    const ageSeconds = (Date.now() - Date.parse(pending.createdAt)) / 1000;
     if (ageSeconds < settings.get<number>('intake.confirm.reminder_seconds')) throw new IntakeLifecycleNotDueError(jobName);
     await ctx.messaging.sendMessage(
       chatId,
@@ -149,7 +204,8 @@ export async function handleIntakeLifecycleJob(
     return 'sent';
   }
 
-  if (ageSeconds < settings.get<number>('intake.confirm.ttl_seconds')) throw new IntakeLifecycleNotDueError(jobName);
+  const ttlSeconds = settings.get<number>('intake.confirm.ttl_seconds');
+  if (Date.now() < heldDeadlineMs(pending, ttlSeconds)) throw new IntakeLifecycleNotDueError(jobName);
   const expired = await storage.claimPendingIntake(token);
   if (!expired) return 'noop'; // a tap claimed it first
   try {

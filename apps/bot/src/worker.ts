@@ -5,6 +5,8 @@ import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
 import { processAssessmentJob, processBatchAssessmentJob, IntakeAwaitingConfirmationError, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
 import { handleIntakeLifecycleJob, IntakeLifecycleNotDueError } from './handlers/intakeConfirmation.js';
 import { redactBotToken } from './jobs/pendingIntakeStore.js';
+import { escapeTelegramHtml } from './telegramHtml.js';
+import type { IPendingIntakeStore } from '@hex-aim/types';
 import { publicUrl } from './publicUrl.js';
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
@@ -640,14 +642,17 @@ export default {
                 // FAIL LOUD: never swallow errors!
                 // A rejected unresolved intake already got its explicit reply from processAssessment: do not send a second one.
                 if (!(err instanceof UnresolvedStudentError)) await messaging.sendMessage(chatId,
-                  `⚠️ <b>Assessment Diagnostic Failed:</b>\n${err?.message || String(err)}\n\n` +
+                  `⚠️ <b>Assessment Diagnostic Failed:</b>\n${escapeTelegramHtml(err?.message || String(err))}\n\n` +
                   `<i>Zero Silent Fallback Active. Error logged to telemetry.</i>`
                 );
               } finally {
-                // Guaranteed lock release: ensures subsequent batches are never deadlocked
-                const redisStorage = storage as any;
-                if (redisStorage.redis) {
-                  await redisStorage.redis.del(redisKey(`seen_files:intake_active_seen:${chatId}`)).catch(() => {});
+                // Guaranteed lock release, through the same key recordFileHash wrote, so later batches are never deadlocked.
+                const releaseLock = (storage as Partial<IPendingIntakeStore>).releaseFileHash;
+                if (releaseLock) {
+                  await releaseLock.call(storage, 'intake_active_seen', chatId)
+                    .catch((releaseErr) => console.error('[Worker] batch lock release failed; the next batch for this chat waits for its TTL:', releaseErr));
+                } else {
+                  console.error('[Worker] batch lock not released: the storage adapter cannot release file hashes');
                 }
               }
             };
