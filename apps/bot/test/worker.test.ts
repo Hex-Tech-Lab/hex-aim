@@ -478,3 +478,22 @@ describe('QStash job delivery authentication (fail closed)', () => {
   });
 });
 
+
+describe('progress callbacks refuse a child that is not on the account', () => {
+  it('view_progress with an unknown child ID shows no card and says the child is unknown', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const before = messaging.sentMessages.length;
+    const req = new Request('https://worker/webhook/telegram', {
+      method: 'POST',
+      headers: WEBHOOK_HEADERS,
+      body: JSON.stringify({
+        callback_query: { id: 'cb_unknown', data: 'view_progress:stu_zzzzzzzzzzzz', message: { chat: { id: 987654 }, message_id: 900 } },
+      }),
+    });
+    const res = await worker.fetch(req, ENV, {} as any);
+    expect(res.status).toBe(200);
+    const sent = messaging.sentMessages.slice(before);
+    expect(sent.some((m) => m.text.includes('Unknown child'))).toBe(true);
+    expect(sent.some((m) => m.text.includes('Diagnostic Card') || m.text.includes("Academic Mastery Snapshot"))).toBe(false);
+  });
+});

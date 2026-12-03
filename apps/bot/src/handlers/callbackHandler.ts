@@ -4,12 +4,23 @@ import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguag
 import { processAssessmentJob } from '../jobs/processAssessment.js';
 import { handleIntakeCallback } from './intakeConfirmation.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from '../keyboards.js';
-import { arabicNameAt, displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
+import { arabicNameAt, displayNameAt, getStudentRegistry, studentIdAt, SettingsManager } from '@hex-aim/core';
+import { publicUrl } from '../publicUrl.js';
 
 export interface CallbackHandlerContext extends SessionContext {
   storage: IStoragePort;
   messaging: IMessagingPort;
   telegramBotToken?: string;
+}
+
+
+/** Default subject and term week for a sprint button, from the settings registry (no literals in code). */
+function sprintDefaults(): { subject: string; week: number } {
+  const settings = SettingsManager.getInstance();
+  return {
+    subject: settings.get<string>('curriculum.default_subject'),
+    week: settings.get<number>('curriculum.default_term_week'),
+  };
 }
 
 export async function handleCallbackQuery(
@@ -70,9 +81,9 @@ export async function handleCallbackQuery(
   }
   // 2. Sprint & Guide Deep-Link Previews
   else if (callbackData === `view_sprint_${studentIdAt(1)}`) {
-    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(1)}'s Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
+    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(1)}'s Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
   } else if (callbackData === `view_sprint_${studentIdAt(2)}`) {
-    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(2)}'s Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
+    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(2)}'s Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
   } else if (callbackData === `view_guide_${studentIdAt(1)}`) {
     await sendAndTrack(cbChatId, `🧭 <b>${displayNameAt(1)}'s Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
   } else if (callbackData === `view_guide_${studentIdAt(2)}`) {
@@ -136,7 +147,15 @@ export async function handleCallbackQuery(
       });
     }
 
-    const isSlot2 = studentId?.toLowerCase() === studentIdAt(2);
+    const knownChildren = [studentIdAt(1).toLowerCase(), studentIdAt(2).toLowerCase()];
+    if (!studentId || !knownChildren.includes(studentId.toLowerCase())) {
+      console.error('[callbackHandler] view_progress named a child that is not on this account. Nothing shown.');
+      await sendAndTrack(cbChatId, `⚠️ <b>Unknown child.</b> Open the progress view again and choose a child from the list.`);
+      return new Response(JSON.stringify({ ok: false, action: 'progress_unknown_child' }), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const isSlot2 = studentId.toLowerCase() === studentIdAt(2).toLowerCase();
     const studentName = isSlot2 ? displayNameAt(2) : displayNameAt(1);
 
     const table = renderSubjectOverview(snapshot, slot1Subs, slot2Subs, lang);
@@ -158,7 +177,7 @@ export async function handleCallbackQuery(
     const actionKeyboard = {
       inline_keyboard: isAr ? [
         [
-          { text: `🚀 توليد تمرين ${isSlot2 ? arabicNameAt(2) : arabicNameAt(1)} الآن`, callback_data: `gen_sprint:${studentId}:science:8` }
+          { text: `🚀 توليد تمرين ${isSlot2 ? arabicNameAt(2) : arabicNameAt(1)} الآن`, callback_data: `gen_sprint:${studentId}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧭 دليل الوالدين السقراطي', callback_data: `view_guide_${studentId}` },
@@ -170,7 +189,7 @@ export async function handleCallbackQuery(
         ]
       ] : [
         [
-          { text: `🚀 Generate ${studentName}'s Sprint Now`, callback_data: `gen_sprint:${studentId}:science:8` }
+          { text: `🚀 Generate ${studentName}'s Sprint Now`, callback_data: `gen_sprint:${studentId}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧭 Parent Socratic Guide', callback_data: `view_guide_${studentId}` },
@@ -215,7 +234,7 @@ export async function handleCallbackQuery(
     const portfolioKeyboard = {
       inline_keyboard: [
         [
-          { text: `🚀 Generate ${studentDisplayName}'s Sprint`, callback_data: `gen_sprint:${sId || studentIdAt(1)}:science:8` }
+          { text: `🚀 Generate ${studentDisplayName}'s Sprint`, callback_data: `gen_sprint:${sId || studentIdAt(1)}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧹 Clear Chat', callback_data: 'clear_chat' },
