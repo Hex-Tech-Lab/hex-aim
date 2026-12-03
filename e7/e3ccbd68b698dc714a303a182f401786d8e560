@@ -1,0 +1,162 @@
+apps/web/src/ui/teacherPortalHtml.ts
+  s_99ed77941625bd::t_49c77f0dc7e3ad 302
+  s_99ed77941625bd::t_560906a0fdfc30 5
+  s_99ed77941625bd::t_1252901432742d 195
+  s_99ed77941625bd::t_4b6d45f9dae689 303
+  s_0f29dc79278f35::t_ae061a58f6fd2a 36,312,314
+apps/bot/test/dedup_intake.test.ts
+  s_99ed77941625bd::t_841a73588b6ed5 3-7
+  s_99ed77941625bd::t_80aece6bfa8686 44,71,102,113
+  s_99ed77941625bd::t_fa9ed47aa51204 48,75,105,116
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_beb7a79e8a1267 168
+  s_99ed77941625bd::t_ad439e419b5b17 42
+  s_99ed77941625bd::t_941f7e5ae5718b 94-95
+apps/bot/src/handlers/callbackHandler.ts
+  s_99ed77941625bd::t_7c508ebbd611ef 95,99,148,152
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_59c9eaf5714298 34,56,85,120,157,182,206,236,263,289,315,342,363
+  s_99ed77941625bd::t_3df02423d152ba 3-7
+  s_99ed77941625bd::t_cc04c8e78f6345 21,43,68,97,129,170,195,219,245,274,302,328,351,376
+  s_99ed77941625bd::t_2e5fcdd0b649a5 176,223-226
+apps/bot/src/keyboards.ts
+  s_99ed77941625bd::t_f62ebeda7add43 1-13,20,33
+packages/core/test/familyOverview.test.ts
+  s_99ed77941625bd::t_c9f0edfbcff91d 1,3-4,6,9-12,24-35,65-66,70-71,73,75-80,87-130
+apps/web/src/ui/escape.ts
+  s_99ed77941625bd::t_66fdb29efaa6a1 1-43
+packages/core/src/progress/familyOverview.ts
+  s_99ed77941625bd::t_0982deba3d5426 25
+  s_99ed77941625bd::t_cacd218f80b60b 3,7-9,12-19,26-59,61-101,122-123,136-151,153-157,159-162
+  s_99ed77941625bd::t_0ba9a0c6aaa6c8 60
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_6776d3f4e7f83a 509-510
+  s_99ed77941625bd::t_13238247e66853 111-113
+  s_99ed77941625bd::t_4e8aef6c9b1674 143-144
+  s_99ed77941625bd::t_326d2be0890b63 155
+  s_99ed77941625bd::t_e8022ef969379e 47-85
+  s_99ed77941625bd::t_64207e2e10a54d 189-190,193
+  s_99ed77941625bd::t_94aa4b400fbc64 210
+  s_99ed77941625bd::t_f303ae4ba60bb5 21-22
+  s_99ed77941625bd::t_323cb15b4d6328 345
+  s_99ed77941625bd::t_1218d9d1b66804 184
+  s_99ed77941625bd::t_baa1d49e1889f6 415
+  s_99ed77941625bd::t_d616c9d89ea953 176-178
+  s_99ed77941625bd::t_81a0a1207fbf47 117-118
+  s_99ed77941625bd::t_d0f7c9ac6037d3 501,503-505
+apps/web/src/server.ts
+  s_99ed77941625bd::t_2e2911eab7f0e6 257
+  s_99ed77941625bd::t_64e7691aa0cb38 787
+  s_99ed77941625bd::t_a920fe0a3ac540 168
+  s_99ed77941625bd::t_ad22a38da1d09b 10-11,18-82,84
+  s_99ed77941625bd::t_5dd03a2239a23c 325
+  s_99ed77941625bd::t_3cb9aec16b834d 593
+  s_99ed77941625bd::t_9fb2b437f688f3 983-995
+  s_99ed77941625bd::t_c3cd8ee849a98d 520,523-527,530-531,533,535
+  s_99ed77941625bd::t_8a3e712bbd2949 500
+  s_99ed77941625bd::t_b9e579e71b9a0c 186,376,453,494,570,572,619,639,679,714,728,808,846,869
+  s_99ed77941625bd::t_ac20981ede89ea 151
+  s_99ed77941625bd::t_e4a80a6ea0f6a0 307
+  s_99ed77941625bd::t_f52cf3d91a13c4 203,416,430
+apps/web/src/studentContext.ts
+  s_99ed77941625bd::t_7a0a9ba6b58956 106-107,109,112-146,151-161,170
+  s_99ed77941625bd::t_974c2a8ffa7cdb 7
+  s_99ed77941625bd::t_35d173be7440bb 147-150
+  s_99ed77941625bd::t_5f3e6575c241de 162-165,167-169,171,174-192
+packages/adapters/src/messaging/TelegramMessagingAdapter.ts
+  s_99ed77941625bd::t_c9ddab93a92d7f 137-138
+  s_99ed77941625bd::t_deb77fa96ce855 145
+  s_99ed77941625bd::t_8ba1430096f847 141-142
+  s_99ed77941625bd::t_5479d6da388008 2
+  s_99ed77941625bd::t_bcfd9a66d12f9d 110-111
+  s_99ed77941625bd::t_8bf5172a9dde73 19-25
+  s_99ed77941625bd::t_c32832f376974b 118
+  s_99ed77941625bd::t_d5734dd2246260 114-115
+  s_99ed77941625bd::t_8b06949bed53dd 293-295
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_5bc741e78f1020 631-632
+  s_99ed77941625bd::t_b1a2b2c340dd19 37-53
+  s_99ed77941625bd::t_4d7908dc6126dd 353
+  s_99ed77941625bd::t_ad924262d22806 586-588
+  s_99ed77941625bd::t_660c85a63b887f 14,24-25
+  s_99ed77941625bd::t_69eb862f3d2843 338
+  s_99ed77941625bd::t_96fcd63abb892b 5
+  s_99ed77941625bd::t_d360e8d18899b3 139-150
+  s_99ed77941625bd::t_01b69d6e0c545a 547-548
+  s_99ed77941625bd::t_7455bc880cc0ce 378
+  s_99ed77941625bd::t_143bdd708a4c71 105-114
+  s_99ed77941625bd::t_ff5b2f6e29a76a 617,622-624
+  s_99ed77941625bd::t_f7546001a7b8f5 81-82
+  s_99ed77941625bd::t_d9d4470ee1d3ef 1,6
+  s_99ed77941625bd::t_2e8951880c4f10 420-430
+  s_99ed77941625bd::t_7876a4fce4e8ed 688-693
+  s_99ed77941625bd::t_206d05bd3fca4c 438-439,441
+apps/bot/src/publicUrl.ts
+  s_99ed77941625bd::t_5a3ee2cb510509 1-7,9-18
+  s_99ed77941625bd::t_ef4526af4d85f7 8
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_f36c751d73a049 39,41-43
+  s_99ed77941625bd::t_c0b1704c5d8cd5 2
+packages/core/test/subjectOverview.test.ts
+  s_99ed77941625bd::t_08440d4e60b50f 123
+  s_99ed77941625bd::t_57751e03d0e1bd 1,10-16,64-75,91,105,107-108,111-119,121-122,124-140
+apps/bot/src/api/webhook/telegram.ts
+  s_99ed77941625bd::t_fba1fdc10bae7d 35-36
+  s_99ed77941625bd::t_dd396e40a6d2d2 2
+packages/core/src/progress/subjectOverview.ts
+  s_99ed77941625bd::t_0637d1d4fb0194 4-5,77-80,83-86,89-115,119-121,136,141-148
+apps/web/src/ui/examSimulationHtml.ts
+  s_99ed77941625bd::t_29842893dd8d89 4
+  s_99ed77941625bd::t_0c0d11b40b707a 5
+  s_0f29dc79278f35::t_a1a93eb2d1641f 38,232,234,306-307
+apps/bot/test/webhookSecret.test.ts
+  s_99ed77941625bd::t_05a80e41c8e41b 1-88
+apps/web/src/ui/tabBlankTemplates.ts
+  s_99ed77941625bd::t_4037f727593a02 1-4,6-13,72,79-80,83,128-129,132,178,205,232,322
+apps/web/src/ui/tabGapLedger.ts
+  s_99ed77941625bd::t_031e81c8f4c3ac 1-3,5-17,19-21,23,26,36-39,41,49-50,65,69-70,100,107,111-112,142,149-234,236,261,269,277,284,301,336,339
+apps/web/src/ui/tabStudentProgress.ts
+  s_99ed77941625bd::t_6e4cd94b5f87a3 1-2,4-8,17,294,297,321,331
+apps/web/src/ui/tabSubmissionsRegister.ts
+  s_99ed77941625bd::t_bf9c60ac07bbfe 1-6,8-107,171,202-203,209,305-306,312,386-387,393,418,420,426,436,441,447,457,461,467,495,619,665,684-685,687-700,711,715
+apps/web/src/ui/universalHeader.ts
+  s_99ed77941625bd::t_8e0418378dea3b 1-2,31,84,91,145-147,151-152,156-157,164-167
+apps/web/test/server.test.ts
+  s_99ed77941625bd::t_eb6e479639a9ab 55,65,198
+apps/web/test/socraticAudio.test.ts
+  s_99ed77941625bd::t_e3c8595626e38a 25
+packages/core/src/institutional/TeacherPortalEngine.ts
+  s_99ed77941625bd::t_7b670a06e7d9f0 74,124-125
+packages/core/src/privacy/PrivacyVaultEngine.ts
+  s_99ed77941625bd::t_eb29700c61546d 2,106-107
+packages/core/test/noHardcodedChildren.test.ts
+  s_99ed77941625bd::t_ad46d44656c519 1-57
+apps/web/src/ui/dashboardHtml.ts
+  s_99ed77941625bd::t_19b607a39112ca 1,8-9,11-237,240-292,390,397,454,519-528,530-531,549,560,571,638,692,698,891,1011,1025,1079,1134,1142,1171,1177,1222,1413,1489,1556,1558,1649
+apps/web/src/ui/dashboardStyles.ts
+  s_99ed77941625bd::t_328b740b2ad280 611-615,617,624,631-651
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7e3ccbd68b698dc714a303a182f401786d8e560",
+  "prompts": {},
+  "sessions": {
+    "s_0f29dc79278f35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a7d3e86104d94126d",
+        "model": "unknown"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    },
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
