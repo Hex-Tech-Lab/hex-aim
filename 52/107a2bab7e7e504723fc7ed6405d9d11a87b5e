@@ -1,0 +1,23 @@
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_48a8cf61d7fef4 193,241,243
+packages/core/src/progress/subjectOverview.ts
+  s_99ed77941625bd::t_ce40893bd7fe61 89-90,100,105,108-110,114-115,117-123,146-150,153
+packages/core/test/subjectOverview.test.ts
+  s_99ed77941625bd::t_d8fcf2060330c7 105,107-116,119,121-122,126,129-132,139,148-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "52107a2bab7e7e504723fc7ed6405d9d11a87b5e",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
