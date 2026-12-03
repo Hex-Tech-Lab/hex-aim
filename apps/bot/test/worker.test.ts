@@ -383,3 +383,37 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     expect(lastMsgEn?.text).toContain('English 🇬🇧');
   });
 });
+
+describe('Telegram webhook secret check (fail closed)', () => {
+  const update = { update_id: 1, message: { message_id: 1, date: 0, chat: { id: 1, type: 'private' }, from: { id: 1, is_bot: false, first_name: 'x' }, text: '/start' } };
+
+  it('rejects a POST with no secret header with 401 and does not process the update', async () => {
+    const req = new Request('https://worker/webhook/telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(update),
+    });
+    const res = await worker.fetch(req, ENV, {} as any);
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects a POST with a wrong secret header with 401', async () => {
+    const req = new Request('https://worker/webhook/telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': 'wrong' },
+      body: JSON.stringify(update),
+    });
+    const res = await worker.fetch(req, ENV, {} as any);
+    expect(res.status).toBe(401);
+  });
+
+  it('fails closed when the server has no secret configured, even with a header', async () => {
+    const req = new Request('https://worker/webhook/telegram', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': 'anything' },
+      body: JSON.stringify(update),
+    });
+    const res = await worker.fetch(req, {} as any, {} as any);
+    expect(res.status).toBe(401);
+  });
+});
