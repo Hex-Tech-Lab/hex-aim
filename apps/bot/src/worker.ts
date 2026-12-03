@@ -5,6 +5,7 @@ import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessment
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
+import { isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
@@ -102,6 +103,11 @@ export default {
 
     // Telegram Webhook Intake
     if (url.pathname === '/webhook/telegram' && request.method === 'POST') {
+      // Reject any caller that does not present the secret set with setWebhook (fail closed).
+      if (!isValidTelegramSecret(request.headers.get(TELEGRAM_SECRET_HEADER), env.TELEGRAM_SECRET_TOKEN)) {
+        console.error('[Worker] Telegram webhook rejected: secret token missing or invalid');
+        return new Response('Unauthorized', { status: 401 });
+      }
       try {
         const body = await request.json() as any;
         const messaging = env.TELEGRAM_BOT_TOKEN 

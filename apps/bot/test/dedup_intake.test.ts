@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import worker from '../src/worker.js';
 import { StorageFactory } from '@hex-aim/adapters';
 import { SettingsManager } from '@hex-aim/core';
+const TEST_TG_SECRET = 'test-telegram-secret';
+const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
 
 describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
   beforeEach(() => {
@@ -36,11 +38,11 @@ describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
 
     const req = new Request('https://aim-bot.getvintel.com/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify(telegramPhotoUpdate),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, TEST_ENV, {} as any);
     expect(res.status).toBe(200);
 
     const json = await res.json() as any;
@@ -63,11 +65,11 @@ describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
 
     const req = new Request('https://aim-bot.getvintel.com/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify(telegramPhotoUpdate),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, TEST_ENV, {} as any);
     expect(res.status).toBe(200);
 
     const json = await res.json() as any;
@@ -94,10 +96,10 @@ describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
     // Strike 2
     const req2 = new Request('https://aim-bot.getvintel.com/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify(telegramPhotoUpdate),
     });
-    const res2 = await worker.fetch(req2, {}, {} as any);
+    const res2 = await worker.fetch(req2, TEST_ENV, {} as any);
     const json2 = await res2.json() as any;
     expect(json2.strikeCount).toBe(2);
     expect(json2.status).toBe('warned');
@@ -105,10 +107,10 @@ describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
     // Strike 3 (Downgrade threshold reached)
     const req3 = new Request('https://aim-bot.getvintel.com/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
       body: JSON.stringify(telegramPhotoUpdate),
     });
-    const res3 = await worker.fetch(req3, {}, {} as any);
+    const res3 = await worker.fetch(req3, TEST_ENV, {} as any);
     const json3 = await res3.json() as any;
     expect(json3.strikeCount).toBe(3);
     expect(json3.status).toBe('downgraded');
