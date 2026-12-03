@@ -3,6 +3,9 @@ import worker from '../src/worker.js';
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
 const TEST_TG_SECRET = 'test-telegram-secret';
 const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
+// Fixture secret for the AGY acknowledgement route, never a real secret. The route stays closed without it.
+const TEST_AGY_ACK_SECRET = 'test-agy-ack-secret-not-real';
+const ACK_ENV = { ...TEST_ENV, AGY_ACK_SECRET: TEST_AGY_ACK_SECRET } as any;
 
 describe('Apps/Bot Worker & Intake Pipeline', () => {
   beforeEach(() => {
@@ -229,7 +232,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/api/telegram/acknowledge', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
+      headers: { 'Content-Type': 'application/json', 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET },
       body: JSON.stringify({
         chatId: '987654',
         taskNumber: 'TASK-101',
@@ -238,7 +241,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, TEST_ENV, {} as any);
+    const res = await worker.fetch(req, ACK_ENV, {} as any);
     expect(res.status).toBe(200);
     const body = await res.json() as any;
     expect(body.ok).toBe(true);
@@ -411,5 +414,44 @@ describe('Telegram webhook secret check (fail closed)', () => {
     });
     const res = await worker.fetch(req, {} as any, {} as any);
     expect(res.status).toBe(401);
+  });
+});
+
+describe('AGY acknowledgement authentication and chat routing (fail closed)', () => {
+  const JSON_HEADERS = { 'Content-Type': 'application/json' };
+  const ackRequest = (headers: Record<string, string>, body: Record<string, unknown> = { chatId: '987654', taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }) =>
+    new Request('https://worker/api/telegram/acknowledge', { method: 'POST', headers, body: JSON.stringify(body) });
+
+  it('rejects an acknowledgement with no X-AGY-Ack-Secret header with 401 and sends nothing', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const before = messaging.sentMessages.length;
+    const res = await worker.fetch(ackRequest(JSON_HEADERS), ACK_ENV, {} as any);
+    expect(res.status).toBe(401);
+    expect(messaging.sentMessages.length).toBe(before);
+  });
+
+  it('rejects a wrong secret with 401', async () => {
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': 'wrong' }), ACK_ENV, {} as any);
+    expect(res.status).toBe(401);
+  });
+
+  it('stays closed when AGY_ACK_SECRET is not configured, even with a header', async () => {
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': 'anything' }), { ...ACK_ENV, AGY_ACK_SECRET: undefined } as any, {} as any);
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 400 with no chat in the request and AGY_ACK_CHAT_ID unset, and sends nothing', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const before = messaging.sentMessages.length;
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), ACK_ENV, {} as any);
+    expect(res.status).toBe(400);
+    expect(messaging.sentMessages.length).toBe(before);
+  });
+
+  it('uses AGY_ACK_CHAT_ID when the request names no chat', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), { ...ACK_ENV, AGY_ACK_CHAT_ID: '111222' } as any, {} as any);
+    expect(res.status).toBe(200);
+    expect(messaging.sentMessages[messaging.sentMessages.length - 1]?.chatId).toBe('111222');
   });
 });
