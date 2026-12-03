@@ -1,0 +1,25 @@
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_4d6678369d89d5 178-180
+  s_99ed77941625bd::t_d3eb31a70d46ea 387-388,390-391
+  s_99ed77941625bd::t_24d2afa1a1a733 95,522
+apps/bot/src/handlers/intakeConfirmation.ts
+  s_99ed77941625bd::t_bd03e168983dbf 23-31,44,54,70,75,89,205,224-227
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_e9064b07b0efb9 5-6,657-662,746-753
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6278758d124b6c34c91aafa362ece51ddb7f8dd5",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
