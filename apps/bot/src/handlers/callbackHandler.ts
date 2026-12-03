@@ -2,6 +2,7 @@ import type { IStoragePort, IMessagingPort } from '@hex-aim/types';
 import { renderSubjectOverview, topErrors } from '@hex-aim/core';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage, type SessionContext } from './sessionHandler.js';
 import { processAssessmentJob } from '../jobs/processAssessment.js';
+import { handleIntakeCallback } from './intakeConfirmation.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from '../keyboards.js';
 import { arabicNameAt, displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
 
@@ -32,7 +33,9 @@ export async function handleCallbackQuery(
   }
 
   // 1. Session and Chat Management
-  if (callbackData === 'clear_chat') {
+  if (callbackData.startsWith('intake_')) {
+    await handleIntakeCallback(callbackData, cbChatId, ctx);
+  } else if (callbackData === 'clear_chat') {
     await purgeAndResetSession(cbChatId, callbackQuery.message?.message_id, ctx);
   } else if (callbackData === 'reset_session' || callbackData === 'reset_quota') {
     await resetSessionOnly(cbChatId, ctx);

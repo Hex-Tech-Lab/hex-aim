@@ -71,6 +71,10 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'intake.dedup.enabled': true,
   'intake.identity.min_confidence': 0.6, // handwritten-name confidence below this is rejected (fail loudly)
   'intake.identity.first_name_min_confidence': 0.9, // a first-name-only match needs this confidence; a full name needs only min_confidence
+  'intake.confirm.ttl_seconds': 86400, // a held intake waiting for the parent's child choice expires after this long
+  'intake.confirm.reminder_seconds': 43200, // a reminder is sent if no child is chosen after this long
+  'intake.confirm.grace_seconds': 3600, // the held record outlives the expiry job by this margin, so the expiry notice is never lost to a Redis TTL race
+  'intake.confirm.min_restore_seconds': 60, // floor for the time left on a restored hold
 
   // Curriculum & Term Defaults
   'curriculum.default_school': 'asten-college',

@@ -31,3 +31,16 @@ describe('StudentRegistry.matchName', () => {
     expect(registry.matchName('stu_aaaaaaaaaaaa')).toEqual({ kind: 'match', studentId: 'stu_aaaaaaaaaaaa', match: 'id' });
   });
 });
+
+describe('StudentRegistry.guardianChildIds', () => {
+  it('lists every child linked to a shared guardian, and none for an unlinked guardian', () => {
+    const shared = new StudentRegistry([
+      { ...entry('stu_aaaaaaaaaaaa', 'Lara Bakri'), guardianIds: ['guardian_1'] },
+      { ...entry('stu_bbbbbbbbbbbb', 'Maya Bakri'), guardianIds: ['guardian_1'] },
+      { ...entry('stu_cccccccccccc', 'Other Child'), guardianIds: ['guardian_2'] },
+    ]);
+    expect(shared.guardianChildIds('guardian_1')).toEqual(['stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb']);
+    expect(shared.guardianChildIds('guardian_9')).toEqual([]);
+  });
+});
+

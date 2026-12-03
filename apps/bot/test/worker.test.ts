@@ -1,9 +1,27 @@
+import { createHash, createHmac } from 'node:crypto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import worker from '../src/worker.js';
 
 // Fixture secret, never a real token. Every Telegram webhook call must present it (worker webhook gate).
 const TEST_TELEGRAM_SECRET = 'test-telegram-secret';
-const ENV = { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET };
+const TEST_QSTASH_KEY = 'test-qstash-current-signing-key';
+const ENV = { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET, QSTASH_CURRENT_SIGNING_KEY: TEST_QSTASH_KEY };
+
+// Signs a job delivery the way QStash does: HS256 JWT, issuer Upstash, sub = URL, body = unpadded base64url SHA-256.
+const JOB_URL = 'https://worker/jobs/process-assessment';
+function qstashSignature(url: string, body: string, key = TEST_QSTASH_KEY): string {
+  const b64 = (buf: Buffer) => buf.toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64(Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
+  const payload = b64(Buffer.from(JSON.stringify({
+    iss: 'Upstash', sub: url, iat: now, nbf: now, exp: now + 300,
+    body: b64(createHash('sha256').update(body).digest()),
+  })));
+  return `${header}.${payload}.${b64(createHmac('sha256', key).update(`${header}.${payload}`).digest())}`;
+}
+function signedJobRequest(body: string, signature = qstashSignature(JOB_URL, body)): Request {
+  return new Request(JOB_URL, { method: 'POST', headers: { ...WEBHOOK_HEADERS, 'upstash-signature': signature }, body });
+}
 const WEBHOOK_HEADERS = { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': TEST_TELEGRAM_SECRET };
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
 
@@ -80,10 +98,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
   it('POST /jobs/process-assessment runs full pipeline and delivers remediation packs', async () => {
     const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
 
-    const req = new Request('https://worker/jobs/process-assessment', {
-      method: 'POST',
-      headers: WEBHOOK_HEADERS,
-      body: JSON.stringify({
+    const req = signedJobRequest(JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
         guardianId: 'guardian_987654', // uploader chat = guardian_<chatId>, must be a registered guardian (ADR-006)
@@ -93,7 +108,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
         termWeek: 2,
         schoolId: 'asten-college',
       }),
-    });
+    );
 
     const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
@@ -259,10 +274,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
 
     // Stage 1: Assessment processed without auto-compile
-    const reqStage1 = new Request('https://worker/jobs/process-assessment', {
-      method: 'POST',
-      headers: WEBHOOK_HEADERS,
-      body: JSON.stringify({
+    const reqStage1 = signedJobRequest(JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
         guardianId: 'guardian_987654', // uploader chat = guardian_<chatId>, must be a registered guardian (ADR-006)
@@ -271,7 +283,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
         termWeek: 8,
         autoCompileSprint: false,
       }),
-    });
+    );
 
     const resStage1 = await worker.fetch(reqStage1, ENV, {} as any);
     expect(resStage1.status).toBe(200);
@@ -419,3 +431,23 @@ describe('Telegram webhook secret check (fail closed)', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('QStash job delivery authentication (fail closed)', () => {
+  const body = JSON.stringify({ jobName: 'intake-expire', payload: { token: 'none0000000000000000000', chatId: '1' } });
+
+  it('rejects a job with no Upstash-Signature header with 401', async () => {
+    const req = new Request(JOB_URL, { method: 'POST', headers: WEBHOOK_HEADERS, body });
+    expect((await worker.fetch(req, ENV, {} as any)).status).toBe(401);
+  });
+
+  it('rejects a job signed with the wrong key with 401', async () => {
+    const req = signedJobRequest(body, qstashSignature(JOB_URL, body, 'wrong-key'));
+    expect((await worker.fetch(req, ENV, {} as any)).status).toBe(401);
+  });
+
+  it('rejects every job when no signing key is configured, even with a signature', async () => {
+    const req = signedJobRequest(body);
+    expect((await worker.fetch(req, { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET }, {} as any)).status).toBe(401);
+  });
+});
+

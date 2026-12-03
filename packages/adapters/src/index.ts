@@ -6,6 +6,7 @@ export * from './storage/StorageFactory.js';
 
 // Queue
 export * from './queue/QStashQueueAdapter.js';
+export * from './queue/QStashDelivery.js';
 export * from './queue/DirectExecutionQueueAdapter.js';
 export * from './queue/QueueFactory.js';
 

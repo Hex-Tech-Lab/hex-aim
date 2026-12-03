@@ -3,10 +3,11 @@ import { decideIntakeIdentity, type IntakeIdentityRegistry } from '../src/identi
 
 const LARA = 'stu_aaaaaaaaaaaa';
 const MAYA = 'stu_bbbbbbbbbbbb';
-const PARENT = 'guardian_1001';
+const PARENT = 'guardian_1001'; // shared guardian: Lara and Maya are both linked to this account
 const OTHER_PARENT = 'guardian_2002';
+const SOLO_PARENT = 'guardian_3003'; // one child only
 
-// Fake registry: Lara Bakri and Maya Bakri, each linked to one parent.
+// Fake registry: Lara Bakri and Maya Bakri share PARENT; the solo parent has one child.
 const registry: IntakeIdentityRegistry = {
   matchName(input) {
     const clean = input.trim();
@@ -20,14 +21,29 @@ const registry: IntakeIdentityRegistry = {
   guardianIds(studentId) {
     return studentId === LARA || studentId === MAYA ? [PARENT] : [];
   },
+  guardianChildIds(guardianId) {
+    if (guardianId === PARENT) return [LARA, MAYA];
+    return [];
+  },
+};
+
+const solo: IntakeIdentityRegistry = {
+  ...registry,
+  guardianChildIds: (guardianId) => (guardianId === SOLO_PARENT ? [LARA] : []),
+  guardianIds: (studentId) => (studentId === LARA ? [SOLO_PARENT] : []),
 };
 
 const thresholds = { minConfidence: 0.6, firstNameMinConfidence: 0.9 };
 
 describe('decideIntakeIdentity (ADR-006 identity gates)', () => {
-  it('accepts a full name read at or above the minimum confidence, from the linked parent', () => {
-    expect(decideIntakeIdentity({ handwrittenName: 'Lara Bakri', handwrittenConfidence: 0.6, guardianId: PARENT }, thresholds, registry))
+  it('accepts a full name read at or above the minimum confidence when the guardian has one child', () => {
+    expect(decideIntakeIdentity({ handwrittenName: 'Lara Bakri', handwrittenConfidence: 0.6, guardianId: SOLO_PARENT }, thresholds, solo))
       .toEqual({ kind: 'accept', studentId: LARA });
+  });
+
+  it('asks the parent to confirm a handwritten name on a shared account, even at high confidence', () => {
+    expect(decideIntakeIdentity({ handwrittenName: 'Lara Bakri', handwrittenConfidence: 0.99, guardianId: PARENT }, thresholds, registry))
+      .toEqual({ kind: 'confirm', studentId: LARA, allowedStudentIds: [LARA, MAYA] });
   });
 
   it('rejects a low-confidence name even when the full name matches', () => {
@@ -45,7 +61,7 @@ describe('decideIntakeIdentity (ADR-006 identity gates)', () => {
   it('rejects a first name alone unless its confidence reaches the first-name threshold', () => {
     expect(decideIntakeIdentity({ handwrittenName: 'Lara', handwrittenConfidence: 0.8, guardianId: PARENT }, thresholds, registry))
       .toEqual({ kind: 'reject', code: 'first_name_only' });
-    expect(decideIntakeIdentity({ handwrittenName: 'Lara', handwrittenConfidence: 0.95, guardianId: PARENT }, thresholds, registry))
+    expect(decideIntakeIdentity({ handwrittenName: 'Lara', handwrittenConfidence: 0.95, guardianId: SOLO_PARENT }, thresholds, solo))
       .toEqual({ kind: 'accept', studentId: LARA });
   });
 
@@ -62,12 +78,12 @@ describe('decideIntakeIdentity (ADR-006 identity gates)', () => {
   });
 
   it('reports an ambiguous first name as ambiguous', () => {
-    const ambiguous: IntakeIdentityRegistry = { matchName: () => ({ kind: 'ambiguous' }), guardianIds: () => [PARENT] };
+    const ambiguous: IntakeIdentityRegistry = { matchName: () => ({ kind: 'ambiguous' }), guardianIds: () => [PARENT], guardianChildIds: () => [LARA, MAYA] };
     expect(decideIntakeIdentity({ handwrittenName: 'Lara', handwrittenConfidence: 0.99, guardianId: PARENT }, thresholds, ambiguous))
       .toEqual({ kind: 'reject', code: 'ambiguous_name' });
   });
 
-  it('accepts a caller studentId (id or full name) without a handwriting confidence, but checks the guardian', () => {
+  it('accepts an explicit caller studentId (id or full name) without asking to confirm, but checks the guardian', () => {
     expect(decideIntakeIdentity({ callerStudentId: LARA, guardianId: PARENT }, thresholds, registry))
       .toEqual({ kind: 'accept', studentId: LARA });
     expect(decideIntakeIdentity({ callerStudentId: 'Maya Bakri', guardianId: PARENT }, thresholds, registry))
@@ -78,6 +94,18 @@ describe('decideIntakeIdentity (ADR-006 identity gates)', () => {
 
   it('never accepts a caller-supplied bare first name, even when it is unique', () => {
     expect(decideIntakeIdentity({ callerStudentId: 'Lara', guardianId: PARENT }, thresholds, registry))
+      .toEqual({ kind: 'reject', code: 'unregistered_name' });
+  });
+
+  it('accepts the child the parent chose on the buttons, even when the handwriting read another child', () => {
+    expect(decideIntakeIdentity({ handwrittenName: 'Lara Bakri', handwrittenConfidence: 0.99, guardianId: PARENT, confirmedStudentId: MAYA }, thresholds, registry))
+      .toEqual({ kind: 'accept', studentId: MAYA });
+  });
+
+  it('still checks the guardian on a confirmed choice, and rejects an unknown id', () => {
+    expect(decideIntakeIdentity({ guardianId: OTHER_PARENT, confirmedStudentId: MAYA }, thresholds, registry))
+      .toEqual({ kind: 'reject', code: 'not_guardian' });
+    expect(decideIntakeIdentity({ guardianId: PARENT, confirmedStudentId: 'stu_zzzzzzzzzzzz' }, thresholds, registry))
       .toEqual({ kind: 'reject', code: 'unregistered_name' });
   });
 

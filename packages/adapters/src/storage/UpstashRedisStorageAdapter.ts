@@ -1,6 +1,8 @@
 import { Redis } from '@upstash/redis';
 import { dedupeAssessments, getStudentRegistry, normaliseLmsSnapshot } from '@hex-aim/core';
 import type {
+  IPendingIntakeStore,
+  PendingIntakeRecord,
   LmsSnapshot,
   IStoragePort,
   Student,
@@ -20,7 +22,7 @@ export interface UpstashRedisConfig {
   prefix?: string;
 }
 
-export class UpstashRedisStorageAdapter implements IStoragePort {
+export class UpstashRedisStorageAdapter implements IStoragePort, IPendingIntakeStore {
   private redis: Redis;
   private prefix: string;
 
@@ -45,6 +47,22 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
 
   public async saveLmsProgress(snapshot: LmsSnapshot): Promise<void> {
     await this.redis.set(this.k('lms:progress'), snapshot);
+  }
+
+  public async savePendingIntake(record: PendingIntakeRecord, ttlSeconds: number): Promise<void> {
+    await this.redis.set(this.k(`pending_intake:${record.token}`), record, { ex: ttlSeconds });
+  }
+
+  public async getPendingIntake(token: string): Promise<PendingIntakeRecord | null> {
+    return await this.redis.get<PendingIntakeRecord>(this.k(`pending_intake:${token}`));
+  }
+
+  public async claimPendingIntake(token: string): Promise<PendingIntakeRecord | null> {
+    return await this.redis.getdel<PendingIntakeRecord>(this.k(`pending_intake:${token}`));
+  }
+
+  public async releaseFileHash(guardianId: string, hash: string): Promise<void> {
+    await this.redis.del(this.k(`seen_files:${guardianId}:${hash}`));
   }
 
   public async getStudent(id: string): Promise<Student | null> {
@@ -221,7 +239,7 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
     );
   }
 
-  public async addIntakeBatchItem(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void> {
+  public async addIntakeBatchItem(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }): Promise<void> {
     await this.redis.rpush(this.k(`intake_batch:${batchId}`), item);
     await this.redis.expire(this.k(`intake_batch:${batchId}`), 3600);
     await this.redis.set(this.k(`intake_last_seen:${batchId}`), Date.now(), { ex: 3600 });
@@ -232,7 +250,7 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
     return ts ? Number(ts) : 0;
   }
 
-  public async getIntakeBatchItems(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number }>> {
+  public async getIntakeBatchItems(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }>> {
     const items = await this.redis.lrange<any>(this.k(`intake_batch:${batchId}`), 0, -1);
     return items || [];
   }

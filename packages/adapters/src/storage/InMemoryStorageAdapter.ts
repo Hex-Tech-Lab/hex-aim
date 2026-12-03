@@ -1,4 +1,6 @@
 import type {
+  IPendingIntakeStore,
+  PendingIntakeRecord,
   IStoragePort,
   Student,
   Guardian,
@@ -11,7 +13,7 @@ import type {
   GuardianStrikeRecord
 } from '@hex-aim/types';
 
-export class InMemoryStorageAdapter implements IStoragePort {
+export class InMemoryStorageAdapter implements IStoragePort, IPendingIntakeStore {
   private students = new Map<string, Student>();
   private guardians = new Map<string, Guardian>();
   private assessments = new Map<string, AssessmentSubmission[]>();
@@ -21,6 +23,33 @@ export class InMemoryStorageAdapter implements IStoragePort {
   private strikes = new Map<string, GuardianStrikeRecord>();
   private seenFiles = new Map<string, { filename?: string; sprintId?: string; timestamp: string }>();
   private canonicalMasters = new Map<string, CanonicalAssessmentMaster>();
+
+  private readonly pendingIntakes = new Map<string, { record: PendingIntakeRecord; expiresAt: number }>();
+
+  public async savePendingIntake(record: PendingIntakeRecord, ttlSeconds: number): Promise<void> {
+    this.pendingIntakes.set(record.token, { record: { ...record }, expiresAt: Date.now() + ttlSeconds * 1000 });
+  }
+
+  public async getPendingIntake(token: string): Promise<PendingIntakeRecord | null> {
+    const entry = this.pendingIntakes.get(token);
+    if (!entry) return null;
+    if (Date.now() >= entry.expiresAt) {
+      this.pendingIntakes.delete(token);
+      return null;
+    }
+    return entry.record;
+  }
+
+  public async releaseFileHash(guardianId: string, hash: string): Promise<void> {
+    this.seenFiles.delete(`${guardianId}:${hash}`);
+  }
+
+  public async claimPendingIntake(token: string): Promise<PendingIntakeRecord | null> {
+    const entry = this.pendingIntakes.get(token);
+    this.pendingIntakes.delete(token); // synchronous: a second claim finds nothing
+    if (!entry || Date.now() >= entry.expiresAt) return null;
+    return entry.record;
+  }
 
   public async getStudent(id: string): Promise<Student | null> {
     return this.students.get(id) || null;
@@ -169,15 +198,15 @@ export class InMemoryStorageAdapter implements IStoragePort {
     return this.seenFiles.get(`${guardianId}:${hash}`) || null;
   }
 
-  private intakeBatches = new Map<string, Array<{ url: string; fileUniqueId: string; messageId?: number }>>();
+  private intakeBatches = new Map<string, Array<{ url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }>>();
 
-  public async addIntakeBatchItem(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void> {
+  public async addIntakeBatchItem(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }): Promise<void> {
     const list = this.intakeBatches.get(batchId) || [];
     list.push(item);
     this.intakeBatches.set(batchId, list);
   }
 
-  public async getIntakeBatchItems(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number }>> {
+  public async getIntakeBatchItems(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }>> {
     return this.intakeBatches.get(batchId) || [];
   }
 

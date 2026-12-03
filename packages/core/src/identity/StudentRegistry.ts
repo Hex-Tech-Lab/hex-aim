@@ -215,6 +215,11 @@ export class StudentRegistry {
     return this.get(studentId).parentTitle ?? this.defaultParentTitle;
   }
 
+  /** Every student this guardian is linked to. A shared guardian (a household with two children) has more than one. */
+  guardianChildIds(guardianId: string): string[] {
+    return [...this.byId.values()].filter((e) => (e.guardianIds ?? []).includes(guardianId)).map((e) => e.id);
+  }
+
   guardianIds(studentId: string): string[] {
     return [...(this.get(studentId).guardianIds ?? [])];
   }

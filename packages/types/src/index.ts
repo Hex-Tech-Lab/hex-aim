@@ -283,6 +283,30 @@ export interface LmsSnapshot {
   records: LmsRecord[];
 }
 
+/** An intake held until a parent confirms which child it belongs to (ADR-006). Expires after its TTL. */
+export interface PendingIntakeRecord {
+  token: string;
+  chatId: string;
+  guardianId: string;
+  allowedStudentIds: string[];
+  payload: Record<string, unknown>;
+  createdAt: string; // UTC ISO timestamp with milliseconds
+}
+
+/**
+ * Held-intake storage (ADR-006). Separate from IStoragePort so existing port implementers stay valid.
+ * Only adapters that persist across requests implement it.
+ */
+export interface IPendingIntakeStore {
+  savePendingIntake(record: PendingIntakeRecord, ttlSeconds: number): Promise<void>;
+  /** Reads a held intake without removing it. */
+  getPendingIntake(token: string): Promise<PendingIntakeRecord | null>;
+  /** Atomically removes and returns the held intake. A second claim, or a claim after expiry, returns null. */
+  claimPendingIntake(token: string): Promise<PendingIntakeRecord | null>;
+  /** Forgets a photo's duplicate mark, so a resent photo is not flagged as a duplicate after its intake was never stored. */
+  releaseFileHash(guardianId: string, hash: string): Promise<void>;
+}
+
 export interface IStoragePort {
   getStudent(id: string): Promise<Student | null>;
   saveStudent(student: Student): Promise<void>;
@@ -319,8 +343,8 @@ export interface IStoragePort {
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
 
   // Multi-Image Album / Batch Buffer Methods
-  addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void>;
-  getIntakeBatchItems?(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number }>>;
+  addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }): Promise<void>;
+  getIntakeBatchItems?(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }>>;
   clearIntakeBatch?(batchId: string): Promise<void>;
   getIntakeLastSeen?(batchId: string): Promise<number>;
 

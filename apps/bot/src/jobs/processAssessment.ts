@@ -19,6 +19,13 @@ import type {
   Student
 } from '@hex-aim/types';
 import { decideIntakeIdentity, displayNameAt, getStudentRegistry, studentIdAt, type IntakeRejectCode } from '@hex-aim/core';
+import { QueueFactory } from '@hex-aim/adapters';
+import { randomBytes } from 'node:crypto';
+import type { IVisionExtractionPort } from '@hex-aim/types';
+import { getChatLanguage } from '../chatLanguage.js';
+import { pendingIntakeStore, redactBotToken, releaseHeldFingerprints, restoreBotToken } from './pendingIntakeStore.js';
+import { confirmationKeyboard } from '../keyboards.js';
+import { intakeCopy } from './intakeCopy.js';
 import { publicUrl } from '../publicUrl.js';
 
 /** Neutral profile for a registry entry with no clinical detail. The sprint duration comes from settings, not code. */
@@ -31,9 +38,14 @@ function neutralNeuroProfile(): StudentNeuroProfile {
   };
 }
 
+type IntakeExtraction = Awaited<ReturnType<IVisionExtractionPort['extractAssessment']>>;
+
 export interface ProcessAssessmentPayload {
   studentId?: string;
   guardianId?: string;
+  confirmedStudentId?: string; // set by the confirmation buttons: the parent's choice of child
+  precomputedExtraction?: IntakeExtraction;
+  dedupFingerprints?: string[]; // one per image, aligned with imageUrls: released if the intake is never stored // a held intake reuses the vision read taken at hold time (Telegram file URLs expire in about an hour)
   chatId: string;
   imageUrls: string[];
   subjectId?: string;
@@ -57,6 +69,62 @@ export const UNRESOLVED_STUDENT_REPLY =
   `⚠️ <b>Intake not saved:</b> this worksheet could not be matched to a registered student, so nothing was stored.\n` +
   `Please resend the pages with the student's name written on the first page, ` +
   `or use <code>/edit [name] Week [N]</code> with a registered name.`;
+
+/** Raised after the parent is asked which child a worksheet belongs to. Nothing is stored until they confirm. */
+export class IntakeAwaitingConfirmationError extends UnresolvedStudentError {
+  constructor(public readonly token: string) {
+    super('awaiting_confirmation');
+    this.name = 'IntakeAwaitingConfirmationError';
+  }
+}
+
+/**
+ * Holds the intake until the parent picks a child. Nothing is stored yet. The record keeps no bot token
+ * (redacted), expires after intake.confirm.ttl_seconds, and two QStash jobs follow it up: a reminder, and
+ * the expiry notice. If setup fails, the held record is removed so nothing lingers silently.
+ */
+async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allowedStudentIds: string[], extraction: IntakeExtraction): Promise<never> {
+  const storage = pendingIntakeStore(StorageFactory.getStorage());
+  const messaging = MessagingFactory.getMessaging();
+  const settings = SettingsManager.getInstance();
+  const token = randomBytes(16).toString('base64url'); // 128 bits; callback_data stays under Telegram's 64-byte limit
+  const ttlSeconds = settings.get<number>('intake.confirm.ttl_seconds');
+  const reminderSeconds = settings.get<number>('intake.confirm.reminder_seconds');
+  const graceSeconds = settings.get<number>('intake.confirm.grace_seconds');
+  const botToken = settings.get<string>('TELEGRAM_BOT_TOKEN', '');
+  const lang = await getChatLanguage(storage, payload.chatId);
+  const copy = intakeCopy(lang);
+
+  await storage.savePendingIntake({
+    token,
+    chatId: payload.chatId,
+    guardianId: payload.guardianId ?? '',
+    allowedStudentIds,
+    payload: { ...payload, imageUrls: payload.imageUrls.map((url) => redactBotToken(url, botToken)), precomputedExtraction: extraction } as unknown as Record<string, unknown>,
+    createdAt: new Date().toISOString(),
+  }, ttlSeconds + graceSeconds);
+
+  try {
+    const queue = QueueFactory.getQueue();
+    await queue.enqueueJob('intake-reminder', { token, chatId: payload.chatId }, reminderSeconds);
+    await queue.enqueueJob('intake-expire', { token, chatId: payload.chatId }, ttlSeconds);
+    await messaging.sendMessage(
+      payload.chatId,
+      copy.ask,
+      undefined,
+      confirmationKeyboard(token, allowedStudentIds, lang, copy.cancel),
+    );
+  } catch (err) {
+    // Setup failed: do not leave a held intake nobody will be told about. A cleanup failure must not hide the original error.
+    await storage.claimPendingIntake(token).catch((cleanupErr) => console.error('[processAssessment] held-intake cleanup failed:', cleanupErr));
+    await releaseHeldFingerprints(storage, payload.guardianId ?? '', payload.dedupFingerprints).catch((releaseErr) => console.error('[processAssessment] releasing duplicate marks failed:', releaseErr));
+    await messaging.sendMessage(payload.chatId, copy.setupFailed).catch((sendErr) => console.error('[processAssessment] setup-failed notice not delivered:', sendErr));
+    console.error('[processAssessment] could not set up the held intake; it was removed. Nothing was stored.', err);
+    throw err;
+  }
+  console.log(`[processAssessment] intake held for parent confirmation (${allowedStudentIds.length} children on this account). Nothing was stored.`);
+  throw new IntakeAwaitingConfirmationError(token);
+}
 
 /** Reply per rejection code. Names are never echoed; each reply says what the parent should do next. */
 export const INTAKE_REJECT_REPLIES: Record<IntakeRejectCode, string> = {
@@ -85,7 +153,7 @@ async function rejectUnresolvedIntake(chatId: string, code: IntakeRejectCode): P
  */
 async function resolveIntakeStudent(
   payload: ProcessAssessmentPayload,
-  extraction: { detectedStudentName?: string; detectedStudentNameConfidence?: number },
+  extraction: IntakeExtraction,
 ): Promise<string> {
   const settings = SettingsManager.getInstance();
   const decision = decideIntakeIdentity(
@@ -94,6 +162,7 @@ async function resolveIntakeStudent(
       handwrittenConfidence: extraction.detectedStudentNameConfidence,
       callerStudentId: payload.studentId,
       guardianId: payload.guardianId,
+      confirmedStudentId: payload.confirmedStudentId,
     },
     {
       minConfidence: settings.get<number>('intake.identity.min_confidence'),
@@ -101,7 +170,11 @@ async function resolveIntakeStudent(
     },
     getStudentRegistry(),
   );
-  if (decision.kind === 'reject') return rejectUnresolvedIntake(payload.chatId, decision.code);
+  if (decision.kind === 'reject') {
+    await releaseHeldFingerprints(StorageFactory.getStorage(), payload.guardianId ?? '', payload.dedupFingerprints);
+    return rejectUnresolvedIntake(payload.chatId, decision.code);
+  }
+  if (decision.kind === 'confirm') return requestIntakeConfirmation(payload, decision.allowedStudentIds, extraction);
   return decision.studentId;
 }
 
@@ -202,7 +275,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   const schoolId = payload.schoolId || defaultSchool;
 
   // 1. Run Vision Extraction (OpenRouter AI Multimodal)
-  const extraction = await vision.extractAssessment(payload.imageUrls, {
+  const extraction = payload.precomputedExtraction ?? await vision.extractAssessment(payload.imageUrls.map((url) => restoreBotToken(url, settings.get<string>('TELEGRAM_BOT_TOKEN', ''))), {
     studentId: payload.studentId ?? '',
     subjectId: payload.subjectId || 'auto',
     yearGroup: payload.yearGroup || defaultYearGroup,
@@ -263,7 +336,8 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
       totalScore: extraction.totalScore,
       percentage,
       items: extraction.items,
-      sourceImageUrls: payload.imageUrls,
+      // Stored without the bot token: Telegram file URLs carry it in the path. Nothing reads these URLs for display.
+      sourceImageUrls: payload.imageUrls.map((url) => redactBotToken(url, settings.get<string>('TELEGRAM_BOT_TOKEN', ''))),
     }
   );
 
@@ -410,10 +484,12 @@ export async function processBatchAssessmentJob(payload: {
   chatId: string;
   guardianId: string;
   imageUrls: string[];
+  dedupFingerprints?: string[];
   schoolId?: string;
 }): Promise<void> {
   const messaging = MessagingFactory.getMessaging();
   const totalCount = payload.imageUrls.length;
+  const fingerprintByUrl = new Map(payload.imageUrls.map((url, i) => [url, payload.dedupFingerprints?.[i] ?? ''] as const));
 
   let slot1Images: string[] = [];
   let slot2Images: string[] = [];
@@ -452,7 +528,7 @@ Return strict JSON matching this schema:
         ];
 
         for (let i = 0; i < payload.imageUrls.length; i++) {
-          const rawUrl = payload.imageUrls[i];
+          const rawUrl = payload.imageUrls[i] ? restoreBotToken(payload.imageUrls[i] as string, SettingsManager.getInstance().get<string>('TELEGRAM_BOT_TOKEN', '')) : undefined;
           if (!rawUrl) continue;
           let finalUrl = rawUrl;
           if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
@@ -565,28 +641,40 @@ Return strict JSON matching this schema:
   }
 
   // 3. Deliver Student A's Printable Sprint Pack & Parent Guide
+  // A slot that is held for confirmation or rejected has already messaged the parent. The other child's slot still runs.
+  const runSlot = async (run: () => Promise<unknown>): Promise<void> => {
+    try {
+      await run();
+    } catch (err) {
+      if (err instanceof UnresolvedStudentError) return;
+      throw err;
+    }
+  };
+
   if (slot1Images.length > 0) {
-    await processAssessmentJob({
+    await runSlot(() => processAssessmentJob({
       chatId: payload.chatId,
       guardianId: payload.guardianId,
       imageUrls: slot1Images,
+      dedupFingerprints: slot1Images.map((url) => fingerprintByUrl.get(url) ?? ''),
       studentId: studentIdAt(1),
       subjectId: batchSubject,
       termWeek: batchWeek,
       skipMenu: slot2Images.length > 0, // only show menu after slot 2
-    });
+    }));
   }
 
   // 4. Deliver Student B's Printable Sprint Pack & Parent Guide
   if (slot2Images.length > 0) {
-    await processAssessmentJob({
+    await runSlot(() => processAssessmentJob({
       chatId: payload.chatId,
       guardianId: payload.guardianId,
       imageUrls: slot2Images,
+      dedupFingerprints: slot2Images.map((url) => fingerprintByUrl.get(url) ?? ''),
       studentId: studentIdAt(2),
       subjectId: batchSubject,
       termWeek: batchWeek,
       skipMenu: false, // show menu at conclusion of entire batch!
-    });
+    }));
   }
 }

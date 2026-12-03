@@ -1,8 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { redisKey } from '@hex-aim/core';
-import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter } from '@hex-aim/adapters';
+import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter, verifyQStashDelivery } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
-import { processAssessmentJob, processBatchAssessmentJob, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { processAssessmentJob, processBatchAssessmentJob, IntakeAwaitingConfirmationError, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { handleIntakeLifecycleJob, IntakeLifecycleNotDueError } from './handlers/intakeConfirmation.js';
+import { redactBotToken } from './jobs/pendingIntakeStore.js';
 import { publicUrl } from './publicUrl.js';
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
@@ -24,6 +26,8 @@ export interface Env {
   PUBLIC_BASE_URL?: string;
   AGY_ACK_CHAT_ID?: string;
   QSTASH_TOKEN?: string;
+  QSTASH_CURRENT_SIGNING_KEY?: string; // verifies that a job delivery came from QStash
+  QSTASH_NEXT_SIGNING_KEY?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
@@ -525,9 +529,10 @@ export default {
           // Record this photo URL into the active intake batch
           if (storage.addIntakeBatchItem) {
             await storage.addIntakeBatchItem(activeBatchKey, {
-              url: resolvedImageUrl,
+              url: redactBotToken(resolvedImageUrl, env.TELEGRAM_BOT_TOKEN ?? ''),
               fileUniqueId,
               messageId,
+              fingerprint: IntakeDeduplicator.computeFingerprint(fileUniqueId, fileName, fileSize),
             });
           }
 
@@ -570,10 +575,12 @@ export default {
                 }
 
                 let batchImages: string[] = [resolvedImageUrl];
+                let batchFingerprints: string[] = [];
                 if (storage.getIntakeBatchItems) {
                   const items = await storage.getIntakeBatchItems(activeBatchKey);
                   if (items && items.length > 0) {
                     batchImages = items.map(it => it.url);
+                    batchFingerprints = items.map(it => it.fingerprint ?? '');
                   }
                 }
 
@@ -600,7 +607,8 @@ export default {
                     await queue.enqueueJob('process-assessment', {
                       chatId,
                       guardianId,
-                      imageUrls: chunk,
+                      imageUrls: chunk.map((url) => redactBotToken(url, env.TELEGRAM_BOT_TOKEN ?? '')),
+                      dedupFingerprints: batchFingerprints.slice(i, i + chunkSize),
                       schoolId: defaultSchool,
                       chunkIndex: Math.floor(i / chunkSize) + 1,
                       totalChunks,
@@ -611,6 +619,7 @@ export default {
                     chatId,
                     guardianId,
                     imageUrls: batchImages,
+                    dedupFingerprints: batchFingerprints,
                     schoolId: defaultSchool,
                   });
                 } else {
@@ -619,6 +628,7 @@ export default {
                     guardianId,
                     chatId,
                     imageUrls: batchImages,
+                    dedupFingerprints: batchFingerprints,
                     subjectId: settings.get<string>('curriculum.default_subject'),
                     yearGroup: settings.get<string>('curriculum.default_year_group'),
                     termWeek: settings.get<number>('curriculum.default_term_week'),
@@ -674,7 +684,32 @@ export default {
     // QStash Callback Endpoint
     if (url.pathname === '/jobs/process-assessment' && request.method === 'POST') {
       try {
-        const body = await request.json() as any;
+        // Authenticate before parsing: only QStash may trigger a job (fail closed).
+        const rawBody = await request.text();
+        const deliveryAuthorised = await verifyQStashDelivery(request.headers.get('upstash-signature'), rawBody, request.url, {
+          currentSigningKey: env.QSTASH_CURRENT_SIGNING_KEY,
+          nextSigningKey: env.QSTASH_NEXT_SIGNING_KEY,
+        });
+        if (!deliveryAuthorised) {
+          console.error('[Worker] job delivery rejected: Upstash-Signature missing or invalid, or no signing key configured (401 Unauthorized, fail closed)');
+          return new Response('Unauthorized', { status: 401 });
+        }
+        const body = JSON.parse(rawBody) as any;
+        if (body.jobName === 'intake-reminder' || body.jobName === 'intake-expire') {
+          let outcome: 'sent' | 'noop';
+          try {
+            outcome = await handleIntakeLifecycleJob(body.jobName, body.payload ?? {}, {
+              storage: StorageFactory.getStorage(),
+              messaging: MessagingFactory.getMessaging(),
+            });
+          } catch (err) {
+            if (err instanceof IntakeLifecycleNotDueError) {
+              return new Response(JSON.stringify({ ok: false, retry: 'not_due' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+            }
+            throw err;
+          }
+          return new Response(JSON.stringify({ ok: true, outcome }), { headers: { 'Content-Type': 'application/json' } });
+        }
         const payload: ProcessAssessmentPayload = body.payload || body;
         const result = await processAssessmentJob({
           autoCompileSprint: true,
@@ -687,7 +722,7 @@ export default {
       } catch (err) {
         if (err instanceof UnresolvedStudentError) {
           // Permanent rejection, already logged and answered in chat. 200 stops QStash retrying an intake that can never resolve.
-          return new Response(JSON.stringify({ ok: false, rejected: 'unresolved_student' }), {
+          return new Response(JSON.stringify({ ok: false, rejected: err instanceof IntakeAwaitingConfirmationError ? 'awaiting_confirmation' : 'unresolved_student' }), {
             headers: { 'Content-Type': 'application/json' },
           });
         }
