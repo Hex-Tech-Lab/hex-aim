@@ -1,0 +1,184 @@
+packages/core/src/identity/StudentIdentityVault.ts
+  s_99ed77941625bd::t_70b22bb181313a 2,5-10,15,25-27,30,33
+  s_99ed77941625bd::t_cf057fc853711c 35-40,42-46
+packages/core/src/school/SchoolMisSyncEngine.ts
+  s_99ed77941625bd::t_855f6411df9363 8
+  s_99ed77941625bd::t_935a7035f59779 58-59,61,74,77-78,80,92,95-96
+packages/core/src/decay/CognitiveDecayEngine.ts
+  s_99ed77941625bd::t_27706f629e4c67 7
+  s_99ed77941625bd::t_fcd0d9085ff465 12,14-16,22-24,139,145,148,159,170,181,193,196,207,218
+packages/core/src/intake/PilotBatchIngestor.ts
+  s_99ed77941625bd::t_7207bfc3e5a61a 10-11
+  s_99ed77941625bd::t_b963cc8daf2751 113,118-120,128-129,132,135-140
+packages/core/src/workload/WorkloadBalancerEngine.ts
+  s_99ed77941625bd::t_bed7369d9647fe 6
+  s_99ed77941625bd::t_bd8a871cd34f89 38
+  s_99ed77941625bd::t_c8ec30ceea5154 163
+packages/core/src/voice/SocraticVoiceEngine.ts
+  s_99ed77941625bd::t_7c11ad9fc3f482 8
+  s_99ed77941625bd::t_b15c9d62b398e3 9,155,160,346,348
+packages/core/src/institutional/TeacherPortalEngine.ts
+  s_99ed77941625bd::t_9156f923a6d20a 6
+  s_99ed77941625bd::t_250a39aacc8f9a 50,58,74,88-89,97-98,106-107,115-116,124-125
+packages/core/src/identity/DynamicPresentationHydrator.ts
+  s_99ed77941625bd::t_7022003411f5af 3
+  s_99ed77941625bd::t_6624b4e9f2eee1 1,14-24,38-39,41-43,46,67-68,70-72
+.gitignore
+  s_99ed77941625bd::t_5f73c9745ee1ba 41-45
+apps/bot/src/handlers/callbackHandler.ts
+  s_99ed77941625bd::t_8a89da3d353c4c 6,69-76,86-87,89,93,98,105-106,117-118,136-137,139-140,146,158,188,195,211,215,237-240,243-246,255-260,262
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_75902f3ba83bd5 18,21-31,66-67,70,73-74,144,150-152,154,156,170,173,176-177,362-365,384-385,388-389,392-393,447-448,450-451,453-454,469-471,484,486,489,491,494,496,499,501,511-512,516-517,520,524-525,529-530
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_abd63788999cc5 12-13,290-291,305-306,375-376,394
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_465a2f97a85acd 82,133,135,149-150,156,165-175,181,190-196,219,221-222,259,274,287,313,326
+apps/bot/vitest.config.ts
+  s_99ed77941625bd::t_7eaf49c49729f4 1-9
+apps/web/src/compileStaticPages.ts
+  s_99ed77941625bd::t_b75e58bfa5413d 8-9,30-31,49,105,110,113
+apps/web/src/server.ts
+  s_99ed77941625bd::t_ee271f38920307 10-11,86-87,89,103-104,106,121,137,192-193,195,242,260-261,267,270,276,285,288,294,311,337,350,364,379,388,428-429,460-463,500-503,523,549,569,609,644,658,671,715-716,738,776,799,875-907
+apps/web/src/studentContext.ts
+  s_99ed77941625bd::t_a82022a52ad5fa 1-122
+apps/web/src/ui/dashboardHtml.ts
+  s_99ed77941625bd::t_80a7783f35c873 7,10-13,111,118,175,178,182,189,192,196,203,210,217,224,231,238,310-312,342-344,359-360,374-376,405-407,436-438,485,496,507,574,633,826,946,960,1014,1069,1077-1079,1108-1109,1115-1117,1165-1167,1175-1177,1374,1450,1610
+apps/web/src/ui/dashboardStyles.ts
+  s_99ed77941625bd::t_1574853edd2b6e 1,3-6,616-617,619,626
+apps/web/src/ui/examSimulationHtml.ts
+  s_99ed77941625bd::t_8cb3218dad006d 4,6-13,22
+apps/web/src/ui/tabBlankTemplates.ts
+  s_99ed77941625bd::t_afd4e5e2199f9f 1,3-6,64,71-72,75,120-121,124,170,197,224,314
+apps/web/src/ui/tabGapLedger.ts
+  s_99ed77941625bd::t_3713f254a5cf9b 1,3-6,39,48,62,83-84,99,103-104,134,141,145-146,176,208,216,224,232,240,248,271,306,309
+apps/web/src/ui/tabStudentProgress.ts
+  s_99ed77941625bd::t_3c9e03f9791f65 1,3-6,15,292,295,319,329
+apps/web/src/ui/tabSubmissionsRegister.ts
+  s_99ed77941625bd::t_a0655c897f0bbb 1,3-6,69-73,104-105,111,207-208,214,288-289,295,320-321,327,338,345-348,353,359,369,374,380,390,395,401,411,416,422,432,469,593-597,643,665-676
+apps/web/src/ui/universalHeader.ts
+  s_99ed77941625bd::t_9252a37ca6b236 1,26-29,86,93,180-183
+apps/web/test/compileStaticPages.test.ts
+  s_99ed77941625bd::t_f68ab9d3036117 6-7,9-11,37-38,50-52
+apps/web/test/server.test.ts
+  s_99ed77941625bd::t_08c8b85c7a04ed 39-40,80-85,87-92,96,99,106,109,111,125,129,138-139,141,164-165,170-171,180,194,216,261,299-309,317,324,327-328,336,344,348,354,368,376,388
+apps/web/test/socraticAudio.test.ts
+  s_99ed77941625bd::t_57e6c8f046e1f6 47
+apps/web/vitest.config.ts
+  s_99ed77941625bd::t_c980c7a567fa92 1-9
+docs/ADR-006-OPAQUE-STUDENT-IDS.md
+  s_99ed77941625bd::t_60247f2a7ee729 1-89
+docs/migrations/opaque-id-migration-plan.md
+  s_99ed77941625bd::t_2301812d4dcec0 1-145
+packages/adapters/src/messaging/TelegramMessagingAdapter.ts
+  s_99ed77941625bd::t_bfa625bb8b07e9 2-3,99-100,103-104,107-108,126-127,130-131,134-135
+packages/adapters/src/vision/MockVisionAdapter.ts
+  s_99ed77941625bd::t_ce5c15f2794b9e 46
+packages/adapters/src/vision/OpenRouterVisionAdapter.ts
+  s_99ed77941625bd::t_cc8775449426b3 167
+packages/adapters/test/adapters.test.ts
+  s_99ed77941625bd::t_2e413e11de05e0 28,42,138
+packages/adapters/test/whatsappMessaging.test.ts
+  s_99ed77941625bd::t_d8b17f0fa75d44 21,44,49,72,97-99,104-105
+packages/adapters/vitest.config.ts
+  s_99ed77941625bd::t_afbdfae86e7725 1-9
+packages/core/src/archival/AssessmentArchiveEngine.ts
+  s_99ed77941625bd::t_108dc9b82e3996 9-10,21-27,206-207,209-210,212-213,215-216,218-219,223-226,228,231,242,250,267,284,303,306,323,342,345,362,381,384,401,420,423,434-435,442,459,470,478,495,512,532,534,569,615,617,630
+packages/core/src/compilers/CanonicalTemplateGenerator.ts
+  s_99ed77941625bd::t_2e85800a0715c8 60
+packages/core/src/compilers/GuidePdfCompiler.ts
+  s_99ed77941625bd::t_43c5762e085ab1 3,195
+packages/core/src/compilers/SprintPdfCompiler.ts
+  s_99ed77941625bd::t_56d8394ac750f7 3,290,428
+packages/core/src/curriculum/CurriculumTaxonomyService.ts
+  s_99ed77941625bd::t_178ba3bcf32cad 1,223
+packages/core/src/identity/StudentRegistry.ts
+  s_99ed77941625bd::t_cb5d21b9e1fc8a 1-266
+packages/core/src/identity/opaqueStudentId.ts
+  s_99ed77941625bd::t_3f097941d51ff4 1-44
+packages/core/src/identity/studentSlots.ts
+  s_99ed77941625bd::t_9fb65895fe6dd6 1-24
+packages/core/src/index.ts
+  s_99ed77941625bd::t_eee81de716164a 14-15,38
+packages/core/src/progress/familyOverview.ts
+  s_99ed77941625bd::t_e454a6f6c32891 2,16-17,25-28,53-56,58-59,64-67
+packages/core/src/progress/subjectOverview.ts
+  s_99ed77941625bd::t_f7961e7ecbf43d 5,81,98-99,102-103,106-107,109-110,112-113,116-119
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_8d623222ac59fe 78-79,85-91
+packages/core/src/simulation/ExamSimulationEngine.ts
+  s_99ed77941625bd::t_80bcf1077d5bd1 1,80
+packages/core/src/simulation/GenerativeMockEngine.ts
+  s_99ed77941625bd::t_07c5112a598804 11-12,217,388,429,489-490,493,496,502,508,514,520,522-524,537,545,578,680
+packages/core/src/socratic/PeerTeachingEngine.ts
+  s_99ed77941625bd::t_e7ec4774e6b35e 6-8,14-15,38,41-42,69-70,86-87,117,183-184,186-187,205-206,208-209
+packages/core/src/vision/SocraticInpaintingEngine.ts
+  s_99ed77941625bd::t_039e39e7ed8a8c 11,33,35,40,65
+packages/core/test/assessmentArchive.test.ts
+  s_99ed77941625bd::t_de8a1af4cdd89d 8-9,11-12,31,56,61,73-74,88,95
+packages/core/test/bilingualSocratic.test.ts
+  s_99ed77941625bd::t_748012cbdf5c73 7-8,23,42,94
+packages/core/test/bloomTaxonomy.test.ts
+  s_99ed77941625bd::t_b13730777fec6a 9
+packages/core/test/canonicalMaster.test.ts
+  s_99ed77941625bd::t_d118c900fb67bf 36,62,96-97,110,119-120,125-126,129-131,134,136,144,146-147,152-153,156-158,161-165
+packages/core/test/cognitiveDecay.test.ts
+  s_99ed77941625bd::t_88e8b4b108644b 7-9,11-13,15-16,20,23,27,36,51,67,70
+packages/core/test/cohortAnalytics.test.ts
+  s_99ed77941625bd::t_fa4933dd73d48b 31-33,38-39,53-54,68-69,97,100
+packages/core/test/curriculumGraph.test.ts
+  s_99ed77941625bd::t_aedb105b4f1f28 54-57,62-64,66-69,74-76
+packages/core/test/examSimulation.test.ts
+  s_99ed77941625bd::t_91ff9878f37364 30,50
+packages/core/test/familyAccess.test.ts
+  s_99ed77941625bd::t_a4b695b42c9d43 53,86
+packages/core/test/familyOverview.test.ts
+  s_99ed77941625bd::t_4d559158595599 5-8,11,13-15,29-30,33-36,53-57
+packages/core/test/generativeMock.test.ts
+  s_99ed77941625bd::t_df85c2f6ad39cc 10-18,20-24,29,35,53,67,80,84-86,88
+packages/core/test/identity.test.ts
+  s_99ed77941625bd::t_d7817a106337a5 1-7,9-28,31-34,37-39,42-46,48-51,54-64,66-69,72-75,77-78,80-84,86-89
+packages/core/test/inpainting.test.ts
+  s_99ed77941625bd::t_a7ef11bff47691 7-8,10,23-24,26,38
+packages/core/test/peerTeaching.test.ts
+  s_99ed77941625bd::t_7dd4c119e88da5 7-8,10,12-13,16-17,22,38-39,46,67
+packages/core/test/pilotBatchIngest.test.ts
+  s_99ed77941625bd::t_9ddffecf3994fd 78,80,84,97,99-100,111,113-114,117,119-120,123-124,126-127,149-150,152-156,158-160
+packages/core/test/privacyVault.test.ts
+  s_99ed77941625bd::t_d2f251a677a6db 8-16,20,27,30-32,36,52,61,64,66-68
+packages/core/test/schoolSync.test.ts
+  s_99ed77941625bd::t_bb691058fb6f75 21,36,42-43,45,48,59
+packages/core/test/socraticOral.test.ts
+  s_99ed77941625bd::t_736aa660d2fd19 13,22,32
+packages/core/test/socraticVoice.test.ts
+  s_99ed77941625bd::t_e7dd5f4c110d17 9,14-15,49,73,100,114
+packages/core/test/studentRegistry.test.ts
+  s_99ed77941625bd::t_92630f97490a27 1-201
+packages/core/test/subjectOverview.test.ts
+  s_99ed77941625bd::t_708495492e9012 14,16,33,35,45,51-52,72
+packages/core/test/taxonomy.test.ts
+  s_99ed77941625bd::t_c86744ad48a653 10
+packages/core/test/workloadBalancer.test.ts
+  s_99ed77941625bd::t_12b0b9364b3838 8-12,14,18,24,30,34,37
+packages/core/vitest.config.ts
+  s_99ed77941625bd::t_335ca30ae07b3e 1-9
+packages/types/src/index.ts
+  s_99ed77941625bd::t_a9c9bbad7dddd0 97-100,271,277,282,363,708-709
+tests/fixtures/studentRegistry.setup.ts
+  s_99ed77941625bd::t_c326268a51485c 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4396ef9a380d66aee5a100e11e50793e8b0e3469",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
