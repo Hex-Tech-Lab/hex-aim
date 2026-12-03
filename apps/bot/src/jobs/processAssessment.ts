@@ -70,6 +70,14 @@ export const UNRESOLVED_STUDENT_REPLY =
   `Please resend the pages with the student's name written on the first page, ` +
   `or use <code>/edit [name] Week [N]</code> with a registered name.`;
 
+/** Setup of a held intake failed. The parent has been told and the hold removed: a permanent outcome, not a retry. */
+export class IntakeSetupFailedError extends UnresolvedStudentError {
+  constructor() {
+    super('setup_failed');
+    this.name = 'IntakeSetupFailedError';
+  }
+}
+
 /** Raised after the parent is asked which child a worksheet belongs to. Nothing is stored until they confirm. */
 export class IntakeAwaitingConfirmationError extends UnresolvedStudentError {
   constructor(public readonly token: string) {
@@ -95,16 +103,16 @@ async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allo
   const lang = await getChatLanguage(storage, payload.chatId);
   const copy = intakeCopy(lang);
 
-  await storage.savePendingIntake({
-    token,
-    chatId: payload.chatId,
-    guardianId: payload.guardianId ?? '',
-    allowedStudentIds,
-    payload: { ...payload, imageUrls: payload.imageUrls.map((url) => redactBotToken(url, botToken)), precomputedExtraction: extraction } as unknown as Record<string, unknown>,
-    createdAt: new Date().toISOString(),
-  }, ttlSeconds + graceSeconds);
 
   try {
+    await storage.savePendingIntake({
+      token,
+      chatId: payload.chatId,
+      guardianId: payload.guardianId ?? '',
+      allowedStudentIds,
+      payload: { ...payload, imageUrls: payload.imageUrls.map((url) => redactBotToken(url, botToken)), precomputedExtraction: extraction } as unknown as Record<string, unknown>,
+      createdAt: new Date().toISOString(),
+    }, ttlSeconds + graceSeconds);
     const queue = QueueFactory.getQueue();
     await queue.enqueueJob('intake-reminder', { token, chatId: payload.chatId }, reminderSeconds);
     await queue.enqueueJob('intake-expire', { token, chatId: payload.chatId }, ttlSeconds);
@@ -120,7 +128,7 @@ async function requestIntakeConfirmation(payload: ProcessAssessmentPayload, allo
     await releaseHeldFingerprints(storage, payload.guardianId ?? '', payload.dedupFingerprints).catch((releaseErr) => console.error('[processAssessment] releasing duplicate marks failed:', releaseErr));
     await messaging.sendMessage(payload.chatId, copy.setupFailed).catch((sendErr) => console.error('[processAssessment] setup-failed notice not delivered:', sendErr));
     console.error('[processAssessment] could not set up the held intake; it was removed. Nothing was stored.', err);
-    throw err;
+    throw new IntakeSetupFailedError();
   }
   console.log(`[processAssessment] intake held for parent confirmation (${allowedStudentIds.length} children on this account). Nothing was stored.`);
   throw new IntakeAwaitingConfirmationError(token);
@@ -596,10 +604,21 @@ Return strict JSON matching this schema:
     }
   }
 
+  // Pages the AI assigned to neither child are not stored. Say so, and release their marks so a resend works.
+  const unassignedUrls = payload.imageUrls.filter((url) => !slot1Images.includes(url) && !slot2Images.includes(url));
+  if (unassignedUrls.length > 0) {
+    console.error(`[processBatchAssessmentJob] ${unassignedUrls.length} page(s) not assigned to a registered student. They were not stored.`);
+    const unassignedLang = await getChatLanguage(StorageFactory.getStorage(), payload.chatId);
+    await messaging.sendMessage(payload.chatId, intakeCopy(unassignedLang).unassignedPages(unassignedUrls.length));
+    await releaseHeldFingerprints(StorageFactory.getStorage(), payload.guardianId ?? '', unassignedUrls.map((url) => fingerprintByUrl.get(url) ?? ''))
+      .catch((releaseErr) => console.error('[processBatchAssessmentJob] releasing marks for unassigned pages failed:', releaseErr));
+  }
+
   // No default child and no guessing: when the AI partition assigns no page to a registered student, the batch is rejected.
   if (slot1Images.length === 0 && slot2Images.length === 0) {
     console.error(`[processBatchAssessmentJob] Batch of ${totalCount} page(s) not partitioned to a registered student. Nothing was stored.`);
     await messaging.sendMessage(payload.chatId, UNRESOLVED_STUDENT_REPLY);
+    await releaseHeldFingerprints(StorageFactory.getStorage(), payload.guardianId ?? '', payload.dedupFingerprints);
     return;
   }
 
@@ -642,12 +661,15 @@ Return strict JSON matching this schema:
 
   // 3. Deliver Student A's Printable Sprint Pack & Parent Guide
   // A slot that is held for confirmation or rejected has already messaged the parent. The other child's slot still runs.
+  // A failed child is reported, and the other child is still processed. The first real failure is rethrown at the end.
+  let firstSlotError: unknown = null;
   const runSlot = async (run: () => Promise<unknown>): Promise<void> => {
     try {
       await run();
     } catch (err) {
       if (err instanceof UnresolvedStudentError) return;
-      throw err;
+      console.error('[processBatchAssessmentJob] a child slot failed; the other child is still processed:', err);
+      firstSlotError ??= err;
     }
   };
 
@@ -677,4 +699,6 @@ Return strict JSON matching this schema:
       skipMenu: false, // show menu at conclusion of entire batch!
     }));
   }
+
+  if (firstSlotError) throw firstSlotError;
 }

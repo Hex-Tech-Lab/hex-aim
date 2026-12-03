@@ -1,4 +1,6 @@
 import type { IStoragePort, IPendingIntakeStore } from '@hex-aim/types';
+import { InMemoryStorageAdapter } from '@hex-aim/adapters';
+import { SettingsManager } from '@hex-aim/core';
 
 /**
  * Held-intake helpers (ADR-006). A held intake waits for a parent's choice of child.
@@ -17,6 +19,9 @@ export function pendingIntakeStore(storage: IStoragePort): IStoragePort & IPendi
   ) {
     throw new Error('Storage adapter cannot hold pending intakes (IPendingIntakeStore is not implemented)');
   }
+  if (storage instanceof InMemoryStorageAdapter && SettingsManager.getInstance().get<boolean>('intake.require_persistent_storage', true)) {
+    throw new Error('Held intakes need persistent storage (Upstash). The in-memory adapter is per isolate, so a later tap would find nothing');
+  }
   return storage as IStoragePort & IPendingIntakeStore;
 }
 
@@ -30,9 +35,12 @@ export async function releaseHeldFingerprints(
   fingerprints: string[] | undefined,
 ): Promise<void> {
   if (!fingerprints || fingerprints.length === 0) return;
-  const store = pendingIntakeStore(storage);
+  const releaser = storage as IStoragePort & Partial<Pick<IPendingIntakeStore, 'releaseFileHash'>>;
+  if (typeof releaser.releaseFileHash !== 'function') {
+    throw new Error('Storage adapter cannot release duplicate marks (releaseFileHash is not implemented)');
+  }
   for (const fingerprint of fingerprints) {
-    if (fingerprint) await store.releaseFileHash(guardianId, fingerprint);
+    if (fingerprint) await releaser.releaseFileHash(guardianId, fingerprint);
   }
 }
 

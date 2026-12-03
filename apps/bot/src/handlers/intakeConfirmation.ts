@@ -12,7 +12,7 @@ import { getChatLanguage } from '../chatLanguage.js';
  * reminder and expiry jobs that QStash runs later. Nothing is stored before a child is confirmed.
  */
 
-export async function handleIntakeCallback(
+async function runIntakeCallback(
   data: string,
   chatId: string,
   ctx: { storage: IStoragePort; messaging: IMessagingPort; telegramBotToken?: string },
@@ -37,7 +37,8 @@ export async function handleIntakeCallback(
       await ctx.messaging.sendMessage(chatId, copy.expired);
       return;
     }
-    await releaseHeldFingerprints(storage, cancelled.guardianId, (cancelled.payload as { dedupFingerprints?: string[] }).dedupFingerprints);
+    await releaseHeldFingerprints(storage, cancelled.guardianId, (cancelled.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
+      .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks after cancel failed; the cancel is still confirmed:', releaseErr));
     console.log('[intakeConfirmation] parent cancelled the held intake. Nothing was stored.');
     await ctx.messaging.sendMessage(chatId, copy.cancelled);
     return;
@@ -78,11 +79,29 @@ export async function handleIntakeCallback(
     const ageSeconds = (Date.now() - Date.parse(claimed.createdAt)) / 1000;
     const remaining = Math.max(settings.get<number>('intake.confirm.min_restore_seconds'), settings.get<number>('intake.confirm.ttl_seconds') - ageSeconds);
     await storage.savePendingIntake(claimed, Math.ceil(remaining) + settings.get<number>('intake.confirm.grace_seconds'));
-    // The expiry job may have fired while the hold was claimed (and found nothing to expire). Re-arm it.
-    await QueueFactory.getQueue().enqueueJob('intake-expire', { token: claimed.token, chatId }, Math.ceil(remaining));
     await ctx.messaging.sendMessage(chatId, copy.retry);
+    // The expiry job may have fired while the hold was claimed (and found nothing to expire). Re-arm it.
+    await QueueFactory.getQueue().enqueueJob('intake-expire', { token: claimed.token, chatId }, Math.ceil(remaining))
+      .catch((enqueueErr) => console.error('[intakeConfirmation] could not re-arm the expiry job; the hold will be cleared by its storage TTL without a notice:', enqueueErr));
+    // Returned, not rethrown: a rethrow makes Telegram redeliver the tap, and the parent has already been told.
     console.error('[intakeConfirmation] confirmed intake failed; the hold was restored so the parent can retry.', err);
-    throw err;
+    return;
+  }
+}
+
+/** Any failure in a tap is logged and answered in chat, so the parent is never left without a reply. */
+export async function handleIntakeCallback(
+  data: string,
+  chatId: string,
+  ctx: { storage: IStoragePort; messaging: IMessagingPort; telegramBotToken?: string },
+): Promise<void> {
+  try {
+    await runIntakeCallback(data, chatId, ctx);
+  } catch (err) {
+    console.error('[intakeConfirmation] the tap could not be handled. The parent was asked to try again.', err);
+    const lang = await getChatLanguage(ctx.storage, chatId).catch(() => 'en' as const);
+    await ctx.messaging.sendMessage(chatId, intakeCopy(lang).retry)
+      .catch((sendErr) => console.error('[intakeConfirmation] the retry notice was not delivered:', sendErr));
   }
 }
 
@@ -135,12 +154,14 @@ export async function handleIntakeLifecycleJob(
   if (!expired) return 'noop'; // a tap claimed it first
   try {
     await ctx.messaging.sendMessage(chatId, copy.expiredNotice);
-    await releaseHeldFingerprints(storage, expired.guardianId, (expired.payload as { dedupFingerprints?: string[] }).dedupFingerprints);
   } catch (err) {
     // Put the hold back so the QStash retry can claim it and send the notice.
     await storage.savePendingIntake(expired, settings.get<number>('intake.confirm.grace_seconds'));
     throw err;
   }
+  // The notice is delivered. Releasing the photo marks is bookkeeping: a failure here must not resend the notice.
+  await releaseHeldFingerprints(storage, expired.guardianId, (expired.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
+    .catch((releaseErr) => console.error('[intakeConfirmation] releasing duplicate marks failed after the expiry notice:', releaseErr));
   console.log('[intakeConfirmation] held intake expired with no child chosen. Nothing was stored; parent notified.');
   return 'sent';
 }

@@ -574,8 +574,8 @@ export default {
                   });
                 }
 
-                let batchImages: string[] = [resolvedImageUrl];
-                let batchFingerprints: string[] = [];
+                let batchImages: string[] = [redactBotToken(resolvedImageUrl, env.TELEGRAM_BOT_TOKEN ?? '')];
+                let batchFingerprints: string[] = [IntakeDeduplicator.computeFingerprint(fileUniqueId, fileName, fileSize)];
                 if (storage.getIntakeBatchItems) {
                   const items = await storage.getIntakeBatchItems(activeBatchKey);
                   if (items && items.length > 0) {

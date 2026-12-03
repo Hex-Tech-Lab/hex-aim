@@ -1,4 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { processAssessmentJob } from '../src/jobs/processAssessment.js';
+import { SettingsManager } from '@hex-aim/core';
+
+vi.mock('../src/jobs/processAssessment.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/jobs/processAssessment.js')>()),
+  processAssessmentJob: vi.fn(async () => undefined),
+}));
 import { InMemoryStorageAdapter } from '@hex-aim/adapters';
 import type { PendingIntakeRecord } from '@hex-aim/types';
 import { handleIntakeCallback, handleIntakeLifecycleJob } from '../src/handlers/intakeConfirmation.js';
@@ -17,6 +24,11 @@ const record = (token: string, overrides: Partial<PendingIntakeRecord> = {}): Pe
   payload: { chatId: CHAT, guardianId: `guardian_${CHAT}`, imageUrls: ['https://api.telegram.org/file/bot{TELEGRAM_BOT_TOKEN}/photos/p1.jpg'], subjectId: 'maths' },
   createdAt: new Date().toISOString(),
   ...overrides,
+});
+
+beforeAll(() => {
+  // These tests exercise the held flow on the in-memory adapter. The refusal below turns the guard back on.
+  SettingsManager.getInstance().set('intake.require_persistent_storage', false);
 });
 
 describe('intake confirmation callbacks', () => {
@@ -166,6 +178,48 @@ describe('restoring the bot token only at the image fetch', () => {
 
   it('fails loudly rather than fetching a malformed URL when no token is configured', () => {
     expect(() => restoreBotToken('https://api.telegram.org/file/bot{TELEGRAM_BOT_TOKEN}/p.jpg', '')).toThrow(/bot token is not configured/);
+  });
+});
+
+describe('confirming a child runs the held intake once', () => {
+  const run = vi.mocked(processAssessmentJob);
+  let storage: InMemoryStorageAdapter;
+  let sendMessage: ReturnType<typeof vi.fn>;
+  let ctx: { storage: InMemoryStorageAdapter; messaging: { sendMessage: ReturnType<typeof vi.fn> } };
+
+  beforeEach(() => {
+    run.mockReset();
+    run.mockResolvedValue(undefined);
+    storage = new InMemoryStorageAdapter();
+    sendMessage = vi.fn(async () => undefined);
+    ctx = { storage, messaging: { sendMessage } };
+  });
+
+  it('runs the intake for the chosen child and removes the hold', async () => {
+    await storage.savePendingIntake(record('tokrun0000000'), 3600);
+    await handleIntakeCallback(`intake_confirm:tokrun0000000:${MAYA}`, CHAT, ctx as any);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0]?.[0]).toMatchObject({ studentId: MAYA, confirmedStudentId: MAYA });
+    expect(await storage.getPendingIntake('tokrun0000000')).toBeNull();
+  });
+
+  it('restores the hold and tells the parent to retry when the run fails, without rethrowing', async () => {
+    await storage.savePendingIntake(record('tokfail1111'), 3600);
+    run.mockRejectedValueOnce(new Error('vision down'));
+    await expect(handleIntakeCallback(`intake_confirm:tokfail1111:${LARA}`, CHAT, ctx as any)).resolves.toBeUndefined();
+    expect(await storage.getPendingIntake('tokfail1111')).not.toBeNull();
+    expect(sendMessage).toHaveBeenCalledWith(CHAT, expect.stringContaining('tap the child again'));
+  });
+});
+
+describe('held intakes refuse the per-isolate in-memory adapter', () => {
+  it('throws loudly when the held flow would run on memory storage', () => {
+    SettingsManager.getInstance().set('intake.require_persistent_storage', true);
+    try {
+      expect(() => pendingIntakeStore(new InMemoryStorageAdapter())).toThrow(/Held intakes need persistent storage/);
+    } finally {
+      SettingsManager.getInstance().set('intake.require_persistent_storage', false);
+    }
   });
 });
 

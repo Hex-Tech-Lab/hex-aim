@@ -13,6 +13,7 @@ const COPY = {
     notLinked: '⚠️ <b>That choice is not available for this account.</b>\nNothing was stored.',
     retry: '⚠️ <b>This worksheet could not be processed just now.</b>\nIt is still waiting. Please tap the child again to retry.',
     setupFailed: '⚠️ <b>This worksheet was not saved.</b> The bot could not start the child choice.\nPlease resend it.',
+    unassignedPages: (count: number) => `⚠️ <b>${count} page(s) were not saved.</b>\nThey could not be matched to a child. Please resend them with the child's full name on the first page.`,
   },
   ar: {
     ask: '<b>لأي طفل هذه الورقة؟</b>\nهذا الحساب يضم أكثر من طفل، لذلك يرجى الاختيار قبل حفظ أي شيء.',
@@ -24,6 +25,7 @@ const COPY = {
     notLinked: '⚠️ <b>هذا الاختيار غير متاح لهذا الحساب.</b>\nلم يتم حفظ أي شيء.',
     retry: '⚠️ <b>تعذر معالجة هذه الورقة الآن.</b>\nما زالت بانتظار الاختيار. يرجى النقر على الطفل مرة أخرى للمحاولة.',
     setupFailed: '⚠️ <b>لم يتم حفظ هذه الورقة.</b> تعذر على البوت بدء اختيار الطفل.\nيرجى إعادة إرسالها.',
+    unassignedPages: (count: number) => `⚠️ <b>لم يتم حفظ ${count} صفحة.</b>\nلم يتم ربطها بأي طفل. يرجى إعادة إرسالها مع الاسم الكامل للطفل في الصفحة الأولى.`,
   },
 } as const;
 

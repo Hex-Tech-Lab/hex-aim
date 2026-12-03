@@ -225,9 +225,10 @@ export class UpstashRedisStorageAdapter implements IStoragePort, IPendingIntakeS
   public async recordFileHash(
     guardianId: string,
     hash: string,
-    metadata: { filename?: string; sprintId?: string; timestamp: string }
+    metadata: { filename?: string; sprintId?: string; timestamp: string },
+    ttlSeconds = 86400
   ): Promise<void> {
-    await this.redis.set(this.k(`seen_files:${guardianId}:${hash}`), metadata, { ex: 86400 });
+    await this.redis.set(this.k(`seen_files:${guardianId}:${hash}`), metadata, { ex: ttlSeconds });
   }
 
   public async getSeenFileMetadata(
