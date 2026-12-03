@@ -250,7 +250,7 @@ describe('Apps/Web HTTP Server & Console', () => {
     expect(res.status).toBe(200);
     const csv = await res.text();
     expect(csv).toContain('Student ID,Student Name,Year Group');
-    expect(csv).toContain('"Lara"');
+    expect(csv).toContain('"Student A"');
   });
 
   it('POST /api/school/:id/observation records teacher observation', async () => {

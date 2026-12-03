@@ -46,7 +46,7 @@ export class TeacherPortalEngine {
         subject: 'science',
         masteryPercentage: 68,
         status: 'critical_gap',
-        studentsAtRisk: ['Lara', 'Youssef K.'],
+        studentsAtRisk: ['Student A', 'Student C'],
       },
       {
         conceptCode: 'Y4.MATH.COL.SUBTRACT',
@@ -54,7 +54,7 @@ export class TeacherPortalEngine {
         subject: 'maths',
         masteryPercentage: 74,
         status: 'stabilizing',
-        studentsAtRisk: ['Lara', 'Omar M.'],
+        studentsAtRisk: ['Student A', 'Student D'],
       },
       {
         conceptCode: 'Y4.MATH.FRACTION.ADD',
@@ -70,7 +70,7 @@ export class TeacherPortalEngine {
         subject: 'english',
         masteryPercentage: 79,
         status: 'stabilizing',
-        studentsAtRisk: ['Malak S.'],
+        studentsAtRisk: ['Student E'],
       },
       {
         conceptCode: 'Y4.SCI.MAT.PARTICLES',
@@ -84,8 +84,8 @@ export class TeacherPortalEngine {
 
     const roster: TeacherStudentRosterItem[] = [
       {
-        studentId: 'lara',
-        name: 'Lara',
+        studentId: 'stu_aaaaaaaaaaaa',
+        name: 'Student A',
         yearGroup,
         averageScore: 89,
         needsSensoryScaffold: true,
@@ -93,8 +93,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.MEDIUM',
       },
       {
-        studentId: 'maya',
-        name: 'Maya',
+        studentId: 'stu_bbbbbbbbbbbb',
+        name: 'Student B',
         yearGroup,
         averageScore: 94,
         needsSensoryScaffold: false,
@@ -102,8 +102,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.VIBRATION',
       },
       {
-        studentId: 'stu_youssef',
-        name: 'Youssef K.',
+        studentId: 'stu_cccccccccccc',
+        name: 'Student C',
         yearGroup,
         averageScore: 82,
         needsSensoryScaffold: true,
@@ -111,8 +111,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.SCI.SND.MEDIUM',
       },
       {
-        studentId: 'stu_omar',
-        name: 'Omar M.',
+        studentId: 'stu_dddddddddddd',
+        name: 'Student D',
         yearGroup,
         averageScore: 86,
         needsSensoryScaffold: false,
@@ -120,8 +120,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.MATH.COL.SUBTRACT',
       },
       {
-        studentId: 'stu_malak',
-        name: 'Malak S.',
+        studentId: 'stu_eeeeeeeeeeee',
+        name: 'Student E',
         yearGroup,
         averageScore: 91,
         needsSensoryScaffold: false,
