@@ -1,0 +1,23 @@
+packages/core/test/bilingualSocratic.test.ts
+  s_99ed77941625bd::t_5296cec4ab80a9 38,90
+packages/core/test/familyAccess.test.ts
+  s_99ed77941625bd::t_b2139ead8cf4bc 57,83
+packages/types/src/index.ts
+  s_99ed77941625bd::t_1b1a9d324435ed 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "282e239da4bdc371cad5d40ba96a654393dcd63e",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
