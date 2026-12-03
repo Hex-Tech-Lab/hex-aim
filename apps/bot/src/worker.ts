@@ -26,7 +26,8 @@ export interface Env {
   VISION_PROVIDER?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
-  AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
+  AGY_ACK_SECRET?: string;
+  STUDENT_REGISTRY_JSON?: string; // private registry as JSON (ADR-006); never in the repository // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
   PUBLIC_BASE_URL?: string;
   AGY_ACK_CHAT_ID?: string;
   QSTASH_TOKEN?: string;
@@ -95,6 +96,8 @@ export default {
     if (env.TELEGRAM_BOT_TOKEN) settings.set('TELEGRAM_BOT_TOKEN', env.TELEGRAM_BOT_TOKEN);
     if (env.PUBLIC_BASE_URL) settings.set('public.base_url', env.PUBLIC_BASE_URL);
     if (env.AGY_ACK_CHAT_ID) settings.set('agy.ack_chat_id', env.AGY_ACK_CHAT_ID);
+    // The private student registry (ADR-006). StudentRegistry reads the dot-case key, not the env name.
+    if (env.STUDENT_REGISTRY_JSON) settings.set('student.registry.json', env.STUDENT_REGISTRY_JSON);
 
     // Health check
     if (url.pathname === '/health' || url.pathname === '/') {
