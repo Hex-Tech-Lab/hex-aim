@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import worker from '../../worker.js';
+import worker, { type Env } from '../../worker.js';
 
 /**
  * Vercel Serverless Node Route Fallback for Telegram Webhook
@@ -32,7 +32,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     },
   };
 
-  const workerRes = await worker.fetch(workerReq, {}, executionCtx as any);
+  // Node runtime has no Worker bindings: pass process.env so TELEGRAM_SECRET_TOKEN reaches the webhook gate.
+  const workerRes = await worker.fetch(workerReq, process.env as unknown as Env, executionCtx as any);
 
   // In Serverless Node.js runtime, wait for background tasks before closing lambda
   // to avoid Vercel prematurely freezing uncompleted batch ingestion

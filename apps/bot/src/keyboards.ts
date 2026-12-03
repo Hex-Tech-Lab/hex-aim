@@ -1,10 +1,23 @@
+import { publicUrl } from './publicUrl.js';
+
+/**
+ * Console web-app button. The URL is a getter, so it is read from settings (`public.base_url`) at send time,
+ * after the Worker bindings are applied. JSON.stringify calls the getter, so the Telegram payload is unchanged.
+ */
+const consoleButton = (text: string) => ({
+  text,
+  get web_app() {
+    return { url: publicUrl('') };
+  },
+});
+
 export const PERSISTENT_REPLY_KEYBOARD_EN = {
   keyboard: [
     [
       { text: '🎛️ Menu' },
       { text: '📊 Progress' },
       { text: '🌐 العربية 🇪🇬' },
-      { text: '📱 Console', web_app: { url: 'https://aim.getvintel.com' } }
+      consoleButton('📱 Console'),
     ]
   ],
   resize_keyboard: true,
@@ -17,7 +30,7 @@ export const PERSISTENT_REPLY_KEYBOARD_AR = {
       { text: '🎛️ القائمة' },
       { text: '📊 التقدم' },
       { text: '🌐 English 🇬🇧' },
-      { text: '📱 لوحة التحكم', web_app: { url: 'https://aim.getvintel.com' } }
+      consoleButton('📱 لوحة التحكم'),
     ]
   ],
   resize_keyboard: true,

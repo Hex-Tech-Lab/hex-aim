@@ -1,9 +1,4 @@
-import { applyStudentSlotTokens } from '../studentContext.js';
 export function renderDashboardStyles(): string {
-  return applyStudentSlotTokens(renderDashboardStylesRaw());
-}
-
-function renderDashboardStylesRaw(): string {
   return `<style>
   /* Meta Astryx Centralized Design Tokens (Theme: Neutral Dark - Default) */
   :root {
@@ -613,20 +608,44 @@ function renderDashboardStylesRaw(): string {
     transition: all 0.2s ease;
   }
 
-  .avatar-__S1_ID__ { color: var(--cyan); }
-  .avatar-__S2_ID__ { color: var(--purple); }
+  .avatar-slot-1 { color: var(--cyan); }
+  .avatar-slot-2 { color: var(--purple); }
+  .avatar-slot-3 { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+  .avatar-slot-4 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .avatar-slot-5 { border-color: #ec4899; background: rgba(236, 72, 153, 0.15); color: #f472b6; }
 
-  .pill-btn.active .avatar-__S1_ID__ {
+  .pill-btn.active .avatar-slot-1 {
     border-color: var(--cyan);
     background: rgba(6, 182, 212, 0.15);
     box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
     animation: pulseGlow 2s infinite ease-in-out;
   }
 
-  .pill-btn.active .avatar-__S2_ID__ {
+  .pill-btn.active .avatar-slot-2 {
     border-color: var(--purple);
     background: rgba(168, 85, 247, 0.15);
     box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-3 {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.22);
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-4 {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.22);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-5 {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.22);
+    box-shadow: 0 0 10px rgba(236, 72, 153, 0.7);
     animation: pulseGlow 2s infinite ease-in-out;
   }
 

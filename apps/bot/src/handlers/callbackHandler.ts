@@ -92,11 +92,11 @@ export async function handleCallbackQuery(
         ? `📊 <b>ملخص التميز الأكاديمي الشامل • جميع الأطفال</b>${updated}\n` +
           `👨‍👧‍👧 <i>نظرة عائلية: ${arabicNameAt(1)} و${arabicNameAt(2)} (الصف الرابع الابتدائي)</i>\n` +
           `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
+          `${table}\n\n` +
           `💡 <i>اضغط على اسم الطفل لعرض السجل التشخيصي المفصل:</i>`
         : `📊 <b>Comparative Academic Snapshot • All Children</b>${updated}\n` +
           `👨‍👧‍👧 <i>Family Overview: ${displayNameAt(1)} & ${displayNameAt(2)} (Year 4)</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
+          `${table}\n\n` +
           `💡 <i>Tap a child below to view individual diagnostic ledger:</i>`;
 
       const comparativeKeyboard = {
@@ -145,11 +145,11 @@ export async function handleCallbackQuery(
     const progressCard = isAr
       ? `📊 <b>ملخص الإتقان الأكاديمي لـ ${isSlot2 ? arabicNameAt(2) : arabicNameAt(1)} (الصف الرابع الابتدائي)</b>\n` +
         `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
+        `${table}\n\n` +
         `⚠️ <b>أكثر الأخطاء تكرارًا:</b>\n${errorLines}`
       : `📊 <b>${studentName}'s Academic Mastery Snapshot (Year 4)</b>\n` +
         `🏫 <i>Asten College • British Primary Curriculum</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
+        `${table}\n\n` +
         `⚠️ <b>Most frequent errors:</b>\n${errorLines}`;
 
     const actionKeyboard = {

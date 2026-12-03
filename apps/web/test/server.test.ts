@@ -52,7 +52,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /sprint/preview renders 4-page adaptive print sprint', async () => {
-    const res = await fetch(`${baseUrl}/sprint/preview`);
+    const res = await fetch(`${baseUrl}/sprint/preview?student=stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('Phase 1: Rapid Warmup');
@@ -62,7 +62,7 @@ describe('Apps/Web HTTP Server & Console', () => {
   });
 
   it('GET /guide/preview renders parent Socratic guide', async () => {
-    const res = await fetch(`${baseUrl}/guide/preview`);
+    const res = await fetch(`${baseUrl}/guide/preview?student=stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('Socratic Coaching Guide');
@@ -195,7 +195,7 @@ describe('Apps/Web HTTP Server & Console', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('AIM Exam Simulator');
-    expect(html).toContain('Pause & Breathe');
+    expect(html).toContain('Pause &amp; Breathe');
     expect(html).toContain('Through which of the following states of matter');
   });
 

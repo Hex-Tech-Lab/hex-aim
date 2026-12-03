@@ -22,7 +22,7 @@ describe('Wave 21: Socratic Audio Coaching & Oral Evaluation API', () => {
   });
 
   it('GET /api/socratic/audio-prompts returns bilingual prompt metadata', async () => {
-    const res = await fetch(`${baseUrl}/api/socratic/audio-prompts`);
+    const res = await fetch(`${baseUrl}/api/socratic/audio-prompts?student=stu_aaaaaaaaaaaa`);
     expect(res.status).toBe(200);
     const prompts = await res.json() as any[];
     expect(Array.isArray(prompts)).toBe(true);

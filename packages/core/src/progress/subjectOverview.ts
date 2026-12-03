@@ -1,8 +1,8 @@
 import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
 
 import type { OverviewLang } from './familyOverview.js';
-import { percentOf } from './familyOverview.js';
-import { arabicNameAt, displayNameAt, studentIdAt } from '../identity/studentSlots.js';
+import { childLabelAt, lmsAsOf, lmsPercent, logMissingRecord, noDataLabel, percentOf } from './familyOverview.js';
+import { studentIdAt } from '../identity/studentSlots.js';
 
 export interface SubjectStat {
   tests: number;
@@ -74,24 +74,51 @@ function display(key: string, lang: OverviewLang): string {
   return DISPLAY[key]?.[lang] ?? key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-function pad(text: string, width: number): string {
-  return text.length >= width ? text.slice(0, width) : text + ' '.repeat(width - text.length);
+/** The LMS label for a subject key (for example "maths" -> "Maths Y4 A"), or null when the snapshot has none. */
+function lmsLabelFor(snapshot: LmsSnapshot | null, key: string): string | null {
+  if (!snapshot) return null;
+  return Object.keys(snapshot.subjectProgress).find((label) => lmsSubjectKey(label) === key) ?? null;
 }
 
-function lmsCell(snapshot: LmsSnapshot | null, key: string, child: string): string {
-  if (!snapshot) return '—';
-  const entry = Object.entries(snapshot.subjectProgress).find(([label]) => lmsSubjectKey(label) === key);
-  const value = entry?.[1][child];
-  return value === undefined ? '—' : `${value.toFixed(1)}%`;
+interface ChildColumn {
+  id: string;
+  name: string;
+  stats: Record<string, SubjectStat>;
 }
 
-function testCell(stat: SubjectStat | undefined): string {
-  return stat ? `${stat.tests} · ${stat.avgPct.toFixed(0)}%` : '—';
+function lmsText(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
+  const label = lmsLabelFor(snapshot, key);
+  const pct = label === null ? null : lmsPercent(snapshot, label, child.id);
+  if (pct === null) {
+    logMissingRecord('LMS', key, child.id);
+    return noDataLabel(lang);
+  }
+  return `${pct.toFixed(1)}%`;
+}
+
+function testsText(stat: SubjectStat | undefined, key: string, child: ChildColumn, lang: OverviewLang): string {
+  if (!stat) {
+    logMissingRecord('tests', key, child.id);
+    return noDataLabel(lang);
+  }
+  const avg = stat.avgPct.toFixed(0);
+  if (lang === 'ar') return `${stat.tests}، متوسط ${avg}%`;
+  return `${stat.tests} ${stat.tests === 1 ? 'test' : 'tests'}, average ${avg}%`;
+}
+
+/** One block per child per subject: a title line, then the LMS percent and the test count and average. */
+function subjectBlock(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
+  const title = `${display(key, lang)} · ${child.name}`;
+  const line = lang === 'ar'
+    ? `LMS ${lmsText(snapshot, key, child, lang)} · اختبارات ${testsText(child.stats[key], key, child, lang)}`
+    : `LMS ${lmsText(snapshot, key, child, lang)} · Tests ${testsText(child.stats[key], key, child, lang)}`;
+  return `${title}\n${line}`;
 }
 
 /**
- * Family table for the bot. LMS overall figures come from the snapshot; test counts
- * and averages come from the stored assessments. A missing value shows a dash.
+ * Subject overview for the bot. LMS percentages come from the snapshot; test counts and averages come from
+ * the stored assessments. Layout is one short block per child per subject, so it wraps on a phone with no
+ * fixed column widths. A missing record shows the explicit no-data label and is logged by student ID.
  */
 export function renderSubjectOverview(
   snapshot: LmsSnapshot | null,
@@ -106,24 +133,19 @@ export function renderSubjectOverview(
     ...Object.keys(slot1Stats),
     ...Object.keys(slot2Stats),
   ])].sort();
-  const first = studentIdAt(1);
-  const second = studentIdAt(2);
-  const head = lang === 'ar'
-    ? `${pad('المادة', 12)}│ ${arabicNameAt(1)} LMS │ ${arabicNameAt(1)} اختبارات │ ${arabicNameAt(2)} LMS │ ${arabicNameAt(2)} اختبارات`
-    : `${pad('Subject', 12)}│ ${displayNameAt(1)} LMS │ ${displayNameAt(1)} tests   │ ${displayNameAt(2)} LMS │ ${displayNameAt(2)} tests`;
-  const rows = keys.map((k) => [
-    pad(display(k, lang), 12),
-    pad(lmsCell(snapshot, k, first), 9),
-    pad(testCell(slot1Stats[k]), 13),
-    pad(lmsCell(snapshot, k, second), 9),
-    testCell(slot2Stats[k]),
-  ].join('│ ').replace(/│ $/, ''));
-  if (rows.length === 0) {
+  if (keys.length === 0) {
     return lang === 'ar'
       ? 'لا توجد نتائج مسجلة بعد. أرسل لقطات شاشة نتائج المدرسة أو صور الاختبارات.'
       : 'No results recorded yet. Send LMS screenshots or test photos to update this table.';
   }
-  return [head, ...rows].join('\n');
+  const children: ChildColumn[] = [
+    { id: studentIdAt(1), name: childLabelAt(1, lang), stats: slot1Stats },
+    { id: studentIdAt(2), name: childLabelAt(2, lang), stats: slot2Stats },
+  ];
+  const blocks = keys.flatMap((key) => children.map((child) => subjectBlock(snapshot, key, child, lang)));
+  const asOf = lmsAsOf(snapshot);
+  const header = asOf ? (lang === 'ar' ? `البيانات كما في ${asOf}` : `data as of ${asOf}`) : null;
+  return [header, ...blocks].filter((part): part is string => part !== null).join('\n\n');
 }
 
 /** Top error classes for one child, counted over de-duplicated tests. */

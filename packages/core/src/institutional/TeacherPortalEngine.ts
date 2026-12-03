@@ -71,7 +71,7 @@ export class TeacherPortalEngine {
         subject: 'english',
         masteryPercentage: 79,
         status: 'stabilizing',
-        studentsAtRisk: ['Malak S.'],
+        studentsAtRisk: [displayNameAt(5)],
       },
       {
         conceptCode: 'Y4.SCI.MAT.PARTICLES',
@@ -121,8 +121,8 @@ export class TeacherPortalEngine {
         primaryInterventionConcept: 'Y4.MATH.COL.SUBTRACT',
       },
       {
-        studentId: 'stu_malak',
-        name: 'Malak S.',
+        studentId: studentIdAt(5),
+        name: displayNameAt(5),
         yearGroup,
         averageScore: 91,
         needsSensoryScaffold: false,

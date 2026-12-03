@@ -39,7 +39,7 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'ai.openrouter.base_url': 'https://openrouter.ai/api/v1',
   'ai.openrouter.chat_endpoint': 'https://openrouter.ai/api/v1/chat/completions',
   'ai.openrouter.auth_key_endpoint': 'https://openrouter.ai/api/v1/auth/key',
-  'ai.openrouter.http_referer': 'https://aim.getvintel.com',
+  'public.base_url': 'https://aim.getvintel.com', // single source for every public link (bot buttons, web links, OpenRouter referer)
   'ai.openrouter.app_title': 'HEX-AIM Cognitive Intake',
 
   // Vision Models & Canonical Routing Slugs (Strict Google Vertex AI)
@@ -91,6 +91,8 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
 
   // Redis: empty = no prefix (dedicated database). Set REDIS_PREFIX to change it everywhere.
   'redis.prefix': '',
+  // Prefix for pseudonymised student tokens (PrivacyVaultEngine). Settings, not code, per the no-hard-coding rule.
+  'privacy.pseudonym_prefix': 'stu_anon_',
 
   // Routes & Endpoints
   'routes.diag.openrouter': '/diag/openrouter',
@@ -163,7 +165,7 @@ export class SettingsManager implements ISettingsPort {
       baseUrl: this.get<string>('ai.openrouter.base_url', 'https://openrouter.ai/api/v1'),
       chatEndpoint: this.get<string>('ai.openrouter.chat_endpoint', 'https://openrouter.ai/api/v1/chat/completions'),
       authKeyEndpoint: this.get<string>('ai.openrouter.auth_key_endpoint', 'https://openrouter.ai/api/v1/auth/key'),
-      httpReferer: this.get<string>('ai.openrouter.http_referer', 'https://aim.getvintel.com'),
+      httpReferer: this.get<string>('ai.openrouter.http_referer', this.get<string>('public.base_url')),
       appTitle: this.get<string>('ai.openrouter.app_title', 'HEX-AIM Cognitive Intake'),
       primaryModel: this.get<string>('vision.model.primary', 'google/gemini-3.5-flash-lite'),
       escalationModel: this.get<string>('vision.model.escalation', 'google/gemini-3.8-flash'),

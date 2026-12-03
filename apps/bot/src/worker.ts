@@ -1,7 +1,9 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { redisKey } from '@hex-aim/core';
 import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
-import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { processAssessmentJob, processBatchAssessmentJob, UnresolvedStudentError, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
+import { publicUrl } from './publicUrl.js';
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
@@ -9,7 +11,7 @@ import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from './keyboards.js';
-import { displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
+import { displayNameAt, getStudentRegistry, studentIdAt, UnknownStudentError } from '@hex-aim/core';
 import { arabicNameAt } from '@hex-aim/core';
 
 export interface Env {
@@ -19,6 +21,8 @@ export interface Env {
   VISION_PROVIDER?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
+  PUBLIC_BASE_URL?: string;
+  AGY_ACK_CHAT_ID?: string;
   QSTASH_TOKEN?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
@@ -28,6 +32,23 @@ export interface Env {
   OPENROUTER_VISION_MODEL?: string;
   DUB_API_KEY?: string;
   DUB_DOMAIN?: string;
+}
+
+/** Header Telegram sends on every webhook call when the bot was registered with a secret_token (Bot API setWebhook). */
+export const TELEGRAM_SECRET_HEADER = 'X-Telegram-Bot-Api-Secret-Token';
+
+/**
+ * Webhook authentication, fail closed. Returns false when the expected secret is unset, the header is absent, or it differs.
+ * Both values are SHA-256 hashed first, so timingSafeEqual always compares two 32-byte buffers in constant time,
+ * whatever the lengths of the received and expected secrets.
+ */
+export function isTelegramWebhookAuthorised(request: Request, expectedSecret: string | undefined): boolean {
+  if (!expectedSecret) return false;
+  const received = request.headers.get(TELEGRAM_SECRET_HEADER);
+  if (received === null) return false;
+  const receivedDigest = createHash('sha256').update(received, 'utf8').digest();
+  const expectedDigest = createHash('sha256').update(expectedSecret, 'utf8').digest();
+  return timingSafeEqual(receivedDigest, expectedDigest);
 }
 
 export default {
@@ -57,6 +78,8 @@ export default {
       settings.set('vision.model.primary', env.OPENROUTER_VISION_MODEL);
     }
     if (env.TELEGRAM_BOT_TOKEN) settings.set('TELEGRAM_BOT_TOKEN', env.TELEGRAM_BOT_TOKEN);
+    if (env.PUBLIC_BASE_URL) settings.set('public.base_url', env.PUBLIC_BASE_URL);
+    if (env.AGY_ACK_CHAT_ID) settings.set('agy.ack_chat_id', env.AGY_ACK_CHAT_ID);
 
     // Health check
     if (url.pathname === '/health' || url.pathname === '/') {
@@ -79,7 +102,16 @@ export default {
     if (url.pathname === '/api/telegram/acknowledge' && request.method === 'POST') {
       try {
         const body = await request.json() as any;
-        const { chatId = '5055012900', taskNumber, summary, action = 'In Progress' } = body;
+        const { taskNumber, summary, action = 'In Progress' } = body;
+        // No founder chat ID in code: the request names the chat, or the AGY_ACK_CHAT_ID setting supplies it.
+        const chatId = String(body.chatId || settings.get<string>('agy.ack_chat_id') || '');
+        if (chatId === '') {
+          console.error('[Worker] AGY acknowledgement rejected: no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
+          return new Response(JSON.stringify({ ok: false, error: 'chatId is required: send chatId or set AGY_ACK_CHAT_ID' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
         const messaging = env.TELEGRAM_BOT_TOKEN 
           ? new TelegramMessagingAdapter({ botToken: env.TELEGRAM_BOT_TOKEN }) 
           : MessagingFactory.getMessaging();
@@ -104,6 +136,18 @@ export default {
 
     // Telegram Webhook Intake
     if (url.pathname === '/webhook/telegram' && request.method === 'POST') {
+      // Authenticate before reading the body. Nothing from the update is logged on rejection.
+      if (!isTelegramWebhookAuthorised(request, env.TELEGRAM_SECRET_TOKEN)) {
+        if (!env.TELEGRAM_SECRET_TOKEN) {
+          console.error('[Worker] TELEGRAM_SECRET_TOKEN is not set: every Telegram webhook request is rejected (401 Unauthorized, fail closed)');
+        } else {
+          console.error(`[Worker] Telegram webhook rejected: ${TELEGRAM_SECRET_HEADER} header missing or invalid (401 Unauthorized)`);
+        }
+        return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
       try {
         const body = await request.json() as any;
         const messaging = env.TELEGRAM_BOT_TOKEN 
@@ -291,7 +335,7 @@ export default {
                 { text: `👧 بطاقة ${arabicNameAt(2)} الأكاديمية`, callback_data: `view_progress:${studentIdAt(2)}` },
               ],
               [
-                { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: 'https://aim.getvintel.com' } },
+                { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: publicUrl('') } },
                 { text: '🌐 English 🇬🇧', callback_data: 'set_lang:en' }
               ],
               [
@@ -306,7 +350,7 @@ export default {
                 { text: `👧 ${displayNameAt(2)} Progress Card`, callback_data: `view_progress:${studentIdAt(2)}` },
               ],
               [
-                { text: '📱 Open Full Web Analytics', web_app: { url: 'https://aim.getvintel.com' } },
+                { text: '📱 Open Full Web Analytics', web_app: { url: publicUrl('') } },
                 { text: '🌐 العربية 🇪🇬', callback_data: 'set_lang:ar' }
               ],
               [
@@ -331,7 +375,7 @@ export default {
             {
               inline_keyboard: [
                 [
-                  { text: '📱 Open AIM Mastery Console', web_app: { url: 'https://aim.getvintel.com' } }
+                  { text: '📱 Open AIM Mastery Console', web_app: { url: publicUrl('') } }
                 ]
               ]
             }
@@ -373,7 +417,17 @@ export default {
             const studentName = match[1]!;
             const newWeek = Number(match[2]!);
             // The command carries a typed display name, so it is resolved against the registry, not against IDs.
-            const sId = getStudentRegistry().resolve(studentName);
+            let sId: string;
+            try {
+              sId = getStudentRegistry().resolve(studentName);
+            } catch (err) {
+              if (!(err instanceof UnknownStudentError)) throw err;
+              console.error(`[Worker] /edit rejected: ${err.message} (400 Bad Request)`);
+              await messaging.sendMessage(chatId, `⚠️ <b>Unknown student name.</b> No sprint was generated. Use a name from the registered students.`);
+              return new Response(JSON.stringify({ ok: false, action: 'unknown_student' }), {
+                headers: { 'Content-Type': 'application/json' },
+              });
+            }
             
             await messaging.sendMessage(chatId, `🔄 <b>Re-generating sprint for ${studentName} (Week ${newWeek})...</b>`);
             const payload: ProcessAssessmentPayload = {
@@ -381,10 +435,10 @@ export default {
               guardianId: `guardian_${chatId}`,
               chatId,
               imageUrls: [],
-              subjectId: 'english',
-              yearGroup: 'Y4',
+              subjectId: settings.get<string>('curriculum.default_subject'),
+              yearGroup: settings.get<string>('curriculum.default_year_group'),
               termWeek: newWeek,
-              schoolId: 'asten-college',
+              schoolId: settings.get<string>('curriculum.default_school'),
             };
             await processAssessmentJob(payload);
             return new Response(JSON.stringify({ ok: true, action: 'recompiled_edited_week' }), {
@@ -490,8 +544,8 @@ export default {
             const runUnifiedBatch = async () => {
               try {
                 const startTime = Date.now();
-                const silenceMs = settings.get<number>('intake.debounce.silence_ms', 5500);
-                const maxWaitMs = settings.get<number>('intake.debounce.max_ceiling_ms', 28000);
+                const silenceMs = settings.get<number>('intake.debounce.silence_ms');
+                const maxWaitMs = settings.get<number>('intake.debounce.max_ceiling_ms');
 
                 while (Date.now() - startTime < maxWaitMs) {
                   await new Promise(r => setTimeout(r, 2000));
@@ -529,12 +583,9 @@ export default {
 
                 console.log(`[Worker] Processing unified batch for ${chatId} with ${batchImages.length} images`);
 
-                const largeBatchThreshold = settings.get<number>('intake.batch.large_batch_threshold', 18);
-                const chunkSize = settings.get<number>('intake.batch.chunk_size', 12);
-                const defaultSchool = settings.get<string>('curriculum.default_school', 'asten-college');
-                const defaultSubject = settings.get<string>('curriculum.default_subject', 'english');
-                const defaultYearGroup = settings.get<string>('curriculum.default_year_group', 'Y4');
-                const defaultTermWeek = settings.get<number>('curriculum.default_term_week', 3);
+                const largeBatchThreshold = settings.get<number>('intake.batch.large_batch_threshold');
+                const chunkSize = settings.get<number>('intake.batch.chunk_size');
+                const defaultSchool = settings.get<string>('curriculum.default_school');
 
                 if (batchImages.length > largeBatchThreshold) {
                   await sendAndTrack(chatId,
@@ -563,21 +614,22 @@ export default {
                     schoolId: defaultSchool,
                   });
                 } else {
+                  // No studentId: the student is read from the worksheet and must resolve in the registry, or the intake is rejected.
                   await processAssessmentJob({
-                    studentId: 'auto',
                     guardianId,
                     chatId,
                     imageUrls: batchImages,
-                    subjectId: defaultSubject,
-                    yearGroup: defaultYearGroup,
-                    termWeek: defaultTermWeek,
+                    subjectId: settings.get<string>('curriculum.default_subject'),
+                    yearGroup: settings.get<string>('curriculum.default_year_group'),
+                    termWeek: settings.get<number>('curriculum.default_term_week'),
                     schoolId: defaultSchool,
                   });
                 }
               } catch (err: any) {
                 console.error('[Worker] Batch processing error:', err);
                 // FAIL LOUD: never swallow errors!
-                await messaging.sendMessage(chatId,
+                // A rejected unresolved intake already got its explicit reply from processAssessment: do not send a second one.
+                if (!(err instanceof UnresolvedStudentError)) await messaging.sendMessage(chatId,
                   `⚠️ <b>Assessment Diagnostic Failed:</b>\n${err?.message || String(err)}\n\n` +
                   `<i>Zero Silent Fallback Active. Error logged to telemetry.</i>`
                 );
@@ -633,6 +685,12 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err) {
+        if (err instanceof UnresolvedStudentError) {
+          // Permanent rejection, already logged and answered in chat. 200 stops QStash retrying an intake that can never resolve.
+          return new Response(JSON.stringify({ ok: false, rejected: 'unresolved_student' }), {
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
         console.error('[Worker] QStash assessment processing error:', err);
         return new Response(JSON.stringify({ ok: false, error: String(err) }), {
           status: 500,

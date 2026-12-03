@@ -18,7 +18,8 @@ import type {
   StudentNeuroProfile,
   Student
 } from '@hex-aim/types';
-import { displayNameAt, getStudentRegistry, studentIdAt } from '@hex-aim/core';
+import { displayNameAt, getStudentRegistry, studentIdAt, UnknownStudentError } from '@hex-aim/core';
+import { publicUrl } from '../publicUrl.js';
 
 /** Neutral profile for a registry entry with no clinical detail. The sprint duration comes from settings, not code. */
 function neutralNeuroProfile(): StudentNeuroProfile {
@@ -41,6 +42,45 @@ export interface ProcessAssessmentPayload {
   schoolId?: string;
   skipMenu?: boolean;
   autoCompileSprint?: boolean;
+}
+
+/** Raised when an intake names no registered student. The intake is rejected before any write. */
+export class UnresolvedStudentError extends Error {
+  constructor(reason: string) {
+    super(`Intake rejected, student not resolved: ${reason}`);
+    this.name = 'UnresolvedStudentError';
+  }
+}
+
+/** Explicit reply to the parent when an intake cannot be matched to a registered student. Names are never echoed. */
+export const UNRESOLVED_STUDENT_REPLY =
+  `⚠️ <b>Intake not saved:</b> this worksheet could not be matched to a registered student, so nothing was stored.\n` +
+  `Please resend the pages with the student's name written on the first page, ` +
+  `or use <code>/edit [name] Week [N]</code> with a registered name.`;
+
+async function rejectUnresolvedIntake(chatId: string, reason: string): Promise<never> {
+  console.error(`[processAssessment] ${reason}. Nothing was stored.`);
+  await MessagingFactory.getMessaging().sendMessage(chatId, UNRESOLVED_STUDENT_REPLY);
+  throw new UnresolvedStudentError(reason);
+}
+
+/**
+ * Resolves the student an intake belongs to, through the registry resolver only (ADR-006).
+ * There is no default child: an intake that names no registered student is rejected with a logged error and a reply.
+ */
+async function resolveIntakeStudent(payload: ProcessAssessmentPayload, detectedName: string | undefined): Promise<string> {
+  const candidate = (detectedName || payload.studentId || '').trim();
+  if (candidate === '') {
+    return rejectUnresolvedIntake(payload.chatId, 'no student name detected on the worksheet and none was named');
+  }
+  try {
+    return getStudentRegistry().resolve(candidate);
+  } catch (err) {
+    if (err instanceof UnknownStudentError) {
+      return rejectUnresolvedIntake(payload.chatId, err.message);
+    }
+    throw err;
+  }
 }
 
 export interface CompileSprintOptions {
@@ -68,14 +108,14 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   const student = await storage.getStudent(options.studentId) || {
     id: options.studentId,
     name: entry.displayName,
-    schoolId: options.schoolId || settings.get<string>('curriculum.default_school', 'asten-college'),
-    yearGroup: settings.get<string>('curriculum.default_year_group', 'Y4'),
-    curriculumTrack: entry.curriculumTrack ?? ('british' as const),
+    schoolId: options.schoolId || settings.get<string>('curriculum.default_school'),
+    yearGroup: settings.get<string>('curriculum.default_year_group'),
+    curriculumTrack: entry.curriculumTrack ?? settings.get<string>('curriculum.default_track') as 'british' | 'american',
     neuroProfile: entry.neuroProfile ?? neutralNeuroProfile(),
   } as Student;
 
-  const subjectId = (options.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
-  const week = options.termWeek || settings.get<number>('curriculum.default_term_week', 8);
+  const subjectId = (options.subjectId || settings.get<string>('curriculum.default_subject')).toLowerCase();
+  const week = options.termWeek || settings.get<number>('curriculum.default_term_week');
   const guardian = options.guardianId ? await storage.getGuardian(options.guardianId) : null;
 
   const existingGaps = await storage.getStudentGaps(options.studentId);
@@ -100,8 +140,8 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   guide.pdfBuffer = guidePdfBytes;
   await storage.saveCoachingGuide(guide);
 
-  const rawSprintUrl = `https://aim.getvintel.com/sprint/preview?id=${sprint.id}`;
-  const rawGuideUrl = `https://aim.getvintel.com/guide/preview?id=${guide.id}`;
+  const rawSprintUrl = publicUrl(`/sprint/preview?id=${sprint.id}`);
+  const rawGuideUrl = publicUrl(`/guide/preview?id=${guide.id}`);
 
   const dub = new DubLinkAdapter();
   const sprintUrl = await dub.createShortLink(rawSprintUrl);
@@ -112,7 +152,7 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
     studentPackPdf: sprintPdfBytes,
     coachingGuideHtml: guideUrl,
     coachingGuidePdf: guidePdfBytes,
-    summaryUrl: 'https://aim.getvintel.com',
+    summaryUrl: publicUrl(''),
     studentName: student.name,
     subject: subjectId,
     week,
@@ -133,30 +173,24 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   const messaging = MessagingFactory.getMessaging();
   const settings = SettingsManager.getInstance();
 
-  const defaultSchool = settings.get<string>('curriculum.default_school', 'asten-college');
-  const defaultYearGroup = settings.get<string>('curriculum.default_year_group', 'Y4');
-  const defaultTermWeek = settings.get<number>('curriculum.default_term_week', 8);
+  const defaultSchool = settings.get<string>('curriculum.default_school');
+  const defaultYearGroup = settings.get<string>('curriculum.default_year_group');
+  const defaultTermWeek = settings.get<number>('curriculum.default_term_week');
 
   const schoolId = payload.schoolId || defaultSchool;
 
   // 1. Run Vision Extraction (OpenRouter AI Multimodal)
   const extraction = await vision.extractAssessment(payload.imageUrls, {
-    studentId: payload.studentId && payload.studentId !== 'auto' ? payload.studentId : '',
+    studentId: payload.studentId ?? '',
     subjectId: payload.subjectId || 'auto',
     yearGroup: payload.yearGroup || defaultYearGroup,
   });
 
-  // 2. Dynamic Classification via SSOT Taxonomy
-  // Only registry names and opaque IDs resolve (ADR-001 / ADR-006). An unrecognised name throws: it never becomes a new key.
+  // 2. Student resolution: registry only (ADR-001 / ADR-006). No default child; unresolved intake is rejected before any write.
+  const resolvedStudentId = await resolveIntakeStudent(payload, extraction.detectedStudentName);
   const registry = getStudentRegistry();
-  let resolvedStudentId = registry.defaultId();
-  if (extraction.detectedStudentName) {
-    resolvedStudentId = registry.resolve(extraction.detectedStudentName);
-  } else if (payload.studentId && payload.studentId !== 'auto') {
-    resolvedStudentId = registry.resolve(payload.studentId);
-  }
 
-  const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
+  const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject')).toLowerCase();
   const resolvedWeek = (typeof extraction.detectedWeek === 'number' && extraction.detectedWeek > 0)
     ? extraction.detectedWeek
     : (payload.termWeek || defaultTermWeek);
@@ -173,7 +207,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
       name: entry.displayName,
       schoolId,
       yearGroup: resolvedYearGroup,
-      curriculumTrack: entry.curriculumTrack ?? ('british' as const),
+      curriculumTrack: entry.curriculumTrack ?? settings.get<string>('curriculum.default_track') as 'british' | 'american',
       neuroProfile: entry.neuroProfile ?? neutralNeuroProfile(),
     } as Student;
   }
@@ -308,7 +342,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
           { text: '⏱️ Save to Portfolio / Later', callback_data: `save_portfolio:${resolvedStudentId}:${resolvedSubjectId}:${resolvedWeek}` }
         ],
         [
-          { text: '📱 Open AIM Console', web_app: { url: 'https://aim.getvintel.com' } },
+          { text: '📱 Open AIM Console', web_app: { url: publicUrl('') } },
           { text: '↩️ Return to Menu', callback_data: 'open_main_menu' }
         ]
       ]
@@ -378,7 +412,7 @@ export async function processBatchAssessmentJob(payload: {
         const contentParts: any[] = [
           {
             type: 'text',
-            text: `You are an expert curriculum evaluator analyzing ${totalCount} worksheet page photos for primary school students at Asten College.
+            text: `You are an expert curriculum evaluator analyzing ${totalCount} worksheet page photos for primary school students.
 CRITICAL CONTEXT:
 - Identify the subject from the page contents based on curriculum rules (science, maths, english, arabic, humanities).
 - Inspect the student name header written on each page, handwriting style, and question sequence to partition the pages between students (e.g. ${displayNameAt(1)} vs ${displayNameAt(2)}).
@@ -464,16 +498,16 @@ Return strict JSON matching this schema:
     }
   }
 
-  // Fallback partition: if AI partition did not assign images, do NOT blindly slice 50/50.
-  // Treat entire batch as belonging to the primary detected student rather than guessing.
+  // No default child and no guessing: when the AI partition assigns no page to a registered student, the batch is rejected.
   if (slot1Images.length === 0 && slot2Images.length === 0) {
-    slot1Images = payload.imageUrls;
-    slot1Status = 'Full Intake (Single Batch)';
+    console.error(`[processBatchAssessmentJob] Batch of ${totalCount} page(s) not partitioned to a registered student. Nothing was stored.`);
+    await messaging.sendMessage(payload.chatId, UNRESOLVED_STUDENT_REPLY);
+    return;
   }
 
   const batchSettings = SettingsManager.getInstance();
-  const defaultSubject = batchSettings.get<string>('curriculum.default_subject', 'science');
-  const defaultWeek = batchSettings.get<number>('curriculum.default_term_week', 8);
+  const defaultSubject = batchSettings.get<string>('curriculum.default_subject');
+  const defaultWeek = batchSettings.get<number>('curriculum.default_term_week');
 
   const batchSubject = (detectedBatchSubject || defaultSubject).toLowerCase();
   const batchWeek = detectedBatchWeek || defaultWeek;

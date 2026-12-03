@@ -4,6 +4,7 @@ import {
   SettingsManager,
 } from '@hex-aim/core';
 import type { CognitiveGap, Student } from '@hex-aim/types';
+import { escapeHtml, escapeJsString, jsonForScript } from './ui/escape.js';
 
 /**
  * Registry-backed student context for the web console (ADR-006).
@@ -102,21 +103,90 @@ export function previewGaps(studentId: string): CognitiveGap[] {
  */
 const SLOT_TOKEN = /__S([1-9])_(IDENT|NAME_AR|NAME|ID)__/g;
 const WHITESPACE = /\s+/g;
+const SCRIPT_BLOCK = /(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi;
+const INLINE_HANDLER = /(\bon[a-z]+\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
 
-export function applyStudentSlotTokens(source: string): string {
+function lookupSlotValue(slot: string, kind: string): string {
   const reg = getStudentRegistry();
   const ids = reg.ids();
-  return source.replace(SLOT_TOKEN, (_match, slot: string, kind: string) => {
-    const id = ids[Number(slot) - 1];
-    if (!id) {
-      throw new Error(
-        `View needs student slot ${slot} but the registry holds ${ids.length} student(s). ` +
-          'Add the student to the private registry (ADR-006).'
-      );
+  const id = ids[Number(slot) - 1];
+  if (!id) {
+    throw new Error(
+      `View needs student slot ${slot} but the registry holds ${ids.length} student(s). ` +
+        'Add the student to the private registry (ADR-006).'
+    );
+  }
+  if (kind === 'ID') return id;
+  if (kind === 'NAME') return reg.displayName(id);
+  if (kind === 'NAME_AR') return reg.displayNameAr(id);
+  return reg.displayName(id).replace(WHITESPACE, ''); // identifier-safe form, for JS names
+}
+
+/** Resolves slot tokens without escaping (for plain-text non-HTML contexts). */
+export function resolveSlotTokensRaw(source: string): string {
+  return source.replace(SLOT_TOKEN, (_match, slot: string, kind: string) => lookupSlotValue(slot, kind));
+}
+
+function escapeScriptSegment(script: string): string {
+  return script.replace(SLOT_TOKEN, (_match, slot: string, kind: string, offset: number) => {
+    const raw = lookupSlotValue(slot, kind);
+    if (kind === 'IDENT') return raw;
+    // Detect whether the token sits inside a quoted JS string literal on the same line.
+    const lineStart = script.lastIndexOf('\n', offset) + 1;
+    const before = script.slice(lineStart, offset);
+    let quote: string | null = null;
+    for (let i = 0; i < before.length; i++) {
+      const ch = before[i];
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (quote === null && (ch === '"' || ch === "'" || ch === '`')) {
+        quote = ch;
+      } else if (quote === ch) {
+        quote = null;
+      }
     }
-    if (kind === 'ID') return id;
-    if (kind === 'NAME') return reg.displayName(id);
-    if (kind === 'NAME_AR') return reg.displayNameAr(id);
-    return reg.displayName(id).replace(WHITESPACE, ''); // identifier-safe form, for JS names
+    return quote !== null ? escapeJsString(raw) : jsonForScript(raw);
   });
+}
+
+function escapeHtmlSegment(html: string): string {
+  // First resolve tokens inside inline on* event handler attributes so JS strings are escaped for JS then HTML.
+  const withHandlers = html.replace(
+    INLINE_HANDLER,
+    (_m, prefix: string, dq: string | undefined, sq: string | undefined) => {
+      const quoteChar = dq !== undefined ? '"' : "'";
+      const body = dq ?? sq ?? '';
+      const replaced = body.replace(SLOT_TOKEN, (_tm, slot: string, kind: string) => {
+        const raw = lookupSlotValue(slot, kind);
+        return kind === 'IDENT' ? escapeHtml(raw) : escapeHtml(escapeJsString(raw));
+      });
+      return `${prefix}${quoteChar}${replaced}${quoteChar}`;
+    }
+  );
+  // Remaining tokens in HTML text nodes or normal attributes get HTML-escaped.
+  return withHandlers.replace(SLOT_TOKEN, (_match, slot: string, kind: string) => {
+    const raw = lookupSlotValue(slot, kind);
+    return kind === 'IDENT' ? raw : escapeHtml(raw);
+  });
+}
+
+/**
+ * Resolves slot tokens with context-aware escaping:
+ * - HTML text and attributes are HTML-escaped
+ * - Inline `on*` handlers are JS-string escaped then HTML-escaped
+ * - `<script>` blocks are JS-string escaped (when inside quotes) or JSON-serialized
+ */
+export function applyStudentSlotTokens(source: string): string {
+  let result = '';
+  let lastIndex = 0;
+  for (const match of source.matchAll(SCRIPT_BLOCK)) {
+    const idx = match.index ?? 0;
+    result += escapeHtmlSegment(source.slice(lastIndex, idx));
+    result += match[1] + escapeScriptSegment(match[2] ?? '') + match[3];
+    lastIndex = idx + match[0].length;
+  }
+  result += escapeHtmlSegment(source.slice(lastIndex));
+  return result;
 }

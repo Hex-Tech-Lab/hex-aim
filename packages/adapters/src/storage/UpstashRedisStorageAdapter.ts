@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis';
-import { dedupeAssessments } from '@hex-aim/core';
+import { dedupeAssessments, getStudentRegistry, normaliseLmsSnapshot } from '@hex-aim/core';
 import type {
   LmsSnapshot,
   IStoragePort,
@@ -36,8 +36,11 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
     return `${this.prefix}${subKey}`;
   }
 
+  /** Reads the snapshot and maps legacy first-name keys to student IDs. The stored object is not rewritten (ADR-006). */
   public async getLmsProgress(): Promise<LmsSnapshot | null> {
-    return await this.redis.get<LmsSnapshot>(this.k('lms:progress'));
+    const raw = await this.redis.get<LmsSnapshot>(this.k('lms:progress'));
+    if (!raw) return null;
+    return normaliseLmsSnapshot(raw, getStudentRegistry());
   }
 
   public async saveLmsProgress(snapshot: LmsSnapshot): Promise<void> {

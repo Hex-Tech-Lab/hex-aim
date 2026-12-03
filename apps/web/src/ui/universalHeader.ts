@@ -1,4 +1,5 @@
-import { applyStudentSlotTokens } from '../studentContext.js';
+import { defaultStudentId } from '../studentContext.js';
+import { escapeHtml } from './escape.js';
 export interface BreadcrumbAction {
   labelEn: string;
   labelAr: string;
@@ -23,14 +24,11 @@ export interface UniversalHeaderOptions {
 }
 
 export function renderUniversalHeader(options: UniversalHeaderOptions = {}): string {
-  return applyStudentSlotTokens(renderUniversalHeaderRaw(options));
-}
-
-function renderUniversalHeaderRaw(options: UniversalHeaderOptions = {}): string {
   const { breadcrumb } = options;
   const returnUrl = breadcrumb?.returnUrl || '/';
   const returnLabelEn = breadcrumb?.returnLabelEn || '← Console';
   const returnLabelAr = breadcrumb?.returnLabelAr || '→ لوحة التحكم';
+  const safeS1Id = escapeHtml(defaultStudentId());
 
   return `
   <!-- Universal System-Wide Locked Top Bar -->
@@ -83,14 +81,14 @@ function renderUniversalHeaderRaw(options: UniversalHeaderOptions = {}): string 
             <span class="lang-en-only">Mock Exam Simulators</span>
             <span class="lang-ar-only">محاكيات الامتحانات التجريبية</span>
           </div>
-          <a href="/exam/exam_y4_sci_term1?student=__S1_ID__" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_sci_term1?student=${safeS1Id}" class="portal-dropdown-item">
             <span>🔬</span>
             <div>
               <div><span class="lang-en-only">Science Exam Simulator</span><span class="lang-ar-only">امتحان العلوم التجريبي</span></div>
               <div style="font-size: 10px; color: var(--muted);"><span class="lang-en-only">Year 4 • 15m ADHD Paced</span><span class="lang-ar-only">الصف الرابع • فترات راحة ADHD</span></div>
             </div>
           </a>
-          <a href="/exam/exam_y4_math_term1?student=__S1_ID__" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_math_term1?student=${safeS1Id}" class="portal-dropdown-item">
             <span>📐</span>
             <div>
               <div><span class="lang-en-only">Maths Exam Simulator</span><span class="lang-ar-only">امتحان الرياضيات التجريبي</span></div>
@@ -144,29 +142,29 @@ function renderUniversalHeaderRaw(options: UniversalHeaderOptions = {}): string 
   <!-- Sub-Nav Breadcrumb with Return Button Directly Below Locked Top Bar -->
   <div class="sub-nav-breadcrumb">
     <div class="breadcrumb-container">
-      <a href="${returnUrl}" class="breadcrumb-return-btn">
-        <span class="lang-en-only">${returnLabelEn}</span>
-        <span class="lang-ar-only">${returnLabelAr}</span>
+      <a href="${escapeHtml(returnUrl)}" class="breadcrumb-return-btn">
+        <span class="lang-en-only">${escapeHtml(returnLabelEn)}</span>
+        <span class="lang-ar-only">${escapeHtml(returnLabelAr)}</span>
       </a>
       <span class="breadcrumb-sep">/</span>
       <span class="breadcrumb-current">
-        <span class="lang-en-only">${breadcrumb.currentEn}</span>
-        <span class="lang-ar-only">${breadcrumb.currentAr}</span>
+        <span class="lang-en-only">${escapeHtml(breadcrumb.currentEn)}</span>
+        <span class="lang-ar-only">${escapeHtml(breadcrumb.currentAr)}</span>
       </span>
       ${breadcrumb.badgeTextEn ? `
         <span class="badge badge-cyan" style="margin-left: 8px; font-size: 10px;">
-          <span class="lang-en-only">${breadcrumb.badgeTextEn}</span>
-          <span class="lang-ar-only">${breadcrumb.badgeTextAr || breadcrumb.badgeTextEn}</span>
+          <span class="lang-en-only">${escapeHtml(breadcrumb.badgeTextEn)}</span>
+          <span class="lang-ar-only">${escapeHtml(breadcrumb.badgeTextAr || breadcrumb.badgeTextEn)}</span>
         </span>
       ` : ''}
     </div>
     ${breadcrumb.actions && breadcrumb.actions.length > 0 ? `
     <div class="breadcrumb-actions" style="display: flex; gap: 8px; align-items: center;">
       ${breadcrumb.actions.map(act => `
-        <a href="${act.href || '#'}" ${act.onClick ? `onclick="${act.onClick}"` : ''} class="${act.primary ? 'btn-export' : 'breadcrumb-return-btn'}" style="text-decoration: none;">
-          ${act.icon ? `<i data-lucide="${act.icon}" class="w-3.5 h-3.5 mr-1 inline"></i>` : ''}
-          <span class="lang-en-only">${act.labelEn}</span>
-          <span class="lang-ar-only">${act.labelAr}</span>
+        <a href="${escapeHtml(act.href || '#')}" ${act.onClick ? `onclick="${escapeHtml(act.onClick)}"` : ''} class="${act.primary ? 'btn-export' : 'breadcrumb-return-btn'}" style="text-decoration: none;">
+          ${act.icon ? `<i data-lucide="${escapeHtml(act.icon)}" class="w-3.5 h-3.5 mr-1 inline"></i>` : ''}
+          <span class="lang-en-only">${escapeHtml(act.labelEn)}</span>
+          <span class="lang-ar-only">${escapeHtml(act.labelAr)}</span>
         </a>
       `).join('')}
     </div>
@@ -177,10 +175,6 @@ function renderUniversalHeaderRaw(options: UniversalHeaderOptions = {}): string 
 }
 
 export function renderUniversalHeaderScripts(): string {
-  return applyStudentSlotTokens(renderUniversalHeaderScriptsRaw());
-}
-
-function renderUniversalHeaderScriptsRaw(): string {
   return `
     function applyTheme(theme) {
       const isLight = theme === 'light';

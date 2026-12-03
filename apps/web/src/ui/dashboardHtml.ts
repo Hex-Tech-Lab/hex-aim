@@ -1,16 +1,295 @@
+import { getStudentRegistry, type StudentRegistry } from '@hex-aim/core';
 import { renderDashboardStyles } from './dashboardStyles.js';
 import { renderStudentProgressTab } from './tabStudentProgress.js';
 import { renderGapLedgerTab } from './tabGapLedger.js';
 import { renderInfraGateTab } from './tabInfraGate.js';
 import { renderSubmissionsRegisterTab } from './tabSubmissionsRegister.js';
 import { renderBlankTemplatesTab } from './tabBlankTemplates.js';
-import { applyStudentSlotTokens } from '../studentContext.js';
+import { defaultStudentId } from '../studentContext.js';
+import { escapeHtml, jsonForScript } from './escape.js';
 
-export function renderDashboardHtml(): string {
-  return applyStudentSlotTokens(renderDashboardHtmlRaw());
+interface PillSlotPreset {
+  icon: string;
+  metaEn: string;
+  metaAr: string;
 }
 
-function renderDashboardHtmlRaw(): string {
+const PILL_SLOT_PRESETS: readonly PillSlotPreset[] = [
+  { icon: 'user', metaEn: 'Year 4 • British Primary Track', metaAr: 'الصف الرابع • المنهاج البريطاني' },
+  { icon: 'user-check', metaEn: 'Year 4 • British Primary Track', metaAr: 'الصف الرابع • المنهاج البريطاني' },
+  { icon: 'compass', metaEn: 'Year 4 • Spatial / Visual', metaAr: 'الصف الرابع • بصري وفراغي' },
+  { icon: 'zap', metaEn: 'Year 4 • Speed & Fluency', metaAr: 'الصف الرابع • سرعة وطلاقة' },
+  { icon: 'sparkles', metaEn: 'Year 4 • Analytical Logic', metaAr: 'الصف الرابع • منطق وتحليل' },
+];
+
+interface StudentMisconception {
+  code: string;
+  class: string;
+  desc: string;
+  descAr: string;
+  priority: 'orange' | 'yellow';
+}
+
+interface StudentDossierView {
+  name: string;
+  nameAr: string;
+  meta: string;
+  metaAr: string;
+  termAvg: string;
+  science: string;
+  maths: string;
+  english: string;
+  status: string;
+  statusAr: string;
+  score: string;
+  scorePct: string;
+  eval: string;
+  evalAr: string;
+  strategyTitle: string;
+  strategyTitleAr: string;
+  strategyDesc: string;
+  strategyDescAr: string;
+  radar: number[];
+  gaugeVal: number;
+  series: { science: number[]; maths: number[]; english: number[] };
+  misconceptions: StudentMisconception[];
+}
+
+const SLOT_TELEMETRY_PRESETS: ReadonlyArray<Omit<StudentDossierView, 'name' | 'nameAr'>> = [
+  {
+    meta: 'Asten College • Year 4 British Track • ADHD/Dyslexia traits active',
+    metaAr: 'مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سمات تشتت الانتباه وعسر القراءة نشطة',
+    termAvg: '92%',
+    science: '94%',
+    maths: '82%',
+    english: '88%',
+    status: 'Mastery Stable (92% Avg)',
+    statusAr: 'الإتقان مستقر (متوسط ٩٢٪)',
+    score: '19 / 20',
+    scorePct: '(95%)',
+    eval: 'Science Midterm: Mastered skeletons, muscles, and medicines. Working memory slipped on negative scale.',
+    evalAr: 'منتصف الفصل لمادة العلوم: إتقان تام للهيكل العظمي والعضلات والأدوية. زلة في الذاكرة العاملة بالأرقام السالبة.',
+    strategyTitle: 'Target: 8 Min Sprint • Visual Chunking',
+    strategyTitleAr: 'الهدف: تمرين ٨ دقائق • تقسيم بصري مكثف',
+    strategyDesc: 'ADHD & Dyslexia traits active. Visual room partitions protect place-value working memory under speed.',
+    strategyDescAr: 'سمات تشتت الانتباه نشطة. تقسيم الخانات بصرياً يحمي الذاكرة العاملة للقيمة المكانية أثناء السرعة.',
+    radar: [98, 91, 78, 72],
+    gaugeVal: 94,
+    series: {
+      science: [52, 64, 72, 80, 85, 88, 91, 94],
+      maths: [45, 55, 62, 70, 75, 78, 80, 82],
+      english: [60, 68, 75, 80, 82, 85, 86, 88],
+    },
+    misconceptions: [
+      { code: 'Y4.MATH.NPV.EMPTY_COLUMNS', class: 'ERR_PHANTOM_ZERO', desc: 'Omits zero in unmentioned place-value rooms (writes 24,16 for 24,106)', descAr: 'إسقاط الصفر في خانات القيمة المكانية غير المنطوقة (كتابة ٢٤,١٦ بدلاً من ٢٤,١٠٦)', priority: 'orange' },
+      { code: 'Y4.MATH.NPV.NEGATIVE_NUMBERS', class: 'ERR_NEGATIVE_MAGNITUDE_INVERSION', desc: 'Orders -4°C as warmer than -1°C', descAr: 'ترتيب -٤ مئوية على أنها أدفأ من -١ مئوية', priority: 'yellow' },
+      { code: 'Y4.MATH.NPV.WRITING_NUMBERS', class: 'ERR_TRANSPOSITION', desc: 'Transposing digits under time rush (writes 03 for thirty)', descAr: 'قلب مواقع الأرقام تحت ضغط الوقت (كتابة ٠٣ بدلاً من ثلاثين)', priority: 'yellow' },
+    ],
+  },
+  {
+    meta: 'Asten College • Year 4 British Track • Verbal strengths & peer teacher',
+    metaAr: 'مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات لفظية وتعليم تبادلي',
+    termAvg: '94%',
+    science: '96%',
+    maths: '86%',
+    english: '91%',
+    status: 'Mastery Advanced (94% Avg)',
+    statusAr: 'إتقان متقدم (متوسط ٩٤٪)',
+    score: '20 / 20',
+    scorePct: '(100%)',
+    eval: 'Science Midterm: Perfect classification keys and vertebrate traits. Clear methodical execution.',
+    evalAr: 'منتصف الفصل لمادة العلوم: إتقان تام لمفاتيح التصنيف وصفات الفقاريات. تنفيذ منهجي واضح ومتقن.',
+    strategyTitle: 'Target: 10 Min Sprint • Verbal Peer Teaching',
+    strategyTitleAr: 'الهدف: تمرين ١٠ دقائق • تعليم تبادلي لفظي',
+    strategyDesc: 'High verbal retention and methodical steps. Explaining concepts aloud to {peer} reinforces long-term schemas.',
+    strategyDescAr: 'تثبيت لفظي مرتفع وخطوات منهجية. الشرح بصوت عالٍ ل{peerAr} يعزز الذاكرة المعرفية طويلة المدى.',
+    radar: [99, 95, 86, 84],
+    gaugeVal: 96,
+    series: {
+      science: [60, 72, 80, 85, 89, 92, 94, 96],
+      maths: [50, 62, 70, 76, 80, 82, 84, 86],
+      english: [65, 75, 82, 86, 88, 89, 90, 91],
+    },
+    misconceptions: [
+      { code: 'Y4.MATH.NPV.5DIGIT_ORDERING', class: 'ERR_SHARED_PREFIX_ORDERING', desc: 'Sequencing 5-digit numbers that share leading prefix digits', descAr: 'ترتيب أعداد ٥ خانات المشتركة في البادئة الأولى', priority: 'orange' },
+      { code: 'Y4.MATH.NPV.NUMBER_LINE_SCALES', class: 'ERR_INTERVAL_DECODE', desc: 'Counting tick marks by 1s instead of decoding jump size (+2, +5, +10)', descAr: 'عد علامات خط الأعداد بالآحاد بدلاً من قراءة فترات القفز (+٢، +٥، +١٠)', priority: 'yellow' },
+      { code: 'Y4.MATH.NPV.CROSSING_ZERO', class: 'ERR_FENCEPOST_COUNT', desc: 'Counting the starting tick mark across zero bridge', descAr: 'احتساب نقطة البداية عند عبور جسر الصفر', priority: 'yellow' },
+    ],
+  },
+  {
+    meta: 'Asten College • Year 4 British Track • Spatial & Visual Strengths',
+    metaAr: 'مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • نقاط قوة بصرية وفراغية',
+    termAvg: '89%',
+    science: '91%',
+    maths: '84%',
+    english: '92%',
+    status: 'Mastery Progressing (89% Avg)',
+    statusAr: 'تقدم مستمر (متوسط ٨٩٪)',
+    score: '18 / 20',
+    scorePct: '(90%)',
+    eval: 'Maths & Geometry: Excellent spatial reasoning. Multi-digit column alignment requires visual grid frames.',
+    evalAr: 'الرياضيات والهندسة: إدراك فراغي ممتاز. محاذاة أعمدة الأرقام المتعددة تتطلب شبكات بصرية محددة.',
+    strategyTitle: 'Target: 8 Min Sprint • Visual Grid Scaffolding',
+    strategyTitleAr: 'الهدف: تمرين ٨ دقائق • شبكات بصرية محددة الأعمدة',
+    strategyDesc: 'Visual grids prevent column drift. Scaffolding place-value boxes reinforces standard arithmetic procedures.',
+    strategyDescAr: 'الشبكات البصرية تمنع انزلاق الأعمدة. تدعيم مربعات القيمة المكانية يعزز دقة الحساب القياسي.',
+    radar: [88, 92, 85, 76],
+    gaugeVal: 89,
+    series: {
+      science: [50, 62, 70, 78, 82, 85, 88, 91],
+      maths: [40, 52, 60, 68, 74, 78, 80, 84],
+      english: [58, 68, 76, 82, 85, 88, 90, 92],
+    },
+    misconceptions: [
+      { code: 'Y4.MATH.COL.REGROUP', class: 'ERR_COLUMN_DRIFT', desc: 'Misaligning borrowed tens into hundreds column under fast writing', descAr: 'انزلاق العشرات المستلفة إلى خانة المئات أثناء الكتابة السريعة', priority: 'orange' },
+      { code: 'Y4.SCI.LGT.SHADOW', class: 'ERR_SHADOW_ORIENTATION', desc: 'Projecting shadow length without accounting for light source angle', descAr: 'تحديد طول الظل دون حساب زاوية سقوط مصدر الضوء', priority: 'yellow' },
+    ],
+  },
+  {
+    meta: 'Asten College • Year 4 British Track • High Processing Speed & Fluency',
+    metaAr: 'مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سرعة معالجة عالية وطلاقة حسابية',
+    termAvg: '91%',
+    science: '93%',
+    maths: '88%',
+    english: '92%',
+    status: 'Mastery Advanced (91% Avg)',
+    statusAr: 'إتقان متقدم (متوسط ٩١٪)',
+    score: '19 / 20',
+    scorePct: '(95%)',
+    eval: 'Maths Fluency: Rapid mental calculation speed. Rushing leads to inversions on negative temperature scales.',
+    evalAr: 'الطلاقة الحسابية: سرعة فائقة في الحساب الذهني. التسرع يؤدي لقلب ترتيب درجات الحرارة السالبة.',
+    strategyTitle: 'Target: 5 Min Sprint • Calibrated Pacing Timer',
+    strategyTitleAr: 'الهدف: تمرين ٥ دقائق • مؤقت لضبط وتيرة الحل والتأني',
+    strategyDesc: 'High retrieval velocity benefits from intentional 30s pause checkpoints before submitting final steps.',
+    strategyDescAr: 'السرعة العالية تستفيد من وقفات تأملية مدتها ٣٠ ثانية قبل اعتماد الخطوات النهائية.',
+    radar: [92, 88, 94, 82],
+    gaugeVal: 91,
+    series: {
+      science: [55, 68, 75, 82, 86, 89, 91, 93],
+      maths: [48, 60, 68, 75, 80, 84, 86, 88],
+      english: [62, 72, 80, 85, 88, 89, 90, 92],
+    },
+    misconceptions: [
+      { code: 'Y4.MATH.NPV.NEGATIVE_NUMBERS', class: 'ERR_NEGATIVE_MAGNITUDE_INVERSION', desc: 'Orders -5°C as warmer than -2°C due to fast magnitude scanning', descAr: 'ترتيب -٥ مئوية على أنها أدفأ من -٢ مئوية بسبب مسح الأرقام سريعاً', priority: 'orange' },
+      { code: 'Y4.ENG.SPL.PREFIX_DIS', class: 'ERR_PREFIX_DOUBLE_LETTER', desc: 'Omitting prefix letter duplication in dissolve and disappoint', descAr: 'إسقاط تكرار حرف البادئة في الكلمات الإنجليزية المركبة', priority: 'yellow' },
+    ],
+  },
+  {
+    meta: 'Asten College • Year 4 British Track • Verbal & Analytical Logic Strengths',
+    metaAr: 'مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات تحليلية ومنطقية استثنائية',
+    termAvg: '95%',
+    science: '97%',
+    maths: '91%',
+    english: '97%',
+    status: 'Mastery Exemplary (95% Avg)',
+    statusAr: 'إتقان استثنائي (متوسط ٩٥٪)',
+    score: '20 / 20',
+    scorePct: '(100%)',
+    eval: 'English & Science: Outstanding analytical comprehension. Building automaticity on fraction wall representations.',
+    evalAr: 'اللغة والعلوم: فهم تحليلي فائق للنصوص المعقدة. تعمل على ترسيخ الطلاقة في حائط الكسور المتكافئة.',
+    strategyTitle: 'Target: 10 Min Sprint • Deep Socratic Inquiry',
+    strategyTitleAr: 'الهدف: تمرين ١٠ دقائق • استقصاء وحوار سقراطي عميق',
+    strategyDesc: 'Thrives on why questions. Connecting fractions to physical measurement scales cements deep conceptual models.',
+    strategyDescAr: 'تزدهر مع أسئلة \'لماذا وكيف\'. ربط الكسور بمقاييس القياس الفيزيائية يرسخ النماذج المعرفية العميقة.',
+    radar: [98, 96, 92, 90],
+    gaugeVal: 95,
+    series: {
+      science: [65, 78, 85, 89, 92, 94, 96, 97],
+      maths: [55, 68, 76, 82, 85, 88, 90, 91],
+      english: [70, 82, 88, 91, 93, 95, 96, 97],
+    },
+    misconceptions: [
+      { code: 'Y4.MATH.FRAC.EQUIV', class: 'ERR_FRACTION_SIMPLIFY_SPEED', desc: 'Simplifying 2/4 to 1/2 under mental time rush', descAr: 'تبسيط ٢/٤ إلى ١/٢ تحت ضغط الوقت الذهني السريع', priority: 'yellow' },
+      { code: 'Y4.SCI.MAT.STATE', class: 'ERR_VAPOR_VISIBILITY', desc: 'Conflating visible steam droplet clouds with invisible water vapor gas', descAr: 'الخلط بين قطرات البخار السحابية المرئية وغاز بخار الماء غير المرئي', priority: 'yellow' },
+    ],
+  },
+];
+
+function buildStudentsData(reg: StudentRegistry): Record<string, StudentDossierView> {
+  const ids = reg.ids();
+  const primaryId = ids[0];
+  const primaryName = primaryId ? reg.displayName(primaryId) : '';
+  const primaryNameAr = primaryId ? reg.displayNameAr(primaryId) : '';
+  const result: Record<string, StudentDossierView> = {};
+
+  ids.forEach((id, idx) => {
+    const entry = reg.get(id);
+    const preset = SLOT_TELEMETRY_PRESETS[idx % SLOT_TELEMETRY_PRESETS.length]!;
+    const subj = entry.baselineMastery?.subjectMasteries;
+    const termAvgNum = entry.baselineMastery?.termAverage;
+    const sciNum = subj?.science;
+    const mathNum = subj?.maths;
+    const engNum = subj?.english;
+
+    result[id] = {
+      ...preset,
+      name: entry.displayName,
+      nameAr: reg.displayNameAr(id),
+      termAvg: termAvgNum !== undefined ? `${termAvgNum}%` : preset.termAvg,
+      science: sciNum !== undefined ? `${sciNum}%` : preset.science,
+      maths: mathNum !== undefined ? `${mathNum}%` : preset.maths,
+      english: engNum !== undefined ? `${engNum}%` : preset.english,
+      strategyDesc: preset.strategyDesc.replace('{peer}', primaryName),
+      strategyDescAr: preset.strategyDescAr.replace('{peerAr}', primaryNameAr),
+    };
+  });
+
+  return result;
+}
+
+export function renderDashboardHtml(): string {
+  const reg = getStudentRegistry();
+  const ids = reg.ids();
+  const defaultId = defaultStudentId();
+  const firstName = reg.displayName(defaultId);
+  const firstNameAr = reg.displayNameAr(defaultId);
+  const studentsData = buildStudentsData(reg);
+  const safeDefaultIdAttr = escapeHtml(defaultId);
+
+  const pillsHtml = ids.map((id, idx) => {
+    const slotClass = `avatar-slot-${(idx % 5) + 1}`;
+    const preset = PILL_SLOT_PRESETS[idx % PILL_SLOT_PRESETS.length]!;
+    const name = reg.displayName(id);
+    const nameAr = reg.displayNameAr(id);
+    const activeClass = idx === 0 ? ' active' : '';
+    return `      <button class="pill-btn${activeClass}" id="pill-${escapeHtml(id)}" onclick="setStudent(${escapeHtml(jsonForScript(id))})" title="Switch to ${escapeHtml(name)}'s Dossier">
+        <span class="pill-ring-spin"></span>
+        <span class="pill-inner">
+          <span class="avatar-ring ${slotClass}">
+            <i data-lucide="${preset.icon}" class="w-4 h-4"></i>
+          </span>
+          <span class="student-info">
+            <span class="name"><span class="lang-en-only">${escapeHtml(name)}</span><span class="lang-ar-only">${escapeHtml(nameAr)}</span></span>
+            <span class="meta"><span class="lang-en-only">${preset.metaEn}</span><span class="lang-ar-only">${preset.metaAr}</span></span>
+          </span>
+          <span class="active-dot"></span>
+        </span>
+      </button>`;
+  }).join('\n\n');
+
+  const socraticPromptsData = {
+    en: {
+      title: 'Prompt 1: Place Value Room Guard (Hundreds Chair)',
+      text: `Ask ${firstName}: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"`,
+      target: `Target: ${firstName} (Y4)`,
+      speechText: `Ask ${firstName}: If there are zero hundreds in 24 thousand 106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?`,
+      sampleResponse: 'Zero guards the hundreds chair so the thousands room does not crash into tens.',
+      drillQ: 'If there are zero hundreds in 24,106, who is guarding the hundreds chair?',
+      concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
+      expectedKw: ['zero', 'guards', 'chair', 'hundreds', 'place-value'],
+    },
+    ar: {
+      title: 'الرسالة ١: حارس خانة المئات (نموذج الكرسي المحجوز)',
+      text: `قول ل${firstNameAr}: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"`,
+      target: `المستهدف: ${firstNameAr} (السنة الرابعة)`,
+      speechText: `قول ل${firstNameAr}: لو مفيش مئات في العدد أربعة وعشرين ألف ومية وستة، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟`,
+      sampleResponse: 'الصفر هو اللي بيحرس كرسي المئات عشان خانة الآلاف متخبطش في العشرات.',
+      drillQ: 'ليه لازم نكتب صفر في خانة المئات حتى لو مش بننطقه؟',
+      concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
+      expectedKw: ['صفر', 'حارس', 'كرسي', 'خانة', 'مكان'],
+    },
+  };
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -108,14 +387,14 @@ ${renderDashboardStyles()}
             <span class="lang-en-only">Mock Exam Simulators</span>
             <span class="lang-ar-only">محاكيات الامتحانات التجريبية</span>
           </div>
-          <a href="/exam/exam_y4_sci_term1?student=__S1_ID__" target="_blank" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_sci_term1?student=${safeDefaultIdAttr}" target="_blank" class="portal-dropdown-item">
             <span>🔬</span>
             <div>
               <div><span class="lang-en-only">Science Exam Simulator</span><span class="lang-ar-only">امتحان العلوم التجريبي</span></div>
               <div style="font-size: 10px; color: var(--muted);"><span class="lang-en-only">Year 4 • 15m ADHD Paced</span><span class="lang-ar-only">الصف الرابع • فترات راحة ADHD</span></div>
             </div>
           </a>
-          <a href="/exam/exam_y4_math_term1?student=__S1_ID__" target="_blank" class="portal-dropdown-item">
+          <a href="/exam/exam_y4_math_term1?student=${safeDefaultIdAttr}" target="_blank" class="portal-dropdown-item">
             <span>📐</span>
             <div>
               <div><span class="lang-en-only">Maths Exam Simulator</span><span class="lang-ar-only">امتحان الرياضيات التجريبي</span></div>
@@ -172,75 +451,7 @@ ${renderDashboardStyles()}
       <span>Active Student Profile:</span>
     </div>
     <div class="student-pills">
-      <button class="pill-btn active" id="pill-__S1_ID__" onclick="setStudent('__S1_ID__')" title="Switch to __S1_NAME__'s Dossier">
-        <span class="pill-ring-spin"></span>
-        <span class="pill-inner">
-          <span class="avatar-ring avatar-__S1_ID__">
-            <i data-lucide="user" class="w-4 h-4"></i>
-          </span>
-          <span class="student-info">
-            <span class="name"><span class="lang-en-only">__S1_NAME__</span><span class="lang-ar-only">__S1_NAME_AR__</span></span>
-            <span class="meta"><span class="lang-en-only">Year 4 • British Primary Track</span><span class="lang-ar-only">الصف الرابع • المنهاج البريطاني</span></span>
-          </span>
-          <span class="active-dot"></span>
-        </span>
-      </button>
-
-      <button class="pill-btn" id="pill-__S2_ID__" onclick="setStudent('__S2_ID__')" title="Switch to __S2_NAME__'s Dossier">
-        <span class="pill-ring-spin"></span>
-        <span class="pill-inner">
-          <span class="avatar-ring avatar-__S2_ID__">
-            <i data-lucide="user-check" class="w-4 h-4"></i>
-          </span>
-          <span class="student-info">
-            <span class="name"><span class="lang-en-only">__S2_NAME__</span><span class="lang-ar-only">__S2_NAME_AR__</span></span>
-            <span class="meta"><span class="lang-en-only">Year 4 • British Primary Track</span><span class="lang-ar-only">الصف الرابع • المنهاج البريطاني</span></span>
-          </span>
-          <span class="active-dot"></span>
-        </span>
-      </button>
-
-      <button class="pill-btn" id="pill-__S3_ID__" onclick="setStudent('__S3_ID__')" title="Switch to __S3_NAME__'s Dossier">
-        <span class="pill-ring-spin"></span>
-        <span class="pill-inner">
-          <span class="avatar-ring" style="border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
-            <i data-lucide="compass" class="w-4 h-4"></i>
-          </span>
-          <span class="student-info">
-            <span class="name"><span class="lang-en-only">__S3_NAME__</span><span class="lang-ar-only">__S3_NAME_AR__</span></span>
-            <span class="meta"><span class="lang-en-only">Year 4 • Spatial / Visual</span><span class="lang-ar-only">الصف الرابع • بصري وفراغي</span></span>
-          </span>
-          <span class="active-dot"></span>
-        </span>
-      </button>
-
-      <button class="pill-btn" id="pill-__S4_ID__" onclick="setStudent('__S4_ID__')" title="Switch to __S4_NAME__'s Dossier">
-        <span class="pill-ring-spin"></span>
-        <span class="pill-inner">
-          <span class="avatar-ring" style="border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
-            <i data-lucide="zap" class="w-4 h-4"></i>
-          </span>
-          <span class="student-info">
-            <span class="name"><span class="lang-en-only">__S4_NAME__</span><span class="lang-ar-only">__S4_NAME_AR__</span></span>
-            <span class="meta"><span class="lang-en-only">Year 4 • Speed & Fluency</span><span class="lang-ar-only">الصف الرابع • سرعة وطلاقة</span></span>
-          </span>
-          <span class="active-dot"></span>
-        </span>
-      </button>
-
-      <button class="pill-btn" id="pill-__S5_ID__" onclick="setStudent('__S5_ID__')" title="Switch to __S5_NAME__'s Dossier">
-        <span class="pill-ring-spin"></span>
-        <span class="pill-inner">
-          <span class="avatar-ring" style="border-color: #ec4899; background: rgba(236, 72, 153, 0.15); color: #f472b6;">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-          </span>
-          <span class="student-info">
-            <span class="name"><span class="lang-en-only">__S5_NAME__</span><span class="lang-ar-only">__S5_NAME_AR__</span></span>
-            <span class="meta"><span class="lang-en-only">Year 4 • Analytical Logic</span><span class="lang-ar-only">الصف الرابع • منطق وتحليل</span></span>
-          </span>
-          <span class="active-dot"></span>
-        </span>
-      </button>
+${pillsHtml}
     </div>
   </div>
 
@@ -305,166 +516,19 @@ ${renderDashboardStyles()}
       });
     }
 
+    function escHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[ch] || ch));
+    }
+
     // Dynamic Student Telemetry
-    const studentsData = {
-      __S1_ID__: {
-        name: "__S1_NAME__",
-        nameAr: "__S1_NAME_AR__",
-        meta: "Asten College • Year 4 British Track • ADHD/Dyslexia traits active",
-        metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سمات تشتت الانتباه وعسر القراءة نشطة",
-        termAvg: "92%",
-        science: "94%",
-        maths: "82%",
-        english: "88%",
-        status: "Mastery Stable (92% Avg)",
-        statusAr: "الإتقان مستقر (متوسط ٩٢٪)",
-        score: "19 / 20",
-        scorePct: "(95%)",
-        eval: "Science Midterm: Mastered skeletons, muscles, and medicines. Working memory slipped on negative scale.",
-        evalAr: "منتصف الفصل لمادة العلوم: إتقان تام للهيكل العظمي والعضلات والأدوية. زلة في الذاكرة العاملة بالأرقام السالبة.",
-        strategyTitle: "Target: 8 Min Sprint • Visual Chunking",
-        strategyTitleAr: "الهدف: تمرين ٨ دقائق • تقسيم بصري مكثف",
-        strategyDesc: "ADHD & Dyslexia traits active. Visual room partitions protect place-value working memory under speed.",
-        strategyDescAr: "سمات تشتت الانتباه نشطة. تقسيم الخانات بصرياً يحمي الذاكرة العاملة للقيمة المكانية أثناء السرعة.",
-        radar: [98, 91, 78, 72],
-        gaugeVal: 94,
-        series: {
-          science: [52, 64, 72, 80, 85, 88, 91, 94],
-          maths:   [45, 55, 62, 70, 75, 78, 80, 82],
-          english: [60, 68, 75, 80, 82, 85, 86, 88]
-        },
-        misconceptions: [
-          { code: "Y4.MATH.NPV.EMPTY_COLUMNS", class: "ERR_PHANTOM_ZERO", desc: "Omits zero in unmentioned place-value rooms (writes 24,16 for 24,106)", descAr: "إسقاط الصفر في خانات القيمة المكانية غير المنطوقة (كتابة ٢٤,١٦ بدلاً من ٢٤,١٠٦)", priority: "orange" },
-          { code: "Y4.MATH.NPV.NEGATIVE_NUMBERS", class: "ERR_NEGATIVE_MAGNITUDE_INVERSION", desc: "Orders -4°C as warmer than -1°C", descAr: "ترتيب -٤ مئوية على أنها أدفأ من -١ مئوية", priority: "yellow" },
-          { code: "Y4.MATH.NPV.WRITING_NUMBERS", class: "ERR_TRANSPOSITION", desc: "Transposing digits under time rush (writes 03 for thirty)", descAr: "قلب مواقع الأرقام تحت ضغط الوقت (كتابة ٠٣ بدلاً من ثلاثين)", priority: "yellow" }
-        ]
-      },
-      __S2_ID__: {
-        name: "__S2_NAME__",
-        nameAr: "__S2_NAME_AR__",
-        meta: "Asten College • Year 4 British Track • Verbal strengths & peer teacher",
-        metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات لفظية وتعليم تبادلي",
-        termAvg: "94%",
-        science: "96%",
-        maths: "86%",
-        english: "91%",
-        status: "Mastery Advanced (94% Avg)",
-        statusAr: "إتقان متقدم (متوسط ٩٤٪)",
-        score: "20 / 20",
-        scorePct: "(100%)",
-        eval: "Science Midterm: Perfect classification keys and vertebrate traits. Clear methodical execution.",
-        evalAr: "منتصف الفصل لمادة العلوم: إتقان تام لمفاتيح التصنيف وصفات الفقاريات. تنفيذ منهجي واضح ومتقن.",
-        strategyTitle: "Target: 10 Min Sprint • Verbal Peer Teaching",
-        strategyTitleAr: "الهدف: تمرين ١٠ دقائق • تعليم تبادلي لفظي",
-        strategyDesc: "High verbal retention and methodical steps. Explaining concepts aloud to __S1_NAME__ reinforces long-term schemas.",
-        strategyDescAr: "تثبيت لفظي مرتفع وخطوات منهجية. الشرح بصوت عالٍ ل__S1_NAME_AR__ يعزز الذاكرة المعرفية طويلة المدى.",
-        radar: [99, 95, 86, 84],
-        gaugeVal: 96,
-        series: {
-          science: [60, 72, 80, 85, 89, 92, 94, 96],
-          maths:   [50, 62, 70, 76, 80, 82, 84, 86],
-          english: [65, 75, 82, 86, 88, 89, 90, 91]
-        },
-        misconceptions: [
-          { code: "Y4.MATH.NPV.5DIGIT_ORDERING", class: "ERR_SHARED_PREFIX_ORDERING", desc: "Sequencing 5-digit numbers that share leading prefix digits", descAr: "ترتيب أعداد ٥ خانات المشتركة في البادئة الأولى", priority: "orange" },
-          { code: "Y4.MATH.NPV.NUMBER_LINE_SCALES", class: "ERR_INTERVAL_DECODE", desc: "Counting tick marks by 1s instead of decoding jump size (+2, +5, +10)", descAr: "عد علامات خط الأعداد بالآحاد بدلاً من قراءة فترات القفز (+٢، +٥، +١٠)", priority: "yellow" },
-          { code: "Y4.MATH.NPV.CROSSING_ZERO", class: "ERR_FENCEPOST_COUNT", desc: "Counting the starting tick mark across zero bridge", descAr: "احتساب نقطة البداية عند عبور جسر الصفر", priority: "yellow" }
-        ]
-      },
-      __S3_ID__: {
-        name: "__S3_NAME__",
-        nameAr: "__S3_NAME_AR__",
-        meta: "Asten College • Year 4 British Track • Spatial & Visual Strengths",
-        metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • نقاط قوة بصرية وفراغية",
-        termAvg: "89%",
-        science: "91%",
-        maths: "84%",
-        english: "92%",
-        status: "Mastery Progressing (89% Avg)",
-        statusAr: "تقدم مستمر (متوسط ٨٩٪)",
-        score: "18 / 20",
-        scorePct: "(90%)",
-        eval: "Maths & Geometry: Excellent spatial reasoning. Multi-digit column alignment requires visual grid frames.",
-        evalAr: "الرياضيات والهندسة: إدراك فراغي ممتاز. محاذاة أعمدة الأرقام المتعددة تتطلب شبكات بصرية محددة.",
-        strategyTitle: "Target: 8 Min Sprint • Visual Grid Scaffolding",
-        strategyTitleAr: "الهدف: تمرين ٨ دقائق • شبكات بصرية محددة الأعمدة",
-        strategyDesc: "Visual grids prevent column drift. Scaffolding place-value boxes reinforces standard arithmetic procedures.",
-        strategyDescAr: "الشبكات البصرية تمنع انزلاق الأعمدة. تدعيم مربعات القيمة المكانية يعزز دقة الحساب القياسي.",
-        radar: [88, 92, 85, 76],
-        gaugeVal: 89,
-        series: {
-          science: [50, 62, 70, 78, 82, 85, 88, 91],
-          maths:   [40, 52, 60, 68, 74, 78, 80, 84],
-          english: [58, 68, 76, 82, 85, 88, 90, 92]
-        },
-        misconceptions: [
-          { code: "Y4.MATH.COL.REGROUP", class: "ERR_COLUMN_DRIFT", desc: "Misaligning borrowed tens into hundreds column under fast writing", descAr: "انزلاق العشرات المستلفة إلى خانة المئات أثناء الكتابة السريعة", priority: "orange" },
-          { code: "Y4.SCI.LGT.SHADOW", class: "ERR_SHADOW_ORIENTATION", desc: "Projecting shadow length without accounting for light source angle", descAr: "تحديد طول الظل دون حساب زاوية سقوط مصدر الضوء", priority: "yellow" }
-        ]
-      },
-      __S4_ID__: {
-        name: "__S4_NAME__",
-        nameAr: "__S4_NAME_AR__",
-        meta: "Asten College • Year 4 British Track • High Processing Speed & Fluency",
-        metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • سرعة معالجة عالية وطلاقة حسابية",
-        termAvg: "91%",
-        science: "93%",
-        maths: "88%",
-        english: "92%",
-        status: "Mastery Advanced (91% Avg)",
-        statusAr: "إتقان متقدم (متوسط ٩١٪)",
-        score: "19 / 20",
-        scorePct: "(95%)",
-        eval: "Maths Fluency: Rapid mental calculation speed. Rushing leads to inversions on negative temperature scales.",
-        evalAr: "الطلاقة الحسابية: سرعة فائقة في الحساب الذهني. التسرع يؤدي لقلب ترتيب درجات الحرارة السالبة.",
-        strategyTitle: "Target: 5 Min Sprint • Calibrated Pacing Timer",
-        strategyTitleAr: "الهدف: تمرين ٥ دقائق • مؤقت لضبط وتيرة الحل والتأني",
-        strategyDesc: "High retrieval velocity benefits from intentional 30s pause checkpoints before submitting final steps.",
-        strategyDescAr: "السرعة العالية تستفيد من وقفات تأملية مدتها ٣٠ ثانية قبل اعتماد الخطوات النهائية.",
-        radar: [92, 88, 94, 82],
-        gaugeVal: 91,
-        series: {
-          science: [55, 68, 75, 82, 86, 89, 91, 93],
-          maths:   [48, 60, 68, 75, 80, 84, 86, 88],
-          english: [62, 72, 80, 85, 88, 89, 90, 92]
-        },
-        misconceptions: [
-          { code: "Y4.MATH.NPV.NEGATIVE_NUMBERS", class: "ERR_NEGATIVE_MAGNITUDE_INVERSION", desc: "Orders -5°C as warmer than -2°C due to fast magnitude scanning", descAr: "ترتيب -٥ مئوية على أنها أدفأ من -٢ مئوية بسبب مسح الأرقام سريعاً", priority: "orange" },
-          { code: "Y4.ENG.SPL.PREFIX_DIS", class: "ERR_PREFIX_DOUBLE_LETTER", desc: "Omitting prefix letter duplication in dissolve and disappoint", descAr: "إسقاط تكرار حرف البادئة في الكلمات الإنجليزية المركبة", priority: "yellow" }
-        ]
-      },
-      __S5_ID__: {
-        name: "__S5_NAME__",
-        nameAr: "__S5_NAME_AR__",
-        meta: "Asten College • Year 4 British Track • Verbal & Analytical Logic Strengths",
-        metaAr: "مدرسة أستن كوليدج • الصف الرابع المنهاج البريطاني • مهارات تحليلية ومنطقية استثنائية",
-        termAvg: "95%",
-        science: "97%",
-        maths: "91%",
-        english: "97%",
-        status: "Mastery Exemplary (95% Avg)",
-        statusAr: "إتقان استثنائي (متوسط ٩٥٪)",
-        score: "20 / 20",
-        scorePct: "(100%)",
-        eval: "English & Science: Outstanding analytical comprehension. Building automaticity on fraction wall representations.",
-        evalAr: "اللغة والعلوم: فهم تحليلي فائق للنصوص المعقدة. تعمل على ترسيخ الطلاقة في حائط الكسور المتكافئة.",
-        strategyTitle: "Target: 10 Min Sprint • Deep Socratic Inquiry",
-        strategyTitleAr: "الهدف: تمرين ١٠ دقائق • استقصاء وحوار سقراطي عميق",
-        strategyDesc: "Thrives on why questions. Connecting fractions to physical measurement scales cements deep conceptual models.",
-        strategyDescAr: "تزدهر مع أسئلة 'لماذا وكيف'. ربط الكسور بمقاييس القياس الفيزيائية يرسخ النماذج المعرفية العميقة.",
-        radar: [98, 96, 92, 90],
-        gaugeVal: 95,
-        series: {
-          science: [65, 78, 85, 89, 92, 94, 96, 97],
-          maths:   [55, 68, 76, 82, 85, 88, 90, 91],
-          english: [70, 82, 88, 91, 93, 95, 96, 97]
-        },
-        misconceptions: [
-          { code: "Y4.MATH.FRAC.EQUIV", class: "ERR_FRACTION_SIMPLIFY_SPEED", desc: "Simplifying 2/4 to 1/2 under mental time rush", descAr: "تبسيط ٢/٤ إلى ١/٢ تحت ضغط الوقت الذهني السريع", priority: "yellow" },
-          { code: "Y4.SCI.MAT.STATE", class: "ERR_VAPOR_VISIBILITY", desc: "Conflating visible steam droplet clouds with invisible water vapor gas", descAr: "الخلط بين قطرات البخار السحابية المرئية وغاز بخار الماء غير المرئي", priority: "yellow" }
-        ]
-      }
-    };
+    const defaultStudentId = ${jsonForScript(defaultId)};
+    const studentsData = ${jsonForScript(studentsData)};
 
     // Chart.js References
     let trajectoryChart = null;
@@ -482,7 +546,7 @@ ${renderDashboardStyles()}
             datasets: [
               {
                 label: 'Science',
-                data: studentsData.__S1_ID__.series.science,
+                data: studentsData[defaultStudentId].series.science,
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
                 fill: true,
@@ -493,7 +557,7 @@ ${renderDashboardStyles()}
               },
               {
                 label: 'Maths',
-                data: studentsData.__S1_ID__.series.maths,
+                data: studentsData[defaultStudentId].series.maths,
                 borderColor: '#f59e0b',
                 borderDash: [4, 4],
                 fill: false,
@@ -504,7 +568,7 @@ ${renderDashboardStyles()}
               },
               {
                 label: 'English',
-                data: studentsData.__S1_ID__.series.english,
+                data: studentsData[defaultStudentId].series.english,
                 borderColor: '#a855f7',
                 fill: false,
                 tension: 0.38,
@@ -571,7 +635,7 @@ ${renderDashboardStyles()}
             labels: ['Recall', 'Concepts', 'Multi-Step', 'Pressure'],
             datasets: [{
               label: 'Mastery Level',
-              data: studentsData.__S1_ID__.radar,
+              data: studentsData[defaultStudentId].radar,
               borderColor: '#06b6d4',
               backgroundColor: 'rgba(6, 182, 212, 0.25)',
               pointBackgroundColor: '#06b6d4',
@@ -625,12 +689,13 @@ ${renderDashboardStyles()}
 
     // Student Telemetry Switcher - INP Optimized (<5ms Paint Latency)
     function setStudent(studentId) {
+      window.currentActiveStudent = studentId;
       const pills = document.querySelectorAll('.pill-btn');
       for (let i = 0; i < pills.length; i++) pills[i].classList.remove('active');
       const activeBtn = document.getElementById('pill-' + studentId);
       if (activeBtn) activeBtn.classList.add('active');
 
-      const data = studentsData[studentId] || studentsData.__S1_ID__;
+      const data = studentsData[studentId] || studentsData[defaultStudentId];
 
       document.getElementById('student-name-header').textContent = data.name + "'s Academic Trajectory & Mastery Progression";
       document.getElementById('student-meta-sub').textContent = data.meta;
@@ -823,7 +888,7 @@ ${renderDashboardStyles()}
     // Initialize on window load
     window.addEventListener('DOMContentLoaded', () => {
       initCharts();
-      setStudent('__S1_ID__');
+      setStudent(defaultStudentId);
       const savedTheme = localStorage.getItem('aim_theme') || 'dark';
       applyTheme(savedTheme);
       const savedLang = localStorage.getItem('aim_lang') || 'en';
@@ -943,7 +1008,7 @@ ${renderDashboardStyles()}
 
     // Wave 29: Longitudinal Assessment Archival & Audit Dossier Modal Handlers
     async function openDossierModal(studentId) {
-      const activeStudent = studentId || window.currentActiveStudent || '__S1_ID__';
+      const activeStudent = studentId || window.currentActiveStudent || defaultStudentId;
       const modal = document.getElementById('dossier-modal');
       if (modal) {
         modal.style.display = 'flex';
@@ -957,7 +1022,7 @@ ${renderDashboardStyles()}
     }
 
     async function loadDossierData(studentId) {
-      const stu = studentId || '__S1_ID__';
+      const stu = studentId || defaultStudentId;
       const stuSelect = document.getElementById('dossier-student-select');
       if (stuSelect && stuSelect.value !== stu) {
         stuSelect.value = stu;
@@ -1011,7 +1076,7 @@ ${renderDashboardStyles()}
 
     async function verifyDossierIntegrity() {
       const stuSelect = document.getElementById('dossier-student-select');
-      const stu = stuSelect ? stuSelect.value : '__S1_ID__';
+      const stu = stuSelect ? stuSelect.value : defaultStudentId;
       const statusBadge = document.getElementById('dossier-status-badge');
       if (statusBadge) statusBadge.textContent = 'Verifying...';
       try {
@@ -1066,7 +1131,7 @@ ${renderDashboardStyles()}
     let currentTemplateFilter = 'all';
 
     function updateTemplateRecommendations(studentId) {
-      const studentName = studentId === '__S1_ID__' ? '__S1_NAME__' : '__S2_NAME__';
+      const studentName = (studentsData[studentId] && studentsData[studentId].name) || '';
       const pillRec = document.getElementById('pill-tpl-recommended');
       if (pillRec) {
         pillRec.textContent = '🎯 Priority for ' + studentName;
@@ -1074,9 +1139,7 @@ ${renderDashboardStyles()}
 
       const cards = document.querySelectorAll('.template-card[data-tpl-id]');
       cards.forEach(card => {
-        const isRec__S1_IDENT__ = card.getAttribute('data-rec-__S1_ID__') === 'true';
-        const isRec__S2_IDENT__ = card.getAttribute('data-rec-__S2_ID__') === 'true';
-        const isTarget = (studentId === '__S1_ID__' && isRec__S1_IDENT__) || (studentId === '__S2_ID__' && isRec__S2_IDENT__);
+        const isTarget = card.getAttribute('data-rec-' + studentId) === 'true';
 
         const banner = card.querySelector('.priority-banner');
         const chain = card.querySelector('.prereq-flow-strip');
@@ -1105,16 +1168,13 @@ ${renderDashboardStyles()}
       const activePill = document.getElementById('pill-tpl-' + filter);
       if (activePill) activePill.classList.add('active');
 
-      const is__S1_IDENT__Active = document.getElementById('pill-__S1_ID__')?.classList.contains('active') ?? true;
-      const activeStudent = is__S1_IDENT__Active ? '__S1_ID__' : '__S2_ID__';
+      const activeStudent = window.currentActiveStudent || defaultStudentId;
 
       requestAnimationFrame(() => {
         const cards = document.querySelectorAll('.template-card[data-tpl-id]');
         cards.forEach(card => {
           const subject = card.getAttribute('data-subject');
-          const isRec__S1_IDENT__ = card.getAttribute('data-rec-__S1_ID__') === 'true';
-          const isRec__S2_IDENT__ = card.getAttribute('data-rec-__S2_ID__') === 'true';
-          const isRec = (activeStudent === '__S1_ID__' && isRec__S1_IDENT__) || (activeStudent === '__S2_ID__' && isRec__S2_IDENT__);
+          const isRec = card.getAttribute('data-rec-' + activeStudent) === 'true';
 
           if (filter === 'all') {
             card.style.display = 'block';
@@ -1159,28 +1219,7 @@ ${renderDashboardStyles()}
     let socraticAudioElapsed = 0;
     const socraticAudioDuration = 14;
 
-    const socraticPromptsData = {
-      en: {
-        title: 'Prompt 1: Place Value Room Guard (Hundreds Chair)',
-        text: 'Ask __S1_NAME__: "If there are zero hundreds in 24,106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?"',
-        target: 'Target: __S1_NAME__ (Y4)',
-        speechText: 'Ask __S1_NAME__: If there are zero hundreds in 24 thousand 106, who is guarding the hundreds chair? Can the thousands room simply crash into the tens room?',
-        sampleResponse: 'Zero guards the hundreds chair so the thousands room does not crash into tens.',
-        drillQ: 'If there are zero hundreds in 24,106, who is guarding the hundreds chair?',
-        concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
-        expectedKw: ['zero', 'guards', 'chair', 'hundreds', 'place-value']
-      },
-      ar: {
-        title: 'الرسالة ١: حارس خانة المئات (نموذج الكرسي المحجوز)',
-        text: 'قول ل__S1_NAME_AR__: "لو مفيش مئات في العدد ٢٤,١٠٦، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟"',
-        target: 'المستهدف: __S1_NAME_AR__ (السنة الرابعة)',
-        speechText: 'قول ل__S1_NAME_AR__: لو مفيش مئات في العدد أربعة وعشرين ألف ومية وستة، مين اللي حارس كرسي المئات؟ هل ينفع خانة الآلاف تدخل في خانة العشرات على طول من غير حارس؟',
-        sampleResponse: 'الصفر هو اللي بيحرس كرسي المئات عشان خانة الآلاف متخبطش في العشرات.',
-        drillQ: 'ليه لازم نكتب صفر في خانة المئات حتى لو مش بننطقه؟',
-        concept: 'Y4.MATH.NPV.EMPTY_COLUMNS',
-        expectedKw: ['صفر', 'حارس', 'كرسي', 'خانة', 'مكان']
-      }
-    };
+    const socraticPromptsData = ${jsonForScript(socraticPromptsData)};
 
     function setSocraticAudioLang(lang) {
       socraticCurrentLang = lang;
@@ -1371,7 +1410,7 @@ ${renderDashboardStyles()}
             drillQuestion: promptData.drillQ,
             targetConceptCode: promptData.concept,
             expectedKeywords: promptData.expectedKw,
-            studentName: '__S1_NAME__'
+            studentName: ${jsonForScript(firstName)}
           })
         });
 
@@ -1447,7 +1486,7 @@ ${renderDashboardStyles()}
     }
 
     async function startVoiceSession() {
-      const activeStudent = window.currentActiveStudent || '__S1_ID__';
+      const activeStudent = window.currentActiveStudent || defaultStudentId;
       const streamEl = document.getElementById('voice-dialogue-stream');
       const stateLabel = document.getElementById('voice-agent-state-label');
       const statusBadge = document.getElementById('voice-status-badge');
@@ -1514,9 +1553,9 @@ ${renderDashboardStyles()}
         return '<div style="display: flex; justify-content: ' + align + ';">' +
           '<div style="max-width: 82%; background: ' + bg + '; border: 1px solid ' + border + '; border-radius: 8px; padding: 10px 14px; font-size: 13px;">' +
             '<div style="font-size: 11px; font-weight: 700; color: ' + color + '; margin-bottom: 4px;">' +
-              (isAgent ? '🤖 AIM (Socratic Tutor)' : '👧 ' + (currentVoiceSession.studentDisplayName || 'Student')) +
+              (isAgent ? '🤖 AIM (Socratic Tutor)' : '👧 ' + escHtml(currentVoiceSession.studentDisplayName || 'Student')) +
             '</div>' +
-            '<div>' + text + '</div>' +
+            '<div>' + escHtml(text) + '</div>' +
             (t.evaluation ? '<div style="margin-top: 6px; font-size: 11px; color: var(--yellow);">🎯 Mastery: ' + t.evaluation.masteryPercentage + '%</div>' : '') +
           '</div>' +
         '</div>';
@@ -1607,7 +1646,7 @@ ${renderDashboardStyles()}
     }
 
     async function generateAdaptiveMockPaper() {
-      const activeStudent = window.currentActiveStudent || '__S1_ID__';
+      const activeStudent = window.currentActiveStudent || defaultStudentId;
       const subject = document.getElementById('mock-subject-select')?.value || 'maths';
       const spec = document.getElementById('mock-spec-select')?.value || 'gl_assessment';
       const btn = document.getElementById('btn-generate-mock-action');

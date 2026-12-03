@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import worker from '../src/worker.js';
+
+// Fixture secret, never a real token. Every Telegram webhook call must present it (worker webhook gate).
+const TEST_TELEGRAM_SECRET = 'test-telegram-secret';
+const ENV = { TELEGRAM_SECRET_TOKEN: TEST_TELEGRAM_SECRET };
+const WEBHOOK_HEADERS = { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': TEST_TELEGRAM_SECRET };
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
 
 describe('Apps/Bot Worker & Intake Pipeline', () => {
@@ -13,7 +18,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
   it('GET /health returns 200 OK and service metadata', async () => {
     const req = new Request('https://worker/health', { method: 'GET' });
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
 
     const body = await res.json() as any;
@@ -26,7 +31,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         message: {
           chat: { id: 987654 },
@@ -35,7 +40,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
 
     expect(messaging.sentMessages).toHaveLength(1);
@@ -48,7 +53,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         message: {
           chat: { id: 987654 },
@@ -60,7 +65,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
 
     const body = await res.json() as any;
@@ -77,7 +82,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
@@ -89,7 +94,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
 
     const body = await res.json() as any;
@@ -112,7 +117,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // 1. Send /progress command
     const reqProgress = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         message: {
           chat: { id: 987654 },
@@ -121,7 +126,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resProgress = await worker.fetch(reqProgress, {}, {} as any);
+    const resProgress = await worker.fetch(reqProgress, ENV, {} as any);
     expect(resProgress.status).toBe(200);
     const lastMsg = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(lastMsg?.text).toContain('On-Demand Student Mastery & Progress');
@@ -149,7 +154,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // 2. Click callback query view_progress:stu_aaaaaaaaaaaa
     const reqCallbackStudentA = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_123',
@@ -162,19 +167,19 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resCbStudentA = await worker.fetch(reqCallbackStudentA, {}, {} as any);
+    const resCbStudentA = await worker.fetch(reqCallbackStudentA, ENV, {} as any);
     expect(resCbStudentA.status).toBe(200);
     const studentACard = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(studentACard?.text).toContain("Student A's Academic Mastery Snapshot");
     expect(studentACard?.text).toContain('ERR_PHANTOM_ZERO');
     expect(studentACard?.text).toContain('Maths');
-    expect(studentACard?.text).toContain('1 · 33%');
+    expect(studentACard?.text).toContain('1 test, average 33%');
     expect(studentACard?.text).not.toContain('No results recorded yet');
 
     // 3. Click callback query view_progress:stu_bbbbbbbbbbbb
     const reqCallbackStudentB = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_124',
@@ -187,7 +192,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resCbStudentB = await worker.fetch(reqCallbackStudentB, {}, {} as any);
+    const resCbStudentB = await worker.fetch(reqCallbackStudentB, ENV, {} as any);
     expect(resCbStudentB.status).toBe(200);
     const studentBCard = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(studentBCard?.text).toContain("Student B's Academic Mastery Snapshot");
@@ -198,7 +203,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // 4. Click callback query view_progress:all (Side-by-side comparative card)
     const reqCallbackAll = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_125',
@@ -211,13 +216,14 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resCbAll = await worker.fetch(reqCallbackAll, {}, {} as any);
+    const resCbAll = await worker.fetch(reqCallbackAll, ENV, {} as any);
     expect(resCbAll.status).toBe(200);
     const allCard = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(allCard?.text).toContain('Comparative Academic Snapshot • All Children');
-    expect(allCard?.text).toContain('<pre>');
-    expect(allCard?.text).toContain('Student A tests');
-    expect(allCard?.text).toMatch(/Maths\s+│[^\n]*1 · 33%/);
+    // Mobile-safe layout (no fixed-width <pre> table): one block per child per subject.
+    expect(allCard?.text).not.toContain('<pre>');
+    expect(allCard?.text).toContain('Maths');
+    expect(allCard?.text).toContain('1 test, average 33%');
     expect(allCard?.text).toContain('Student A');
     expect(allCard?.text).toContain('Student B');
   });
@@ -227,7 +233,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/api/telegram/acknowledge', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         chatId: '987654',
         taskNumber: 'TASK-101',
@@ -236,7 +242,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, {}, {} as any);
+    const res = await worker.fetch(req, ENV, {} as any);
     expect(res.status).toBe(200);
     const body = await res.json() as any;
     expect(body.ok).toBe(true);
@@ -254,7 +260,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // Stage 1: Assessment processed without auto-compile
     const reqStage1 = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         studentId: 'stu_aaaaaaaaaaaa',
         chatId: '987654',
@@ -265,7 +271,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resStage1 = await worker.fetch(reqStage1, {}, {} as any);
+    const resStage1 = await worker.fetch(reqStage1, ENV, {} as any);
     expect(resStage1.status).toBe(200);
 
     // Verify Scorecard was emitted in chat
@@ -280,7 +286,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // Stage 2: Parent taps "Generate Follow-up Sprint Now" callback
     const reqGenSprint = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_gen_sprint_1',
@@ -293,7 +299,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resGenSprint = await worker.fetch(reqGenSprint, {}, {} as any);
+    const resGenSprint = await worker.fetch(reqGenSprint, ENV, {} as any);
     expect(resGenSprint.status).toBe(200);
 
     // Now PDF packs must be delivered
@@ -306,7 +312,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const reqSave = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_save_1',
@@ -319,7 +325,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resSave = await worker.fetch(reqSave, {}, {} as any);
+    const resSave = await worker.fetch(reqSave, ENV, {} as any);
     expect(resSave.status).toBe(200);
 
     const confirmMsg = messaging.sentMessages[messaging.sentMessages.length - 1];
@@ -333,7 +339,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // 1. Send /ar command to switch to Arabic
     const reqAr = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         message: {
           chat: { id: 778899 },
@@ -342,7 +348,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resAr = await worker.fetch(reqAr, {}, {} as any);
+    const resAr = await worker.fetch(reqAr, ENV, {} as any);
     expect(resAr.status).toBe(200);
     const bodyAr = await resAr.json() as any;
     expect(bodyAr.action).toBe('language_switched');
@@ -354,7 +360,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // 2. Callback query to switch to English
     const reqEnCb = new Request('https://worker/webhook/telegram', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: WEBHOOK_HEADERS,
       body: JSON.stringify({
         callback_query: {
           id: 'cb_lang_en',
@@ -367,7 +373,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resEnCb = await worker.fetch(reqEnCb, {}, {} as any);
+    const resEnCb = await worker.fetch(reqEnCb, ENV, {} as any);
     expect(resEnCb.status).toBe(200);
     const bodyEn = await resEnCb.json() as any;
     expect(bodyEn.action).toBe('language_switched');
