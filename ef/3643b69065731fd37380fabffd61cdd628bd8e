@@ -1,0 +1,21 @@
+apps/bot/src/handlers/callbackHandler.ts
+  s_99ed77941625bd::t_1a4e57d596a820 7-8,16-25,84,86,150-158,180,192,237
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_5b4de263246f98 481-499
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef3643b69065731fd37380fabffd61cdd628bd8e",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
