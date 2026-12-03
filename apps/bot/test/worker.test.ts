@@ -190,7 +190,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     expect(studentACard?.text).toContain("Student A's Academic Mastery Snapshot");
     expect(studentACard?.text).toContain('ERR_PHANTOM_ZERO');
     expect(studentACard?.text).toContain('Maths');
-    expect(studentACard?.text).toContain('1 test, average 33%');
+    expect(studentACard?.text).toContain('1 · 33%');
     expect(studentACard?.text).not.toContain('No results recorded yet');
 
     // 3. Click callback query view_progress:stu_bbbbbbbbbbbb
@@ -238,9 +238,9 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     const allCard = messaging.sentMessages[messaging.sentMessages.length - 1];
     expect(allCard?.text).toContain('Comparative Academic Snapshot • All Children');
     // Mobile-safe layout (no fixed-width <pre> table): one block per child per subject.
-    expect(allCard?.text).not.toContain('<pre>');
+    expect(allCard?.text).toContain('<pre>'); // the comparison is a monospace table, aligned by Telegram's pre block
     expect(allCard?.text).toContain('Maths');
-    expect(allCard?.text).toContain('1 test, average 33%');
+    expect(allCard?.text).toContain('1 · 33%');
     expect(allCard?.text).toContain('Student A');
     expect(allCard?.text).toContain('Student B');
   });

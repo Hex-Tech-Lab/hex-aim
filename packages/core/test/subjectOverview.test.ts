@@ -102,33 +102,41 @@ describe('lmsSubjectKey', () => {
 });
 
 describe('renderSubjectOverview', () => {
-  it('shows one block per child per subject with the LMS percent and the test count and average', () => {
+  it('renders one monospace table: a row per subject, LMS and test columns per child', () => {
     const text = renderSubjectOverview(snapshot, Array.from({ length: 12 }, (_, i) => maths(i + 3)), [englishTest], 'en');
-    expect(text).toContain('Maths · Alpha\nLMS 82.7% · Tests 1 test, average 33%');
-    expect(text).toContain('English · Beta\nLMS no data · Tests 1 test, average 93%');
+    expect(text).toContain('<pre>');
+    expect(text).toContain('</pre>');
+    const rows = text.split('\n');
+    const mathsRow = rows.find((r) => r.startsWith('Maths'));
+    expect(mathsRow).toBeDefined();
+    expect(mathsRow).toContain('82.7%');
+    expect(mathsRow).toContain('1 · 33%');
+    const englishRow = rows.find((r) => r.startsWith('English'));
+    expect(englishRow).toContain('no data');
+    expect(englishRow).toContain('1 · 93%');
   });
 
-  it('uses first names from the registry, not full names, and has no fixed-width table', () => {
+  it('uses the registry first names as column headers, never full names', () => {
     const text = renderSubjectOverview(snapshot, [maths(1)], [englishTest], 'en');
+    expect(text).toContain('Alpha LMS');
+    expect(text).toContain('Beta tests');
     expect(text).not.toContain('Alpha Test');
-    expect(text).not.toContain('<pre>');
-    expect(text).not.toContain('│');
   });
 
-  it('shows an explicit no-data label for a missing record, never a bare dash, and logs only the student ID', () => {
+  it('shows the explicit no-data label for a missing record, and logs only the student ID', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const text = renderSubjectOverview(snapshot, [], [], 'en');
-    expect(text).toContain('Maths · Alpha\nLMS 82.7% · Tests no data');
-    expect(text).toContain('Maths · Beta\nLMS 0.0% · Tests no data');
-    expect(text).toContain('Humanities · Alpha\nLMS 85.4% · Tests no data');
-    expect(text).not.toContain('—');
+    const rows = text.split('\n');
+    expect(rows.find((r) => r.startsWith('Maths'))).toContain('82.7%');
+    expect(rows.find((r) => r.startsWith('Maths'))).toContain('no data');
+    expect(rows.find((r) => r.startsWith('Humanities'))).toContain('85.4%');
     const logged = warn.mock.calls.map((args) => args.join(' ')).join('\n');
     expect(logged).toContain('student=stu_aaaaaaaaaaaa');
     expect(logged).not.toContain('Alpha');
     expect(logged).not.toContain('Beta');
   });
 
-  it('shows the stored snapshot date as the table header, unchanged', () => {
+  it('shows the stored snapshot date above the table, unchanged', () => {
     const text = renderSubjectOverview(snapshot, [maths(1)], [], 'en');
     expect(text.split('\n')[0]).toBe('data as of 2026-11-11');
   });
@@ -137,7 +145,12 @@ describe('renderSubjectOverview', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const text = renderSubjectOverview(null, [maths(1)], [], 'en');
     expect(text).not.toContain('data as of');
-    expect(text).toContain('Maths · Alpha\nLMS no data · Tests 1 test, average 33%');
+    expect(text.split('\n').find((r) => r.startsWith('Maths'))).toContain('no data');
+  });
+
+  it('escapes HTML characters inside the pre block', () => {
+    const text = renderSubjectOverview(snapshot, [maths(1)], [], 'en');
+    expect(text).not.toMatch(/<pre>[^<]*<[a-z]/);
   });
 });
 

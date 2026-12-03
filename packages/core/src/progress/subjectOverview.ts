@@ -86,7 +86,8 @@ interface ChildColumn {
   stats: Record<string, SubjectStat>;
 }
 
-function lmsText(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
+/** One block per child per subject: a title line, then the LMS percent and the test count and average. */
+function lmsCell(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
   const label = lmsLabelFor(snapshot, key);
   const pct = label === null ? null : lmsPercent(snapshot, label, child.id);
   if (pct === null) {
@@ -96,30 +97,30 @@ function lmsText(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, 
   return `${pct.toFixed(1)}%`;
 }
 
-function testsText(stat: SubjectStat | undefined, key: string, child: ChildColumn, lang: OverviewLang): string {
+function testsCell(stat: SubjectStat | undefined, key: string, child: ChildColumn, lang: OverviewLang): string {
   if (!stat) {
     logMissingRecord('tests', key, child.id);
     return noDataLabel(lang);
   }
-  const avg = stat.avgPct.toFixed(0);
-  if (lang === 'ar') return `${stat.tests}، متوسط ${avg}%`;
-  return `${stat.tests} ${stat.tests === 1 ? 'test' : 'tests'}, average ${avg}%`;
+  return `${stat.tests} · ${stat.avgPct.toFixed(0)}%`;
 }
 
-/** One block per child per subject: a title line, then the LMS percent and the test count and average. */
-function subjectBlock(snapshot: LmsSnapshot | null, key: string, child: ChildColumn, lang: OverviewLang): string {
-  const title = `${display(key, lang)} · ${child.name}`;
-  const line = lang === 'ar'
-    ? `LMS ${lmsText(snapshot, key, child, lang)} · اختبارات ${testsText(child.stats[key], key, child, lang)}`
-    : `LMS ${lmsText(snapshot, key, child, lang)} · Tests ${testsText(child.stats[key], key, child, lang)}`;
-  return `${title}\n${line}`;
+/** Text that goes inside a Telegram <pre> block: only &, <, > need escaping in HTML parse mode. */
+function preEscape(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**
- * Subject overview for the bot. LMS percentages come from the snapshot; test counts and averages come from
- * the stored assessments. Layout is one short block per child per subject, so it wraps on a phone with no
- * fixed column widths. A missing record shows the explicit no-data label and is logged by student ID.
+ * Renders the comparison as one monospace table: a row per subject, with each child's LMS percent and test
+ * count and average. Wrapped in <pre> so Telegram keeps the column alignment. Column widths come from the content.
  */
+function renderTable(rows: string[][]): string {
+  const widths = rows[0]!.map((_, col) => Math.max(...rows.map((r) => (r[col] ?? '').length)));
+  const lines = rows.map((r) => r.map((cell, col) => cell.padEnd(widths[col]!)).join('  ').trimEnd());
+  const rule = widths.map((w) => '─'.repeat(w)).join('  ');
+  return `<pre>${preEscape([lines[0]!, rule, ...lines.slice(1)].join('\n'))}</pre>`;
+}
+
 export function renderSubjectOverview(
   snapshot: LmsSnapshot | null,
   slot1Subs: AssessmentSubmission[],
@@ -142,10 +143,14 @@ export function renderSubjectOverview(
     { id: studentIdAt(1), name: childLabelAt(1, lang), stats: slot1Stats },
     { id: studentIdAt(2), name: childLabelAt(2, lang), stats: slot2Stats },
   ];
-  const blocks = keys.flatMap((key) => children.map((child) => subjectBlock(snapshot, key, child, lang)));
+  const headers = [lang === 'ar' ? 'المادة' : 'Subject', ...children.flatMap((c) => [`${c.name} LMS`, `${c.name} tests`])];
+  const body = keys.map((key) => [
+    display(key, lang),
+    ...children.flatMap((child) => [lmsCell(snapshot, key, child, lang), testsCell(child.stats[key], key, child, lang)]),
+  ]);
   const asOf = lmsAsOf(snapshot);
   const header = asOf ? (lang === 'ar' ? `البيانات كما في ${asOf}` : `data as of ${asOf}`) : null;
-  return [header, ...blocks].filter((part): part is string => part !== null).join('\n\n');
+  return [header, renderTable([headers, ...body])].filter((part): part is string => part !== null).join('\n');
 }
 
 /** Top error classes for one child, counted over de-duplicated tests. */
