@@ -1,0 +1,24 @@
+apps/bot/test/intakeConfirmation.test.ts
+  s_99ed77941625bd::t_119097625aa780 274-291
+apps/bot/src/handlers/intakeConfirmation.ts
+  s_99ed77941625bd::t_c3844fdb54f539 92-94
+  s_99ed77941625bd::t_2c1ee2f1fe6ae1 88
+  s_99ed77941625bd::t_b868161b1a628c 89-91
+  s_99ed77941625bd::t_1c40018adb3827 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a581bee06df59b62d8838209a3cbe78a4dd7ae51",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
