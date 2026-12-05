@@ -85,6 +85,8 @@ export function decideIntakeIdentity(
     const found = registry.matchName(name);
     if (found.kind === 'none') return reject('unregistered_name');
     if (found.kind === 'ambiguous') return reject('ambiguous_name');
+    // Guardian link before any name-specific reply: an unlinked uploader gets the same generic reply as an unregistered name.
+    if (guardian === '' || !registry.guardianIds(found.studentId).includes(guardian)) return reject('not_guardian');
     if (found.match === 'first' && !(confidence >= thresholds.firstNameMinConfidence)) return reject('first_name_only');
     studentId = found.studentId;
     fromHandwriting = true;

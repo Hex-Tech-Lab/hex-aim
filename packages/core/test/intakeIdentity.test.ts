@@ -65,6 +65,11 @@ describe('decideIntakeIdentity (ADR-006 identity gates)', () => {
       .toEqual({ kind: 'accept', studentId: LARA });
   });
 
+  it('gives an unlinked uploader not_guardian, not first_name_only, even for a first name at high confidence', () => {
+    expect(decideIntakeIdentity({ handwrittenName: 'Lara', handwrittenConfidence: 0.99, guardianId: OTHER_PARENT }, thresholds, registry))
+      .toEqual({ kind: 'reject', code: 'not_guardian' });
+  });
+
   it('never files a different Lara under Lara Bakri', () => {
     expect(decideIntakeIdentity({ handwrittenName: 'Lara Abdallah', handwrittenConfidence: 0.99, guardianId: PARENT }, thresholds, registry))
       .toEqual({ kind: 'reject', code: 'unregistered_name' });
