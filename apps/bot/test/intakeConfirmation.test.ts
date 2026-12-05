@@ -271,6 +271,24 @@ describe('held-intake recovery: restores, committed saves, late taps', () => {
     expect(await storage.getPendingIntake('toklate000001')).toBeNull();
   });
 
+  it('expires a hold that passes its deadline between the check and the claim, and frees its photos', async () => {
+    run.mockClear();
+    const fingerprint = 'fp-race-1';
+    await storage.recordFileHash(`guardian_${CHAT}`, fingerprint, { timestamp: new Date().toISOString() });
+    await storage.savePendingIntake(record('tokracewin001', { payload: { chatId: CHAT, guardianId: `guardian_${CHAT}`, imageUrls: [], dedupFingerprints: [fingerprint] } }), 3600);
+    // The first read sees a live hold. The atomic claim then returns that same hold after its deadline.
+    const realClaim = storage.claimPendingIntake.bind(storage);
+    storage.claimPendingIntake = vi.fn(async (token: string) => {
+      const taken = await realClaim(token);
+      return taken ? { ...taken, createdAt: new Date(Date.now() - 25 * HOURS).toISOString() } : taken;
+    }) as any;
+    await handleIntakeCallback(`intake_confirm:tokracewin001:${LARA}`, CHAT, ctx as any);
+    storage.claimPendingIntake = realClaim as any;
+    expect(run).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledWith(CHAT, expect.stringContaining('expired'));
+    expect(await storage.hasSeenFileHash(`guardian_${CHAT}`, fingerprint)).toBe(false);
+  });
+
   it('a failed cancel notice does not send the "tap again" reply after the cancel', async () => {
     await storage.savePendingIntake(record('tokcancelfail'), 3600);
     sendMessage.mockRejectedValueOnce(new Error('telegram timeout'));

@@ -78,22 +78,18 @@ async function runIntakeCallback(
 
   const settings = SettingsManager.getInstance();
   const ttlSeconds = settings.get<number>('intake.confirm.ttl_seconds');
-  if (Date.now() >= heldDeadlineMs(pending, ttlSeconds)) {
-    // Past its deadline but not yet cleared by the expiry job (or its retry). Expire it now, and do not process it.
-    const expired = await storage.claimPendingIntake(token);
-    if (expired) {
-      await releaseHeldFingerprints(storage, expired.guardianId, (expired.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
-        .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks for a late tap failed:', releaseErr));
-    }
-    console.error('[intakeConfirmation] tap arrived after the held intake expired. Nothing was stored.');
-    await say(ctx, chatId, copy.expired);
-    return;
-  }
-
   // Claim is atomic: a double tap or a webhook retry cannot both run the intake.
   const claimed = await storage.claimPendingIntake(token);
   if (!claimed) {
     console.log('[intakeConfirmation] held intake already claimed by a concurrent tap. Nothing re-run.');
+    return;
+  }
+  // The deadline is checked again on the claimed record: the check above and the claim are separate steps.
+  if (Date.now() >= heldDeadlineMs(claimed, ttlSeconds)) {
+    await releaseHeldFingerprints(storage, claimed.guardianId, (claimed.payload as { dedupFingerprints?: string[] }).dedupFingerprints)
+      .catch((releaseErr) => console.error('[intakeConfirmation] releasing marks for a late claim failed:', releaseErr));
+    console.error('[intakeConfirmation] the hold passed its deadline between the check and the claim. Nothing was stored.');
+    await say(ctx, chatId, copy.expired);
     return;
   }
 
