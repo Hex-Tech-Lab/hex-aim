@@ -208,8 +208,9 @@ export async function handleCallbackQuery(
   else if (callbackData.startsWith('gen_sprint:')) {
     const [, sId, subjId, wNum] = callbackData.split(':');
     const studentId = sId || studentIdAt(1);
-    const subjectId = subjId || 'science';
-    const week = Number(wNum) || 8;
+    // No literal subject or week: missing values come from the settings registry.
+    const subjectId = subjId || sprintDefaults().subject;
+    const week = Number(wNum) || sprintDefaults().week;
 
     await sendAndTrack(
       cbChatId,
