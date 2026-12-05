@@ -1,10 +1,12 @@
 import type { ExamSimulationConfig } from '@hex-aim/types';
 import { renderUniversalHeader, renderUniversalHeaderScripts } from './universalHeader.js';
 import { renderDashboardStyles } from './dashboardStyles.js';
+import { arabicNameOf, defaultStudentId, displayNameOf } from '../studentContext.js';
+import { escapeHtml, jsonForScript } from './escape.js';
 
-export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: string = 'lara'): string {
-  const studentName = studentId.toLowerCase() === 'maya' ? 'Maya' : 'Lara';
-  const isLara = studentName === 'Lara';
+export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: string = defaultStudentId()): string {
+  const studentName = displayNameOf(studentId);
+  const studentNameAr = arabicNameOf(studentId);
 
   const universalHeaderHtml = renderUniversalHeader({
     activePortal: 'exam',
@@ -13,7 +15,7 @@ export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: 
       returnLabelEn: '← Console',
       returnLabelAr: '→ لوحة التحكم',
       currentEn: `${exam.title} • Year ${exam.yearGroup} (${studentName})`,
-      currentAr: `${exam.title} • الصف الرابع (${isLara ? 'لارا' : 'مايا'})`,
+      currentAr: `${exam.title} • الصف الرابع (${studentNameAr})`,
       badgeTextEn: 'Wave 26 Simulator',
       badgeTextAr: 'المرحلة ٢٦ محاكي',
       actions: [
@@ -33,7 +35,7 @@ export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${exam.title} | AIM Exam Simulator</title>
+  <title>${escapeHtml(exam.title)} | AIM Exam Simulator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -227,9 +229,9 @@ export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: 
   <div class="exam-container">
     <div class="exam-header">
       <div>
-        <div class="exam-title">${exam.title}</div>
+        <div class="exam-title">${escapeHtml(exam.title)}</div>
         <div class="exam-subtitle">
-          <span class="lang-en-only">Year ${exam.yearGroup} British Curriculum • Term 1 Diagnostic Assessment</span>
+          <span class="lang-en-only">Year ${escapeHtml(exam.yearGroup)} British Curriculum • Term 1 Diagnostic Assessment</span>
           <span class="lang-ar-only">المنهاج البريطاني للصف الرابع • تقييم تشخيصي لمنتصف الفصل الأول</span>
         </div>
       </div>
@@ -301,8 +303,8 @@ export function renderExamSimulationHtml(exam: ExamSimulationConfig, studentId: 
   <script>
     ${renderUniversalHeaderScripts()}
 
-    const examId = '${exam.examId}';
-    const studentId = '${studentId}';
+    const examId = ${jsonForScript(exam.examId)};
+    const studentId = ${jsonForScript(studentId)};
     let durationSeconds = ${exam.totalTimeMins * 60};
     let timeSpent = 0;
     let isPaused = false;

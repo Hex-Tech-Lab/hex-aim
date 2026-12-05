@@ -5,6 +5,8 @@ import type {
   AudioVADConfig,
   StartVoiceSessionRequest,
 } from '@hex-aim/types';
+import { studentIdAt } from '../identity/studentSlots.js';
+import { getStudentRegistry } from '../identity/StudentRegistry.js';
 
 interface ConceptDialogueMetadata {
   conceptCode: string;
@@ -150,12 +152,12 @@ export class SocraticVoiceEngine {
     const studentId = req.studentId.toLowerCase().trim();
     const conceptCode =
       req.conceptCode ||
-      (studentId.includes('lara') ? 'Y4.SCI.SND.MEDIUM' : 'Y4.MATH.NPV.NEGATIVE_NUMBERS');
+      (studentId.includes(studentIdAt(1)) ? 'Y4.SCI.SND.MEDIUM' : 'Y4.MATH.NPV.NEGATIVE_NUMBERS');
 
     const meta: ConceptDialogueMetadata =
       CANONICAL_CONCEPT_DIALOGUES[conceptCode] || CANONICAL_CONCEPT_DIALOGUES['Y4.SCI.SND.MEDIUM']!;
 
-    const lang = req.language || (studentId.includes('lara') ? 'bilingual' : 'en');
+    const lang = req.language || (studentId.includes(studentIdAt(1)) ? 'bilingual' : 'en');
     const sessionId = `vsession_${studentId}_${now.getTime().toString(36)}_${crypto
       .randomBytes(4)
       .toString('hex')}`;
@@ -341,12 +343,8 @@ export class SocraticVoiceEngine {
     return this.activeSessions.get(sessionId);
   }
 
+  /** Display name from the private registry. An unregistered ID throws (fail loudly). */
   private resolveStudentName(studentId: string): string {
-    const s = studentId.toLowerCase();
-    if (s.includes('maya')) return 'Maya';
-    if (s.includes('youssef')) return 'Youssef';
-    if (s.includes('omar')) return 'Omar';
-    if (s.includes('nour')) return 'Nour';
-    return 'Lara';
+    return getStudentRegistry().displayName(studentId);
   }
 }

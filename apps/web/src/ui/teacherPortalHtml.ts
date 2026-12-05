@@ -2,6 +2,7 @@ import type { TeacherCohortMetrics } from '@hex-aim/types';
 import { FederatedBenchmarkEngine } from '@hex-aim/core';
 import { renderUniversalHeader, renderUniversalHeaderScripts } from './universalHeader.js';
 import { renderDashboardStyles } from './dashboardStyles.js';
+import { escapeHtml } from './escape.js';
 
 export function renderTeacherPortalHtml(metrics: TeacherCohortMetrics): string {
   const benchmark = FederatedBenchmarkEngine.getInstance().getBenchmark(metrics.schoolId, 'science', 0.5);
@@ -32,7 +33,7 @@ export function renderTeacherPortalHtml(metrics: TeacherCohortMetrics): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${metrics.schoolName} | AIM Teacher Portal</title>
+  <title>${escapeHtml(metrics.schoolName)} | AIM Teacher Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -191,7 +192,7 @@ export function renderTeacherPortalHtml(metrics: TeacherCohortMetrics): string {
               </td>
               <td>
                 ${c.studentsAtRisk.length > 0
-                  ? c.studentsAtRisk.map(s => `<span class="badge badge-red" style="margin-right: 4px;">${s}</span>`).join('')
+                  ? c.studentsAtRisk.map(s => `<span class="badge badge-red" style="margin-right: 4px;">${escapeHtml(s)}</span>`).join('')
                   : '<span style="color: var(--muted); font-size: 12px;"><span class="lang-en-only">None (Resolved)</span><span class="lang-ar-only">لا يوجد (مكتمل)</span></span>'
                 }
               </td>
@@ -298,8 +299,8 @@ export function renderTeacherPortalHtml(metrics: TeacherCohortMetrics): string {
         <tbody>
           ${metrics.studentsRoster.map(s => `
             <tr>
-              <td><strong>${s.name}</strong></td>
-              <td>${s.yearGroup}</td>
+              <td><strong>${escapeHtml(s.name)}</strong></td>
+              <td>${escapeHtml(s.yearGroup)}</td>
               <td><strong style="color: ${s.averageScore >= 90 ? 'var(--green)' : 'var(--yellow)'};">${s.averageScore}%</strong></td>
               <td>
                 ${s.needsSensoryScaffold
@@ -308,9 +309,9 @@ export function renderTeacherPortalHtml(metrics: TeacherCohortMetrics): string {
                 }
               </td>
               <td>
-                ${s.accommodations.map(a => `<span class="badge badge-cyan" style="margin: 2px;">${a}</span>`).join('')}
+                ${s.accommodations.map(a => `<span class="badge badge-cyan" style="margin: 2px;">${escapeHtml(a)}</span>`).join('')}
               </td>
-              <td><code style="font-family: var(--astryx-font-mono); font-size: 11px; color: #a78bfa;">${s.primaryInterventionConcept}</code></td>
+              <td><code style="font-family: var(--astryx-font-mono); font-size: 11px; color: #a78bfa;">${escapeHtml(s.primaryInterventionConcept)}</code></td>
             </tr>
           `).join('')}
         </tbody>

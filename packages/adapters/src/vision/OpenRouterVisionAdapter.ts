@@ -3,7 +3,7 @@ import type {
   AssessmentItem 
 } from '@hex-aim/types';
 import { SettingsManager, CurriculumTaxonomyService, type OpenRouterRoutingConfig } from '@hex-aim/core';
-import { resolveImageMime } from './imageMime.js';
+import { imageToDataUri } from './imageSource.js';
 
 export interface OpenRouterVisionConfig {
   apiKey?: string;
@@ -37,6 +37,7 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number;
     detectedSubject?: string;
     detectedWeek?: number;
     detectedYearGroup?: string;
@@ -59,36 +60,9 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
     ];
 
     for (const rawUrl of imageUrls) {
-      let finalUrl = rawUrl;
-      // In-line buffer remote images to base64 data URIs.
-      if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-        try {
-          const imgRes = await fetch(rawUrl, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HEX-AIM-Intake/1.0)' },
-            signal: AbortSignal.timeout(this.routingConfig.imageFetchTimeoutMs),
-          });
-          if (imgRes.ok) {
-            const arrayBuf = await imgRes.arrayBuffer();
-            const mimeType = resolveImageMime(new Uint8Array(arrayBuf), imgRes.headers.get('content-type'), rawUrl);
-            const base64 = Buffer.from(arrayBuf).toString('base64');
-            finalUrl = `data:${mimeType};base64,${base64}`;
-          }
-        } catch (fetchErr) {
-          console.warn('[OpenRouterVisionAdapter] Unable to inline image buffer to base64, using raw URL:', fetchErr);
-        }
-      }
-
-      if (finalUrl.startsWith('data:') || finalUrl.startsWith('http://') || finalUrl.startsWith('https://')) {
-        contentParts.push({
-          type: 'image_url',
-          image_url: { url: finalUrl }
-        });
-      } else {
-        contentParts.push({
-          type: 'text',
-          text: `[Image reference: ${finalUrl}]`
-        });
-      }
+      // A failed image stops the call. The URL is never sent instead (Telegram file URLs carry the bot token).
+      const dataUri = await imageToDataUri(rawUrl, this.routingConfig.imageFetchTimeoutMs);
+      contentParts.push({ type: 'image_url', image_url: { url: dataUri } });
     }
 
     const endpoint = `${this.baseUrl}/chat/completions`;
@@ -164,7 +138,10 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
       const parsed = JSON.parse(cleaned);
 
       return {
-        detectedStudentName: parsed.detectedStudentName || (context.studentId ? `Student-${context.studentId}` : undefined),
+        detectedStudentName: parsed.detectedStudentName || undefined,
+        detectedStudentNameConfidence: typeof parsed.detectedStudentNameConfidence === 'number'
+          ? Math.min(1, Math.max(0, parsed.detectedStudentNameConfidence))
+          : undefined,
         detectedSubject: parsed.detectedSubject || context.subjectId,
         detectedWeek: typeof parsed.detectedWeek === 'number' ? parsed.detectedWeek : 3,
         detectedYearGroup: parsed.detectedYearGroup || context.yearGroup || 'Y4',

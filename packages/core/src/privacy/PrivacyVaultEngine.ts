@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { SettingsManager } from '../settings/SettingsManager.js';
 import type {
   EncryptedDataPayload,
   StudentPiiRecord,
@@ -102,7 +103,8 @@ export class PrivacyVaultEngine {
   ): Promise<PseudonymizedStudentProfile> {
     const hash = crypto.createHash('sha256');
     hash.update(`${pii.studentId}:${pii.nationalIdMasked}:${Date.now()}`);
-    const pseudonymToken = `stu_anon_${hash.digest('hex').slice(0, 16)}`;
+    const prefix = SettingsManager.getInstance().get<string>('privacy.pseudonym_prefix');
+    const pseudonymToken = `${prefix}${hash.digest('hex').slice(0, 16)}`;
 
     const encryptedPii = await this.encryptPii(pii, masterSecret);
 

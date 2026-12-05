@@ -5,11 +5,11 @@ import type { AssessmentArchiveDossier } from '@hex-aim/types';
 describe('Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-005)', () => {
   const archiveEngine = AssessmentArchiveEngine.getInstance();
 
-  it('compiles full longitudinal assessment dossier for Lara with tamper-evident seal', () => {
-    const dossier = archiveEngine.generateStudentDossier('lara');
+  it('compiles full longitudinal assessment dossier for Student A with tamper-evident seal', () => {
+    const dossier = archiveEngine.generateStudentDossier('stu_aaaaaaaaaaaa');
 
-    expect(dossier.dossierId).toBe('dossier_2026_t1_lara');
-    expect(dossier.studentDisplayName).toBe('Lara Sherif');
+    expect(dossier.dossierId).toBe('dossier_2026_t1_stu_aaaaaaaaaaaa');
+    expect(dossier.studentDisplayName).toBe('Student A');
     expect(dossier.schoolName).toBe('Asten College (New Cairo)');
     expect(dossier.academicTerm).toBe('Term 1 (Autumn 2026)');
 
@@ -28,7 +28,7 @@ describe('Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-
   });
 
   it('verifies authenticity and detects tampering when payload is modified', () => {
-    const dossier = archiveEngine.generateStudentDossier('lara');
+    const dossier = archiveEngine.generateStudentDossier('stu_aaaaaaaaaaaa');
 
     // 1. Untampered check
     const pristineCheck = archiveEngine.verifyDossierIntegrity(dossier);
@@ -53,12 +53,12 @@ describe('Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-
   });
 
   it('generates Cloudflare R2 cold storage manifest with 1h TTL presigned URL and checksum', () => {
-    const dossier = archiveEngine.generateStudentDossier('lara');
+    const dossier = archiveEngine.generateStudentDossier('stu_aaaaaaaaaaaa');
     const { coldStorage } = dossier;
 
     expect(coldStorage.storageProvider).toBe('cloudflare_r2');
     expect(coldStorage.bucket).toBe('aim-student-dossiers');
-    expect(coldStorage.objectKey).toBe('dossiers/2026/term1/lara_archive_term1.json');
+    expect(coldStorage.objectKey).toBe('dossiers/2026/term1/stu_aaaaaaaaaaaa_archive_term1.json');
     expect(coldStorage.contentSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(coldStorage.presignedDownloadUrl).toContain('https://pub-r2.aim.getvintel.com/');
     expect(coldStorage.presignedDownloadUrl).toContain('signature=');
@@ -70,8 +70,8 @@ describe('Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-
     expect(expires - created).toBe(3600 * 1000);
   });
 
-  it('compiles valid dossiers for all 5 canonical students (Lara, Maya, Youssef, Omar, Nour)', () => {
-    const students = ['lara', 'maya', 'youssef', 'omar', 'nour'];
+  it('compiles valid dossiers for all 5 canonical students (Student A, Student B, Student C, Student D, Student E)', () => {
+    const students = ['stu_aaaaaaaaaaaa', 'stu_bbbbbbbbbbbb', 'stu_cccccccccccc', 'stu_dddddddddddd', 'stu_eeeeeeeeeeee'];
 
     for (const stu of students) {
       const dossier = archiveEngine.generateStudentDossier(stu);
@@ -85,14 +85,14 @@ describe('Wave 29: Longitudinal Assessment Archival & Audit Dossier Engine (ADR-
   });
 
   it('renders printable standalone HTML dossier in English and Arabic', () => {
-    const dossier = archiveEngine.generateStudentDossier('lara');
+    const dossier = archiveEngine.generateStudentDossier('stu_aaaaaaaaaaaa');
 
     // English render
     const htmlEn = archiveEngine.renderDossierHtml(dossier, 'en');
     expect(htmlEn).toContain('<!DOCTYPE html>');
     expect(htmlEn).toContain('dir="ltr"');
     expect(htmlEn).toContain('Longitudinal Assessment Dossier');
-    expect(htmlEn).toContain('Lara Sherif');
+    expect(htmlEn).toContain('Student A');
     expect(htmlEn).toContain(dossier.integrity.payloadChecksum);
     expect(htmlEn).toContain('SENCO & ADHD Sensory Scaffold Recommendations');
 

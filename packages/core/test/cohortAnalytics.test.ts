@@ -28,15 +28,15 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
 
   it('generates 2D Class Mastery Heatmap and identifies critical intervention clusters', () => {
     const mockStudents: Student[] = [
-      { id: 'lara', name: 'Lara', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
-      { id: 'maya', name: 'Maya', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
-      { id: 'youssef', name: 'Youssef', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_aaaaaaaaaaaa', name: 'Student A', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_bbbbbbbbbbbb', name: 'Student B', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
+      { id: 'stu_cccccccccccc', name: 'Student C', schoolId: 'asten', yearGroup: 'Y4', curriculumTrack: 'british' },
     ];
 
     const mockAssessments: Assessment[] = [
       {
-        id: 'ass_lara_1',
-        studentId: 'lara',
+        id: 'ass_stu_aaaaaaaaaaaa_1',
+        studentId: 'stu_aaaaaaaaaaaa',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),
@@ -50,8 +50,8 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
         ],
       },
       {
-        id: 'ass_maya_1',
-        studentId: 'maya',
+        id: 'ass_stu_bbbbbbbbbbbb_1',
+        studentId: 'stu_bbbbbbbbbbbb',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),
@@ -65,8 +65,8 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
         ],
       },
       {
-        id: 'ass_youssef_1',
-        studentId: 'youssef',
+        id: 'ass_stu_cccccccccccc_1',
+        studentId: 'stu_cccccccccccc',
         subjectId: 'science',
         termWeek: 8,
         date: new Date().toISOString(),
@@ -94,9 +94,9 @@ describe('Wave 17: Multi-Subject Expansion & Cohort Analytics Heatmaps', () => {
 
     // Check critical intervention clusters
     expect(heatmap.criticalInterventionClusters).toBeDefined();
-    // Youssef is critical gap in states of matter (<60%) and Lara is 60%
+    // Student C is critical gap in states of matter (<60%) and Student A is 60%
     const statesCluster = heatmap.criticalInterventionClusters.find(c => c.conceptCode === 'ASTEN.Y4.SCI.STATES_OF_MATTER.2');
     expect(statesCluster).toBeDefined();
-    expect(statesCluster?.studentNames).toContain('Youssef');
+    expect(statesCluster?.studentNames).toContain('Student C');
   });
 });

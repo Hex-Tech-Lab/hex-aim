@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
+  IPendingIntakeStore,
+  PendingIntakeRecord,
   IStoragePort,
   Student,
   Guardian,
@@ -12,7 +14,7 @@ import type {
   GuardianStrikeRecord
 } from '@hex-aim/types';
 
-export class GitStateStorageAdapter implements IStoragePort {
+export class GitStateStorageAdapter implements IStoragePort, IPendingIntakeStore {
   private baseDir: string;
 
   constructor(baseDir?: string) {
@@ -44,6 +46,24 @@ export class GitStateStorageAdapter implements IStoragePort {
   private writeJson<T>(category: string, id: string, data: T): void {
     const p = this.filePath(category, id);
     fs.writeFileSync(p, JSON.stringify(data, null, 2), 'utf-8');
+  }
+
+  // A held intake must survive between requests: a parent may tap minutes or hours later.
+  // This adapter keeps nothing between requests, so it refuses loudly instead of losing the intake.
+  public async savePendingIntake(_record: PendingIntakeRecord, _ttlSeconds: number): Promise<void> {
+    throw new Error('GitStateStorageAdapter cannot hold pending intakes across requests; use the Upstash storage adapter');
+  }
+
+  public async getPendingIntake(_token: string): Promise<PendingIntakeRecord | null> {
+    throw new Error('GitStateStorageAdapter cannot hold pending intakes across requests; use the Upstash storage adapter');
+  }
+
+  public async releaseFileHash(guardianId: string, hash: string): Promise<void> {
+    fs.rmSync(this.filePath('seen_files', `${guardianId}_${hash}`), { force: true });
+  }
+
+  public async claimPendingIntake(_token: string): Promise<PendingIntakeRecord | null> {
+    throw new Error('GitStateStorageAdapter cannot hold pending intakes across requests; use the Upstash storage adapter');
   }
 
   public async getStudent(id: string): Promise<Student | null> {

@@ -2,12 +2,25 @@ import type { IStoragePort, IMessagingPort } from '@hex-aim/types';
 import { renderSubjectOverview, topErrors } from '@hex-aim/core';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage, type SessionContext } from './sessionHandler.js';
 import { processAssessmentJob } from '../jobs/processAssessment.js';
+import { handleIntakeCallback } from './intakeConfirmation.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from '../keyboards.js';
+import { arabicNameAt, displayNameAt, getStudentRegistry, studentIdAt, SettingsManager } from '@hex-aim/core';
+import { publicUrl } from '../publicUrl.js';
 
 export interface CallbackHandlerContext extends SessionContext {
   storage: IStoragePort;
   messaging: IMessagingPort;
   telegramBotToken?: string;
+}
+
+
+/** Default subject and term week for a sprint button, from the settings registry (no literals in code). */
+function sprintDefaults(): { subject: string; week: number } {
+  const settings = SettingsManager.getInstance();
+  return {
+    subject: settings.get<string>('curriculum.default_subject'),
+    week: settings.get<number>('curriculum.default_term_week'),
+  };
 }
 
 export async function handleCallbackQuery(
@@ -31,7 +44,9 @@ export async function handleCallbackQuery(
   }
 
   // 1. Session and Chat Management
-  if (callbackData === 'clear_chat') {
+  if (callbackData.startsWith('intake_')) {
+    await handleIntakeCallback(callbackData, cbChatId, ctx);
+  } else if (callbackData === 'clear_chat') {
     await purgeAndResetSession(cbChatId, callbackQuery.message?.message_id, ctx);
   } else if (callbackData === 'reset_session' || callbackData === 'reset_quota') {
     await resetSessionOnly(cbChatId, ctx);
@@ -65,14 +80,14 @@ export async function handleCallbackQuery(
     });
   }
   // 2. Sprint & Guide Deep-Link Previews
-  else if (callbackData === 'view_sprint_lara') {
-    await sendAndTrack(cbChatId, `📄 <b>Lara's Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
-  } else if (callbackData === 'view_sprint_maya') {
-    await sendAndTrack(cbChatId, `📄 <b>Maya's Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
-  } else if (callbackData === 'view_guide_lara') {
-    await sendAndTrack(cbChatId, `🧭 <b>Lara's Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
-  } else if (callbackData === 'view_guide_maya') {
-    await sendAndTrack(cbChatId, `🧭 <b>Maya's Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
+  else if (callbackData === `view_sprint_${studentIdAt(1)}`) {
+    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(1)}'s Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
+  } else if (callbackData === `view_sprint_${studentIdAt(2)}`) {
+    await sendAndTrack(cbChatId, `📄 <b>${displayNameAt(2)}'s Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
+  } else if (callbackData === `view_guide_${studentIdAt(1)}`) {
+    await sendAndTrack(cbChatId, `🧭 <b>${displayNameAt(1)}'s Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
+  } else if (callbackData === `view_guide_${studentIdAt(2)}`) {
+    await sendAndTrack(cbChatId, `🧭 <b>${displayNameAt(2)}'s Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
   }
   // 2.5 On-Demand Student Mastery & Progress Snapshot Card
   else if (callbackData.startsWith('view_progress:')) {
@@ -82,27 +97,27 @@ export async function handleCallbackQuery(
     const isAr = lang === 'ar';
 
     const snapshot = (await storage.getLmsProgress?.()) ?? null;
-    const laraSubs = await storage.getStudentAssessments('lara');
-    const mayaSubs = await storage.getStudentAssessments('maya');
+    const slot1Subs = await storage.getStudentAssessments(studentIdAt(1));
+    const slot2Subs = await storage.getStudentAssessments(studentIdAt(2));
     if (isAll) {
-      const table = renderSubjectOverview(snapshot, laraSubs, mayaSubs, lang);
+      const table = renderSubjectOverview(snapshot, slot1Subs, slot2Subs, lang);
       const updated = snapshot ? ` • ${snapshot.updated}` : '';
       const comparativeCard = isAr
         ? `📊 <b>ملخص التميز الأكاديمي الشامل • جميع الأطفال</b>${updated}\n` +
-          `👨‍👧‍👧 <i>نظرة عائلية: لارا ومايا (الصف الرابع الابتدائي)</i>\n` +
+          `👨‍👧‍👧 <i>نظرة عائلية: ${arabicNameAt(1)} و${arabicNameAt(2)} (الصف الرابع الابتدائي)</i>\n` +
           `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
+          `${table}\n\n` +
           `💡 <i>اضغط على اسم الطفل لعرض السجل التشخيصي المفصل:</i>`
         : `📊 <b>Comparative Academic Snapshot • All Children</b>${updated}\n` +
-          `👨‍👧‍👧 <i>Family Overview: Lara & Maya (Year 4)</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
+          `👨‍👧‍👧 <i>Family Overview: ${displayNameAt(1)} & ${displayNameAt(2)} (Year 4)</i>\n\n` +
+          `${table}\n\n` +
           `💡 <i>Tap a child below to view individual diagnostic ledger:</i>`;
 
       const comparativeKeyboard = {
         inline_keyboard: isAr ? [
           [
-            { text: '👧 بطاقة لارا التشخيصية', callback_data: 'view_progress:lara' },
-            { text: '👧 بطاقة مايا التشخيصية', callback_data: 'view_progress:maya' },
+            { text: `👧 بطاقة ${arabicNameAt(1)} التشخيصية`, callback_data: `view_progress:${studentIdAt(1)}` },
+            { text: `👧 بطاقة ${arabicNameAt(2)} التشخيصية`, callback_data: `view_progress:${studentIdAt(2)}` },
           ],
           [
             { text: '📱 لوحة تحكم AIM', web_app: { url: 'https://aim.getvintel.com' } },
@@ -113,8 +128,8 @@ export async function handleCallbackQuery(
           ]
         ] : [
           [
-            { text: '👧 Lara Diagnostic Card', callback_data: 'view_progress:lara' },
-            { text: '👧 Maya Diagnostic Card', callback_data: 'view_progress:maya' },
+            { text: `👧 ${displayNameAt(1)} Diagnostic Card`, callback_data: `view_progress:${studentIdAt(1)}` },
+            { text: `👧 ${displayNameAt(2)} Diagnostic Card`, callback_data: `view_progress:${studentIdAt(2)}` },
           ],
           [
             { text: '📱 Open AIM Console', web_app: { url: 'https://aim.getvintel.com' } },
@@ -132,29 +147,37 @@ export async function handleCallbackQuery(
       });
     }
 
-    const isMaya = studentId?.toLowerCase() === 'maya';
-    const studentName = isMaya ? 'Maya' : 'Lara';
+    const knownChildren = [studentIdAt(1).toLowerCase(), studentIdAt(2).toLowerCase()];
+    if (!studentId || !knownChildren.includes(studentId.toLowerCase())) {
+      console.error('[callbackHandler] view_progress named a child that is not on this account. Nothing shown.');
+      await sendAndTrack(cbChatId, `⚠️ <b>Unknown child.</b> Open the progress view again and choose a child from the list.`);
+      return new Response(JSON.stringify({ ok: false, action: 'progress_unknown_child' }), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const isSlot2 = studentId.toLowerCase() === studentIdAt(2).toLowerCase();
+    const studentName = isSlot2 ? displayNameAt(2) : displayNameAt(1);
 
-    const table = renderSubjectOverview(snapshot, laraSubs, mayaSubs, lang);
-    const childSubs = isMaya ? mayaSubs : laraSubs;
+    const table = renderSubjectOverview(snapshot, slot1Subs, slot2Subs, lang);
+    const childSubs = isSlot2 ? slot2Subs : slot1Subs;
     const errors = topErrors(childSubs, 3);
     const errorLines = errors.length
       ? errors.map((e) => `🟠 <code>${e.code}</code> (<code>${e.errorClass}</code>) — ${e.count}x`).join('\n')
       : (isAr ? 'لا توجد أخطاء مسجلة بعد.' : 'No recorded errors yet.');
     const progressCard = isAr
-      ? `📊 <b>ملخص الإتقان الأكاديمي لـ ${isMaya ? 'مايا' : 'لارا'} (الصف الرابع الابتدائي)</b>\n` +
+      ? `📊 <b>ملخص الإتقان الأكاديمي لـ ${isSlot2 ? arabicNameAt(2) : arabicNameAt(1)} (الصف الرابع الابتدائي)</b>\n` +
         `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
+        `${table}\n\n` +
         `⚠️ <b>أكثر الأخطاء تكرارًا:</b>\n${errorLines}`
       : `📊 <b>${studentName}'s Academic Mastery Snapshot (Year 4)</b>\n` +
         `🏫 <i>Asten College • British Primary Curriculum</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
+        `${table}\n\n` +
         `⚠️ <b>Most frequent errors:</b>\n${errorLines}`;
 
     const actionKeyboard = {
       inline_keyboard: isAr ? [
         [
-          { text: `🚀 توليد تمرين ${isMaya ? 'مايا' : 'لارا'} الآن`, callback_data: `gen_sprint:${studentId}:science:8` }
+          { text: `🚀 توليد تمرين ${isSlot2 ? arabicNameAt(2) : arabicNameAt(1)} الآن`, callback_data: `gen_sprint:${studentId}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧭 دليل الوالدين السقراطي', callback_data: `view_guide_${studentId}` },
@@ -166,7 +189,7 @@ export async function handleCallbackQuery(
         ]
       ] : [
         [
-          { text: `🚀 Generate ${studentName}'s Sprint Now`, callback_data: `gen_sprint:${studentId}:science:8` }
+          { text: `🚀 Generate ${studentName}'s Sprint Now`, callback_data: `gen_sprint:${studentId}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧭 Parent Socratic Guide', callback_data: `view_guide_${studentId}` },
@@ -184,14 +207,15 @@ export async function handleCallbackQuery(
   // 3. ADR-003 Stage 2: On-Demand Sprint Generation Trigger
   else if (callbackData.startsWith('gen_sprint:')) {
     const [, sId, subjId, wNum] = callbackData.split(':');
-    const studentId = sId || 'lara';
-    const subjectId = subjId || 'science';
-    const week = Number(wNum) || 8;
+    const studentId = sId || studentIdAt(1);
+    // No literal subject or week: missing values come from the settings registry.
+    const subjectId = subjId || sprintDefaults().subject;
+    const week = Number(wNum) || sprintDefaults().week;
 
     await sendAndTrack(
       cbChatId,
       `🚀 <b>Generating Targeted Remediation Sprint...</b>\n\n` +
-      `<i>Formatting ADHD-friendly visual chunks for ${studentId.toUpperCase()} (${subjectId.toUpperCase()} Week ${week})...</i>`
+      `<i>Formatting ADHD-friendly visual chunks for ${getStudentRegistry().displayName(studentId)} (${subjectId.toUpperCase()} Week ${week})...</i>`
     );
 
     await processAssessmentJob({
@@ -207,11 +231,11 @@ export async function handleCallbackQuery(
   // 4. ADR-003 Stage 1: Defer to Portfolio
   else if (callbackData.startsWith('save_portfolio:')) {
     const [, sId] = callbackData.split(':');
-    const studentDisplayName = sId ? sId.charAt(0).toUpperCase() + sId.slice(1) : 'Student';
+    const studentDisplayName = sId ? getStudentRegistry().displayName(getStudentRegistry().resolve(sId)) : 'Student';
     const portfolioKeyboard = {
       inline_keyboard: [
         [
-          { text: `🚀 Generate ${studentDisplayName}'s Sprint`, callback_data: `gen_sprint:${sId || 'lara'}:science:8` }
+          { text: `🚀 Generate ${studentDisplayName}'s Sprint`, callback_data: `gen_sprint:${sId || studentIdAt(1)}:${sprintDefaults().subject}:${sprintDefaults().week}` }
         ],
         [
           { text: '🧹 Clear Chat', callback_data: 'clear_chat' },
@@ -233,16 +257,16 @@ export async function handleCallbackQuery(
     const weekKeyboard = {
       inline_keyboard: [
         [
-          { text: 'Lara: W1', callback_data: 'set_week_lara_1' },
-          { text: 'Lara: W2', callback_data: 'set_week_lara_2' },
-          { text: 'Lara: W3', callback_data: 'set_week_lara_3' },
-          { text: 'Lara: W4', callback_data: 'set_week_lara_4' },
+          { text: `${displayNameAt(1)}: W1`, callback_data: `set_week:${studentIdAt(1)}:1` },
+          { text: `${displayNameAt(1)}: W2`, callback_data: `set_week:${studentIdAt(1)}:2` },
+          { text: `${displayNameAt(1)}: W3`, callback_data: `set_week:${studentIdAt(1)}:3` },
+          { text: `${displayNameAt(1)}: W4`, callback_data: `set_week:${studentIdAt(1)}:4` },
         ],
         [
-          { text: 'Maya: W5', callback_data: 'set_week_maya_5' },
-          { text: 'Maya: W6', callback_data: 'set_week_maya_6' },
-          { text: 'Maya: W7', callback_data: 'set_week_maya_7' },
-          { text: 'Maya: W8', callback_data: 'set_week_maya_8' },
+          { text: `${displayNameAt(2)}: W5`, callback_data: `set_week:${studentIdAt(2)}:5` },
+          { text: `${displayNameAt(2)}: W6`, callback_data: `set_week:${studentIdAt(2)}:6` },
+          { text: `${displayNameAt(2)}: W7`, callback_data: `set_week:${studentIdAt(2)}:7` },
+          { text: `${displayNameAt(2)}: W8`, callback_data: `set_week:${studentIdAt(2)}:8` },
         ],
         [
           { text: '🧹 Clear Chat', callback_data: 'clear_chat' },
@@ -251,13 +275,14 @@ export async function handleCallbackQuery(
       ]
     };
     await sendAndTrack(cbChatId, `📅 <b>Select Target Week to Recompile Sprint:</b>`, undefined, weekKeyboard);
-  } else if (callbackData.startsWith('set_week_')) {
-    const parts = callbackData.split('_');
-    const sName = parts[2]!;
-    const wNum = Number(parts[3]!);
-    await sendAndTrack(cbChatId, `🔄 <b>Recompiling for ${sName.toUpperCase()} (Week ${wNum})...</b>`);
+  } else if (callbackData.startsWith('set_week:')) {
+    // Format: set_week:<opaque student ID>:<week>. Colons, not underscores, because IDs contain underscores.
+    const [, rawStudentId, rawWeek] = callbackData.split(':');
+    const studentId = getStudentRegistry().resolve(rawStudentId ?? '');
+    const wNum = Number(rawWeek);
+    await sendAndTrack(cbChatId, `🔄 <b>Recompiling for ${getStudentRegistry().displayName(studentId)} (Week ${wNum})...</b>`);
     await processAssessmentJob({
-      studentId: sName,
+      studentId,
       guardianId: `guardian_${cbChatId}`,
       chatId: cbChatId,
       imageUrls: [],

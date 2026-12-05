@@ -1,7 +1,8 @@
 import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
 
 import type { OverviewLang } from './familyOverview.js';
-import { percentOf } from './familyOverview.js';
+import { childLabelAt, lmsAsOf, lmsPercent, logMissingRecord, percentOf } from './familyOverview.js';
+import { studentIdAt } from '../identity/studentSlots.js';
 
 export interface SubjectStat {
   tests: number;
@@ -73,54 +74,88 @@ function display(key: string, lang: OverviewLang): string {
   return DISPLAY[key]?.[lang] ?? key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-function pad(text: string, width: number): string {
-  return text.length >= width ? text.slice(0, width) : text + ' '.repeat(width - text.length);
+/** The LMS label for a subject key (for example "maths" -> "Maths Y4 A"), or null when the snapshot has none. */
+function lmsLabelFor(snapshot: LmsSnapshot | null, key: string): string | null {
+  if (!snapshot) return null;
+  return Object.keys(snapshot.subjectProgress).find((label) => lmsSubjectKey(label) === key) ?? null;
 }
 
-function lmsCell(snapshot: LmsSnapshot | null, key: string, child: 'Lara' | 'Maya'): string {
-  if (!snapshot) return '—';
-  const entry = Object.entries(snapshot.subjectProgress).find(([label]) => lmsSubjectKey(label) === key);
-  const value = entry?.[1][child];
-  return value === undefined ? '—' : `${value.toFixed(1)}%`;
+interface ChildColumn {
+  id: string;
+  name: string;
+  stats: Record<string, SubjectStat>;
 }
 
-function testCell(stat: SubjectStat | undefined): string {
-  return stat ? `${stat.tests} · ${stat.avgPct.toFixed(0)}%` : '—';
+/** One block per child per subject: a title line, then the LMS percent and the test count and average. */
+/** Short missing-value marker for table cells: keeps the columns narrow on a phone. */
+const NA = 'n/a';
+
+function lmsCell(snapshot: LmsSnapshot | null, key: string, child: ChildColumn): string {
+  const label = lmsLabelFor(snapshot, key);
+  const pct = label === null ? null : lmsPercent(snapshot, label, child.id);
+  if (pct === null) {
+    logMissingRecord('LMS', key, child.id);
+    return NA;
+  }
+  return `${pct.toFixed(1)}%`;
+}
+
+function testsCell(stat: SubjectStat | undefined, key: string, child: ChildColumn): string {
+  if (!stat) {
+    logMissingRecord('tests', key, child.id);
+    return NA;
+  }
+  return `${stat.tests} · ${stat.avgPct.toFixed(0)}%`;
+}
+
+/** Text that goes inside a Telegram <pre> block: only &, <, > need escaping in HTML parse mode. */
+function preEscape(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**
- * Family table for the bot. LMS overall figures come from the snapshot; test counts
- * and averages come from the stored assessments. A missing value shows a dash.
+ * Renders the comparison as one monospace table: a row per subject, with each child's LMS percent and test
+ * count and average. Wrapped in <pre> so Telegram keeps the column alignment. Column widths come from the content.
  */
+function renderTable(rows: string[][]): string {
+  const widths = rows[0]!.map((_, col) => Math.max(...rows.map((r) => (r[col] ?? '').length)));
+  const lines = rows.map((r) => r.map((cell, col) => cell.padEnd(widths[col]!)).join('  ').trimEnd());
+  const rule = widths.map((w) => '─'.repeat(w)).join('  ');
+  return `<pre>${preEscape([lines[0]!, rule, ...lines.slice(1)].join('\n'))}</pre>`;
+}
+
 export function renderSubjectOverview(
   snapshot: LmsSnapshot | null,
-  laraSubs: AssessmentSubmission[],
-  mayaSubs: AssessmentSubmission[],
+  slot1Subs: AssessmentSubmission[],
+  slot2Subs: AssessmentSubmission[],
   lang: OverviewLang,
 ): string {
-  const laraStats = subjectStats(laraSubs);
-  const mayaStats = subjectStats(mayaSubs);
+  const slot1Stats = subjectStats(slot1Subs);
+  const slot2Stats = subjectStats(slot2Subs);
   const keys = [...new Set([
     ...(snapshot ? Object.keys(snapshot.subjectProgress).map(lmsSubjectKey) : []),
-    ...Object.keys(laraStats),
-    ...Object.keys(mayaStats),
+    ...Object.keys(slot1Stats),
+    ...Object.keys(slot2Stats),
   ])].sort();
-  const head = lang === 'ar'
-    ? `${pad('المادة', 12)}│ لارا LMS │ لارا اختبارات │ مايا LMS │ مايا اختبارات`
-    : `${pad('Subject', 12)}│ Lara LMS │ Lara tests   │ Maya LMS │ Maya tests`;
-  const rows = keys.map((k) => [
-    pad(display(k, lang), 12),
-    pad(lmsCell(snapshot, k, 'Lara'), 9),
-    pad(testCell(laraStats[k]), 13),
-    pad(lmsCell(snapshot, k, 'Maya'), 9),
-    testCell(mayaStats[k]),
-  ].join('│ ').replace(/│ $/, ''));
-  if (rows.length === 0) {
+  if (keys.length === 0) {
     return lang === 'ar'
       ? 'لا توجد نتائج مسجلة بعد. أرسل لقطات شاشة نتائج المدرسة أو صور الاختبارات.'
       : 'No results recorded yet. Send LMS screenshots or test photos to update this table.';
   }
-  return [head, ...rows].join('\n');
+  const children: ChildColumn[] = [
+    { id: studentIdAt(1), name: childLabelAt(1, lang), stats: slot1Stats },
+    { id: studentIdAt(2), name: childLabelAt(2, lang), stats: slot2Stats },
+  ];
+  const subjectHead = lang === 'ar' ? 'المادة' : 'Subject';
+  const headers = [subjectHead, ...children.flatMap((c) => [c.name, ''])];
+  const subHeaders = ['', ...children.flatMap(() => ['LMS', 'Tests'])];
+  const body = keys.map((key) => [
+    display(key, lang),
+    ...children.flatMap((child) => [lmsCell(snapshot, key, child), testsCell(child.stats[key], key, child)]),
+  ]);
+  const asOf = lmsAsOf(snapshot);
+  const header = asOf ? (lang === 'ar' ? `البيانات كما في ${asOf}` : `data as of ${asOf}`) : null;
+  return [header, renderTable([headers, subHeaders, ...body])].filter((part): part is string => part !== null).join('\n');
 }
 
 /** Top error classes for one child, counted over de-duplicated tests. */

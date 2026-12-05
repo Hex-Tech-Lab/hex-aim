@@ -57,7 +57,7 @@ export class CanonicalTemplateGenerator {
             {
               number: 2,
               marks: 3,
-              prompt: 'Lara uses a drum and sprinkles dry rice grains on the surface. When she strikes the drum firmly with a drumstick:\nExplain what happens to the rice grains and why, using the word "vibration".',
+              prompt: `The student uses a drum and sprinkles dry rice grains on the surface. When they strike the drum firmly with a drumstick:\nExplain what happens to the rice grains and why, using the word "vibration".`,
               ruledLinesCount: 3,
             },
             {

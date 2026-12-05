@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
 import {
   dedupeAssessments,
@@ -7,13 +7,20 @@ import {
   subjectStats,
   topErrors,
 } from '../src/progress/subjectOverview.js';
+import { resetStudentRegistryForTests } from '../src/identity/StudentRegistry.js';
+
+// Two-child registry with distinct first names, so the child labels are unambiguous in tests.
+const TWO_CHILDREN = JSON.stringify([
+  { id: 'stu_aaaaaaaaaaaa', displayName: 'Alpha Test', displayNameAr: 'ألفا', enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }] },
+  { id: 'stu_bbbbbbbbbbbb', displayName: 'Beta Test', displayNameAr: 'بيتا', enrolments: [{ schoolId: 'school-test-1', yearGroup: 'Y4', from: '2026-09-01', to: null }] },
+]);
 
 // Same test uploaded again under a new photo URL: identical content, new source.
 function maths(photo: number): AssessmentSubmission {
   return {
-    id: `sub_lara_maths_${photo}`,
+    id: `sub_stu_aaaaaaaaaaaa_maths_${photo}`,
     canonicalMasterId: 'master_asten-college:Y4:maths:w3',
-    studentId: 'lara',
+    studentId: 'stu_aaaaaaaaaaaa',
     subjectId: 'maths',
     date: '2026-10-25',
     termWeek: 3,
@@ -30,9 +37,9 @@ function maths(photo: number): AssessmentSubmission {
 }
 
 const englishTest: AssessmentSubmission = {
-  id: 'sub_maya_english_1',
+  id: 'sub_stu_bbbbbbbbbbbb_english_1',
   canonicalMasterId: 'master_asten-college:Y4:english:w1',
-  studentId: 'maya',
+  studentId: 'stu_bbbbbbbbbbbb',
   subjectId: 'english',
   date: '2026-10-26',
   termWeek: 1,
@@ -42,17 +49,29 @@ const englishTest: AssessmentSubmission = {
   items: [
     { qNum: 'Vocab.B.3', conceptCode: 'Y4.ENG.VOCAB.CONTEXT', studentAnswer: 'braid', correctAnswer: 'braided', status: 'fail', errorClass: 'ERR_GRAMMAR_INFLECTION', cognitiveFactor: 'tense_agreement_omission' },
   ],
-  sourceImageUrls: ['https://example.test/photos/maya_1.jpg'],
+  sourceImageUrls: ['https://example.test/photos/stu_bbbbbbbbbbbb_1.jpg'],
 };
 
 const snapshot: LmsSnapshot = {
   updated: '2026-11-11',
   subjectProgress: {
-    'Maths Y4 A': { Lara: 82.7, Maya: 0 },
-    'Humanities Y4 A': { Lara: 85.43, Maya: 90.62 },
+    'Maths Y4 A': { stu_aaaaaaaaaaaa: 82.7, stu_bbbbbbbbbbbb: 0 },
+    'Humanities Y4 A': { stu_aaaaaaaaaaaa: 85.43, stu_bbbbbbbbbbbb: 90.62 },
   },
   records: [],
 };
+
+beforeEach(() => {
+  vi.stubEnv('STUDENT_REGISTRY_JSON', TWO_CHILDREN);
+  vi.stubEnv('STUDENT_REGISTRY_PATH', '');
+  resetStudentRegistryForTests();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  resetStudentRegistryForTests();
+});
 
 describe('dedupeAssessments', () => {
   it('counts 12 copies of one test as one test and keeps every photo URL', () => {
@@ -69,7 +88,7 @@ describe('dedupeAssessments', () => {
 });
 
 describe('subjectStats', () => {
-  it('reports Lara maths as one test at 33%, not 12 tests', () => {
+  it('reports the first child maths as one test at 33%, not 12 tests', () => {
     const stats = subjectStats(Array.from({ length: 12 }, (_, i) => maths(i + 3)));
     expect(stats.maths).toEqual({ tests: 1, avgPct: 33.33, latestPct: 33.33, latestDate: '2026-10-25' });
   });
@@ -83,21 +102,55 @@ describe('lmsSubjectKey', () => {
 });
 
 describe('renderSubjectOverview', () => {
-  it('shows real maths and English figures instead of "no data"', () => {
+  it('renders one monospace table: a row per subject, LMS and test columns per child', () => {
     const text = renderSubjectOverview(snapshot, Array.from({ length: 12 }, (_, i) => maths(i + 3)), [englishTest], 'en');
-    const maths_row = text.split('\n').find((l) => l.startsWith('Maths'));
-    expect(maths_row).toBeDefined();
-    expect(maths_row).toContain('82.7%');
-    expect(maths_row).toContain('1 · 33%');
-    expect(text).not.toContain('no data');
-    const english_row = text.split('\n').find((l) => l.startsWith('English'));
-    expect(english_row).toContain('1 · 93%');
+    expect(text).toContain('<pre>');
+    expect(text).toContain('</pre>');
+    const rows = text.split('\n');
+    const mathsRow = rows.find((r) => r.startsWith('Maths'));
+    expect(mathsRow).toBeDefined();
+    expect(mathsRow).toContain('82.7%');
+    expect(mathsRow).toContain('1 · 33%');
+    const englishRow = rows.find((r) => r.startsWith('English'));
+    expect(englishRow).toContain('n/a');
+    expect(englishRow).toContain('1 · 93%');
   });
 
-  it('shows a dash where there is no figure, never an invented value', () => {
+  it('uses the registry first names as column headers, never full names', () => {
+    const text = renderSubjectOverview(snapshot, [maths(1)], [englishTest], 'en');
+    expect(text).toContain('Alpha');
+    expect(text).toContain('Beta');
+    expect(text).not.toContain('Alpha Test');
+  });
+
+  it('shows the explicit no-data label for a missing record, and logs only the student ID', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const text = renderSubjectOverview(snapshot, [], [], 'en');
-    const maths_row = text.split('\n').find((l) => l.startsWith('Maths'));
-    expect(maths_row).toContain('—');
+    const rows = text.split('\n');
+    expect(rows.find((r) => r.startsWith('Maths'))).toContain('82.7%');
+    expect(rows.find((r) => r.startsWith('Maths'))).toContain('n/a');
+    expect(rows.find((r) => r.startsWith('Humanities'))).toContain('85.4%');
+    const logged = warn.mock.calls.map((args) => args.join(' ')).join('\n');
+    expect(logged).toContain('student=stu_aaaaaaaaaaaa');
+    expect(logged).not.toContain('Alpha');
+    expect(logged).not.toContain('Beta');
+  });
+
+  it('shows the stored snapshot date above the table, unchanged', () => {
+    const text = renderSubjectOverview(snapshot, [maths(1)], [], 'en');
+    expect(text.split('\n')[0]).toBe('data as of 2026-11-11');
+  });
+
+  it('shows no date line when there is no snapshot, rather than inventing one', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const text = renderSubjectOverview(null, [maths(1)], [], 'en');
+    expect(text).not.toContain('data as of');
+    expect(text.split('\n').find((r) => r.startsWith('Maths'))).toContain('n/a');
+  });
+
+  it('escapes HTML characters inside the pre block', () => {
+    const text = renderSubjectOverview(snapshot, [maths(1)], [], 'en');
+    expect(text).not.toMatch(/<pre>[^<]*<[a-z]/);
   });
 });
 

@@ -608,20 +608,44 @@ export function renderDashboardStyles(): string {
     transition: all 0.2s ease;
   }
 
-  .avatar-lara { color: var(--cyan); }
-  .avatar-maya { color: var(--purple); }
+  .avatar-slot-1 { color: var(--cyan); }
+  .avatar-slot-2 { color: var(--purple); }
+  .avatar-slot-3 { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+  .avatar-slot-4 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .avatar-slot-5 { border-color: #ec4899; background: rgba(236, 72, 153, 0.15); color: #f472b6; }
 
-  .pill-btn.active .avatar-lara {
+  .pill-btn.active .avatar-slot-1 {
     border-color: var(--cyan);
     background: rgba(6, 182, 212, 0.15);
     box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
     animation: pulseGlow 2s infinite ease-in-out;
   }
 
-  .pill-btn.active .avatar-maya {
+  .pill-btn.active .avatar-slot-2 {
     border-color: var(--purple);
     background: rgba(168, 85, 247, 0.15);
     box-shadow: 0 0 10px rgba(168, 85, 247, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-3 {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.22);
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-4 {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.22);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .pill-btn.active .avatar-slot-5 {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.22);
+    box-shadow: 0 0 10px rgba(236, 72, 153, 0.7);
     animation: pulseGlow 2s infinite ease-in-out;
   }
 

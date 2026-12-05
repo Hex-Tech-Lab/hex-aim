@@ -5,6 +5,7 @@ import type {
   RemediationSyncPayload,
   SchoolSyncTelemetry
 } from '@hex-aim/types';
+import { studentIdAt } from '../identity/studentSlots.js';
 
 const SIMS_WEBHOOK_SECRET_ENV = 'SIMS_WEBHOOK_SECRET';
 
@@ -54,10 +55,10 @@ export class SchoolMisSyncEngine {
 
   private seedPilotData(): void {
     // Seed real-world pilot assignments from Asten College Year 4
-    const subLara: SchoolClassworkSubmission = {
-      id: 'sub_asten_y4_sci_w8_lara',
+    const subSlot1: SchoolClassworkSubmission = {
+      id: `sub_asten_y4_sci_w8_${studentIdAt(1)}`,
       schoolId: 'asten-college',
-      studentId: 'lara',
+      studentId: studentIdAt(1),
       assignmentId: 'assign_y4_sci_week8_sound',
       title: 'Year 4 Science: Sound Transmission Through States of Matter',
       subjectId: 'science',
@@ -70,13 +71,13 @@ export class SchoolMisSyncEngine {
       ],
       teacherComments: 'Great oral enthusiasm. Needs practice explaining why sound travels faster through solids than gases.',
       pedagogicTags: ['states_of_matter', 'particle_density', 'auditory_transmission'],
-      autoRemediationSprintId: 'sprint_lara_sci_w8'
+      autoRemediationSprintId: `sprint_${studentIdAt(1)}_sci_w8`
     };
 
-    const subMaya: SchoolClassworkSubmission = {
-      id: 'sub_asten_y4_math_w8_maya',
+    const subSlot2: SchoolClassworkSubmission = {
+      id: `sub_asten_y4_math_w8_${studentIdAt(2)}`,
       schoolId: 'asten-college',
-      studentId: 'maya',
+      studentId: studentIdAt(2),
       assignmentId: 'assign_y4_math_week8_fractions',
       title: 'Year 4 Maths: Number Line Interval Scales & Common Denominators',
       subjectId: 'maths',
@@ -88,11 +89,11 @@ export class SchoolMisSyncEngine {
       ],
       teacherComments: 'Accurate computation. Watch interval jump decoding on multi-digit lines.',
       pedagogicTags: ['number_line_intervals', 'equivalent_fractions'],
-      autoRemediationSprintId: 'sprint_maya_math_w8'
+      autoRemediationSprintId: `sprint_${studentIdAt(2)}_math_w8`
     };
 
-    this.submissions.set(subLara.id, subLara);
-    this.submissions.set(subMaya.id, subMaya);
+    this.submissions.set(subSlot1.id, subSlot1);
+    this.submissions.set(subSlot2.id, subSlot2);
   }
 
   /**

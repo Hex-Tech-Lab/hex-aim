@@ -94,13 +94,13 @@ export interface StudentNeuroProfile {
 }
 
 export interface IdentityVaultRecord {
-  studentUid: string;           // Canonical opaque foreign key e.g. "stu_01j9ax8001lara"
-  firstName: string;            // e.g. "Lara"
-  lastName: string;             // e.g. "Bakri"
-  displayName: string;          // e.g. "Lara"
+  studentUid: string;           // Canonical opaque foreign key, e.g. "stu_xxxxxxxxxxxx" (ADR-006)
+  firstName: string;            // e.g. "Student A" (display name from the private registry)
+  lastName: string;             // family name, when the registry holds one
+  displayName: string;          // e.g. "Student A"
   preferredTitle?: string;      // e.g. "Student Detective"
   dateOfBirth?: string;
-  guardianIds: string[];        // e.g. ["guardian_5055012900"]
+  guardianIds: string[];        // e.g. ["guardian_987654"]
   preferredParentTitle: string; // e.g. "Dad" or "Mum"
   avatarUrl?: string;
   status: 'active' | 'anonymized' | 'archived';
@@ -268,20 +268,45 @@ export interface CoachingGuide {
    PORTS (Hexagonal Architecture Contracts)
    ========================================================================= */
 
-/** School LMS results for the family, as recorded from LMS screenshots. */
+/** School LMS results for the family, as recorded from LMS screenshots. Scores are keyed by opaque student ID (ADR-006). */
 export interface LmsRecord {
   subject: string;
   item: string;
   date: string; // YYYY-MM-DD
   kind: 'attendance' | 'quiz' | 'exam';
-  Lara: [number, number];
-  Maya: [number, number];
+  scores: Record<string, [number, number]>; // studentId -> [scored, possible]
 }
 
 export interface LmsSnapshot {
   updated: string; // YYYY-MM-DD
-  subjectProgress: Record<string, { Lara?: number; Maya?: number }>; // omitted when not provided
+  subjectProgress: Record<string, Record<string, number>>; // subject -> studentId -> percent (omitted when not provided)
   records: LmsRecord[];
+}
+
+/** An intake held until a parent confirms which child it belongs to (ADR-006). Expires after its TTL. */
+export interface PendingIntakeRecord {
+  token: string;
+  chatId: string;
+  guardianId: string;
+  allowedStudentIds: string[];
+  payload: Record<string, unknown>;
+  createdAt: string; // UTC ISO timestamp with milliseconds
+  /** Absolute deadline (UTC ISO). A restored hold gets a new one. Absent on records written before this field: use createdAt plus the TTL. */
+  expiresAt?: string;
+}
+
+/**
+ * Held-intake storage (ADR-006). Separate from IStoragePort so existing port implementers stay valid.
+ * Only adapters that persist across requests implement it.
+ */
+export interface IPendingIntakeStore {
+  savePendingIntake(record: PendingIntakeRecord, ttlSeconds: number): Promise<void>;
+  /** Reads a held intake without removing it. */
+  getPendingIntake(token: string): Promise<PendingIntakeRecord | null>;
+  /** Atomically removes and returns the held intake. A second claim, or a claim after expiry, returns null. */
+  claimPendingIntake(token: string): Promise<PendingIntakeRecord | null>;
+  /** Forgets a photo's duplicate mark, so a resent photo is not flagged as a duplicate after its intake was never stored. */
+  releaseFileHash(guardianId: string, hash: string): Promise<void>;
 }
 
 export interface IStoragePort {
@@ -320,8 +345,8 @@ export interface IStoragePort {
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
 
   // Multi-Image Album / Batch Buffer Methods
-  addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void>;
-  getIntakeBatchItems?(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number }>>;
+  addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }): Promise<void>;
+  getIntakeBatchItems?(batchId: string): Promise<Array<{ url: string; fileUniqueId: string; messageId?: number; fingerprint?: string }>>;
   clearIntakeBatch?(batchId: string): Promise<void>;
   getIntakeLastSeen?(batchId: string): Promise<number>;
 
@@ -361,7 +386,7 @@ export interface FamilyGuardianMember {
 export interface FamilyUnit {
   id: string; // e.g. "family_asten_401"
   name: string; // e.g. "Future Family"
-  studentIds: string[]; // ["lara", "maya"]
+  studentIds: string[]; // opaque IDs, e.g. ["stu_xxxxxxxxxxxx"] (ADR-006)
   guardians: FamilyGuardianMember[];
   createdAt: string;
 }
@@ -376,6 +401,7 @@ export interface IVisionExtractionPort {
     rawScore: number;
     totalScore: number;
     detectedStudentName?: string;
+    detectedStudentNameConfidence?: number; // 0..1, the model's certainty in its reading of the handwritten name
     detectedSubject?: string;
     detectedWeek?: number;
     detectedYearGroup?: string;
@@ -706,8 +732,8 @@ export interface SiblingCollaborationPairing {
   sessionId: string;
   createdAt: string;
   primaryPairing: {
-    scienceLead: PeerTeachingDialogueCard; // Lara teaches Maya Science
-    mathsLead: PeerTeachingDialogueCard;   // Maya teaches Lara Maths
+    scienceLead: PeerTeachingDialogueCard; // student at slot 1 teaches slot 2 (science)
+    mathsLead: PeerTeachingDialogueCard;   // student at slot 2 teaches slot 1 (maths)
   };
   collaborationRationale: {
     en: string;

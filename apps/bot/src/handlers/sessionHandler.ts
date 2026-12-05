@@ -1,4 +1,7 @@
 import { redisKey } from '@hex-aim/core';
+import { getChatLanguage } from '../chatLanguage.js';
+
+export { getChatLanguage };
 import { TelegramMessagingAdapter } from '@hex-aim/adapters';
 import type { IStoragePort, IMessagingPort } from '@hex-aim/types';
 
@@ -110,18 +113,6 @@ export async function resetSessionOnly(
 /**
  * Gets the chat language preference ('en' or 'ar', default 'en').
  */
-export async function getChatLanguage(storage: IStoragePort, chatId: string): Promise<'en' | 'ar'> {
-  const redisStorage = storage as any;
-  if (redisStorage.redis) {
-    try {
-      const val = await redisStorage.redis.get(redisKey(`user_lang:${chatId}`));
-      if (val === 'ar' || val === '"ar"') return 'ar';
-    } catch (err) {
-      console.warn('[getChatLanguage] Error reading language from redis:', err);
-    }
-  }
-  return 'en';
-}
 
 /**
  * Persists the chat language preference ('en' or 'ar').

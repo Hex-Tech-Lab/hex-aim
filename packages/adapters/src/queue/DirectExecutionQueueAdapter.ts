@@ -10,7 +10,10 @@ export class DirectExecutionQueueAdapter implements IQueuePort {
     this.handlers.set(jobName, handler as JobHandler<unknown>);
   }
 
-  public async enqueueJob<T>(jobName: string, payload: T, _delaySeconds?: number): Promise<string> {
+  public async enqueueJob<T>(jobName: string, payload: T, delaySeconds?: number): Promise<string> {
+    if (delaySeconds && delaySeconds > 0) {
+      throw new Error(`DirectExecutionQueueAdapter cannot delay job ${jobName}; configure QStash for delayed intake jobs`);
+    }
     const jobId = `job_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     this.processedJobs.push({
       jobName,

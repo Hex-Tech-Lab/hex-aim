@@ -75,13 +75,13 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     mockVision = {
       extractAssessment: vi.fn().mockImplementation(async (urls: string[]) => {
         const url = urls[0] || '';
-        const isMaya = url.includes('maya');
+        const isStudentB = url.includes('stu_bbbbbbbbbbbb');
         return {
-          detectedStudentName: isMaya ? 'maya' : 'lara',
+          detectedStudentName: isStudentB ? 'stu_bbbbbbbbbbbb' : 'stu_aaaaaaaaaaaa',
           detectedSubject: 'science',
           detectedWeek: 8,
           detectedYearGroup: 'Y4',
-          rawScore: isMaya ? 5 : 4,
+          rawScore: isStudentB ? 5 : 4,
           totalScore: 5,
           items: [
             {
@@ -94,10 +94,10 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
             {
               qNum: 'Q2',
               conceptCode: 'Y4.SCI.SKELETONS',
-              studentAnswer: isMaya ? 'Endoskeleton' : 'Shell',
+              studentAnswer: isStudentB ? 'Endoskeleton' : 'Shell',
               correctAnswer: 'Endoskeleton',
-              status: isMaya ? 'pass' : 'fail',
-              errorClass: isMaya ? undefined : 'ERR_INVERTEBRATE_CONFUSION',
+              status: isStudentB ? 'pass' : 'fail',
+              errorClass: isStudentB ? undefined : 'ERR_INVERTEBRATE_CONFUSION',
             },
           ],
         };
@@ -108,23 +108,23 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
   it('ingests batch files, detects duplicates, registers master, and commits student deltas', async () => {
     const files: IngestionFileItem[] = [
       {
-        filename: 'Lara_Science_W8.jpg',
+        filename: 'Student A_Science_W8.jpg',
         fileSizeBytes: 95485,
-        hash: 'hash_lara_w8_unique_1',
-        url: 'https://cdn.example.com/lara_science.jpg',
+        hash: 'hash_stu_aaaaaaaaaaaa_w8_unique_1',
+        url: 'https://cdn.example.com/stu_aaaaaaaaaaaa_science.jpg',
       },
       {
-        filename: 'Maya_Science_W8.jpg',
+        filename: 'Student B_Science_W8.jpg',
         fileSizeBytes: 156387,
-        hash: 'hash_maya_w8_unique_2',
-        url: 'https://cdn.example.com/maya_science.jpg',
+        hash: 'hash_stu_bbbbbbbbbbbb_w8_unique_2',
+        url: 'https://cdn.example.com/stu_bbbbbbbbbbbb_science.jpg',
       },
       {
-        // Duplicate re-submission of Lara's sheet
-        filename: 'Lara_Science_W8_copy.jpg',
+        // Duplicate re-submission of Student A's sheet
+        filename: 'Student A_Science_W8_copy.jpg',
         fileSizeBytes: 95485,
-        hash: 'hash_lara_w8_unique_1',
-        url: 'https://cdn.example.com/lara_science_dup.jpg',
+        hash: 'hash_stu_aaaaaaaaaaaa_w8_unique_1',
+        url: 'https://cdn.example.com/stu_aaaaaaaaaaaa_science_dup.jpg',
       },
     ];
 
@@ -146,17 +146,17 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     expect(report.deltasRecordedCount).toBe(1);
 
     // Verify student profiles hydrated
-    expect(studentsMap.has('lara')).toBe(true);
-    expect(studentsMap.has('maya')).toBe(true);
+    expect(studentsMap.has('stu_aaaaaaaaaaaa')).toBe(true);
+    expect(studentsMap.has('stu_bbbbbbbbbbbb')).toBe(true);
 
-    // Verify Lara has active cognitive gap recorded
-    const laraGaps = await mockStorage.getStudentGaps('lara');
-    expect(laraGaps.length).toBe(1);
-    expect(laraGaps[0]?.conceptCode).toBe('Y4.SCI.SKELETONS');
-    expect(laraGaps[0]?.errorClass).toBe('ERR_INVERTEBRATE_CONFUSION');
+    // Verify Student A has active cognitive gap recorded
+    const studentAGaps = await mockStorage.getStudentGaps('stu_aaaaaaaaaaaa');
+    expect(studentAGaps.length).toBe(1);
+    expect(studentAGaps[0]?.conceptCode).toBe('Y4.SCI.SKELETONS');
+    expect(studentAGaps[0]?.errorClass).toBe('ERR_INVERTEBRATE_CONFUSION');
 
-    // Verify Maya has 0 gaps (she scored 100% on these questions)
-    const mayaGaps = await mockStorage.getStudentGaps('maya');
-    expect(mayaGaps.length).toBe(0);
+    // Verify Student B has 0 gaps (she scored 100% on these questions)
+    const studentBGaps = await mockStorage.getStudentGaps('stu_bbbbbbbbbbbb');
+    expect(studentBGaps.length).toBe(0);
   });
 });

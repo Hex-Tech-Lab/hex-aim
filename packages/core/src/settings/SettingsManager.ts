@@ -39,7 +39,7 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'ai.openrouter.base_url': 'https://openrouter.ai/api/v1',
   'ai.openrouter.chat_endpoint': 'https://openrouter.ai/api/v1/chat/completions',
   'ai.openrouter.auth_key_endpoint': 'https://openrouter.ai/api/v1/auth/key',
-  'ai.openrouter.http_referer': 'https://aim.getvintel.com',
+  'public.base_url': 'https://aim.getvintel.com', // single source for every public link (bot buttons, web links, OpenRouter referer)
   'ai.openrouter.app_title': 'HEX-AIM Cognitive Intake',
 
   // Vision Models & Canonical Routing Slugs (Strict Google Vertex AI)
@@ -69,19 +69,38 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'intake.dedup.max_strikes': 5,
   'intake.dedup.ttl_seconds': 86400,
   'intake.dedup.enabled': true,
+  'intake.identity.min_confidence': 0.6, // handwritten-name confidence below this is rejected (fail loudly)
+  'intake.identity.first_name_min_confidence': 0.9, // a first-name-only match needs this confidence; a full name needs only min_confidence
+  'intake.confirm.ttl_seconds': 86400, // a held intake waiting for the parent's child choice expires after this long
+  'intake.confirm.reminder_seconds': 43200, // a reminder is sent if no child is chosen after this long
+  'intake.send_retry_delay_ms': 1000, // wait before the single retry of a scorecard send that failed
+  'intake.confirm.grace_seconds': 3600, // the held record outlives the expiry job by this margin, so the expiry notice is never lost to a Redis TTL race
+  'intake.confirm.min_restore_seconds': 60, // floor for the time left on a restored hold
+  'intake.require_persistent_storage': true, // held intakes refuse the per-isolate in-memory adapter (a tap on another isolate would find nothing)
 
   // Curriculum & Term Defaults
   'curriculum.default_school': 'asten-college',
   'curriculum.default_year_group': 'Y4',
   'curriculum.default_term_week': 3,
   'curriculum.default_subject': 'english',
+  'curriculum.default_track': 'british',
+  'sprint.default_duration_mins': 8,
 
   // Compiler & Browser Pool Settings
   'compiler.chrome_bin': '/usr/bin/google-chrome',
   'compiler.use_warm_pool': true,
 
+  // Private student registry (ADR-006). Names and enrolments live only in the private registry,
+  // never in the repository. Set STUDENT_REGISTRY_JSON (inline JSON) or STUDENT_REGISTRY_PATH (private file).
+  'student.registry.json': '',
+  'student.registry.path': '',
+  'student.default_id': '', // empty = first registry entry
+  'student.default_parent_title': 'Parent',
+
   // Redis: empty = no prefix (dedicated database). Set REDIS_PREFIX to change it everywhere.
   'redis.prefix': '',
+  // Prefix for pseudonymised student tokens (PrivacyVaultEngine). Settings, not code, per the no-hard-coding rule.
+  'privacy.pseudonym_prefix': 'stu_anon_',
 
   // Routes & Endpoints
   'routes.diag.openrouter': '/diag/openrouter',
@@ -154,7 +173,7 @@ export class SettingsManager implements ISettingsPort {
       baseUrl: this.get<string>('ai.openrouter.base_url', 'https://openrouter.ai/api/v1'),
       chatEndpoint: this.get<string>('ai.openrouter.chat_endpoint', 'https://openrouter.ai/api/v1/chat/completions'),
       authKeyEndpoint: this.get<string>('ai.openrouter.auth_key_endpoint', 'https://openrouter.ai/api/v1/auth/key'),
-      httpReferer: this.get<string>('ai.openrouter.http_referer', 'https://aim.getvintel.com'),
+      httpReferer: this.get<string>('ai.openrouter.http_referer', this.get<string>('public.base_url')),
       appTitle: this.get<string>('ai.openrouter.app_title', 'HEX-AIM Cognitive Intake'),
       primaryModel: this.get<string>('vision.model.primary', 'google/gemini-3.5-flash-lite'),
       escalationModel: this.get<string>('vision.model.escalation', 'google/gemini-3.8-flash'),

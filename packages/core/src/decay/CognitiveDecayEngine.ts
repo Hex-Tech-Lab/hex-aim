@@ -4,23 +4,24 @@ import type {
   MasteryDecayStatus,
   SpacedRepetitionQueueItem
 } from '@hex-aim/types';
+import { displayNameAt, studentIdAt } from '../identity/studentSlots.js';
 
 export class CognitiveDecayEngine {
   private static instance: CognitiveDecayEngine | null = null;
 
-  // Pre-configured cognitive profiles for Lara & Maya
+  // Pre-configured cognitive profiles for Student A & Student B
   private readonly defaultProfiles: Record<string, StudentCognitiveProfile> = {
-    lara: {
-      studentId: 'lara',
-      studentName: 'Lara',
+    [studentIdAt(1)]: {
+      studentId: studentIdAt(1),
+      studentName: displayNameAt(1),
       workingMemoryIndex: 0.78, // High verbal curiosity, fragile procedural working memory / ADHD profile
       adhdVisualAnchorMultiplier: 1.45, // Boosted retention when Elevator Model / visual anchor is engaged
       baseStabilityHalfLifeDays: 5.5,
       hasAdhdFocusAccommodations: true
     },
-    maya: {
-      studentId: 'maya',
-      studentName: 'Maya',
+    [studentIdAt(2)]: {
+      studentId: studentIdAt(2),
+      studentName: displayNameAt(2),
       workingMemoryIndex: 1.18, // High working memory capacity, rapid consolidation
       adhdVisualAnchorMultiplier: 1.0,
       baseStabilityHalfLifeDays: 7.5,
@@ -135,16 +136,16 @@ export class CognitiveDecayEngine {
   }
 
   /**
-   * Generates a curated decay ledger for Lara and Maya based on their real curriculum history.
+   * Generates a curated decay ledger for Student A and Student B based on their real curriculum history.
    */
   public getStudentDecayLedger(studentId: string, now: Date = new Date()): ConceptDecayRecord[] {
     const key = studentId.toLowerCase();
 
     // Baseline historical records reflecting current curriculum progress
-    if (key === 'lara') {
+    if (key === studentIdAt(1)) {
       return [
         this.calculateDecay(
-          'lara',
+          studentIdAt(1),
           'Y4.SCI.SND.MEDIUM',
           'Sound Transmission Through States of Matter',
           'science',
@@ -155,7 +156,7 @@ export class CognitiveDecayEngine {
           now
         ),
         this.calculateDecay(
-          'lara',
+          studentIdAt(1),
           'Y4.MATH.COL.SUBTRACT',
           'Column Subtraction with Decomposition',
           'maths',
@@ -166,7 +167,7 @@ export class CognitiveDecayEngine {
           now
         ),
         this.calculateDecay(
-          'lara',
+          studentIdAt(1),
           'Y4.ENG.FRONTED.ADV',
           'Fronted Adverbials with Punctuation Guards',
           'english',
@@ -177,7 +178,7 @@ export class CognitiveDecayEngine {
           now
         ),
         this.calculateDecay(
-          'lara',
+          studentIdAt(1),
           'Y4.SCI.DIGEST.PATH',
           'Human Digestive System & Enzyme Action',
           'science',
@@ -189,10 +190,10 @@ export class CognitiveDecayEngine {
         )
       ];
     } else {
-      // Maya
+      // Student B
       return [
         this.calculateDecay(
-          'maya',
+          studentIdAt(2),
           'Y4.MATH.FRACTION.ADD',
           'Fractions with Same Denominator',
           'maths',
@@ -203,7 +204,7 @@ export class CognitiveDecayEngine {
           now
         ),
         this.calculateDecay(
-          'maya',
+          studentIdAt(2),
           'Y4.SCI.SND.VIBRATION',
           'Sound Wave Pitch & Frequency',
           'science',
@@ -214,7 +215,7 @@ export class CognitiveDecayEngine {
           now
         ),
         this.calculateDecay(
-          'maya',
+          studentIdAt(2),
           'Y4.ENG.DIALOGUE.INVERTED',
           'Speech Marks & Reported Dialogue Rules',
           'english',

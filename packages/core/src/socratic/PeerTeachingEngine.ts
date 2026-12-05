@@ -3,13 +3,16 @@ import type {
   SiblingCollaborationPairing,
 } from '@hex-aim/types';
 import { CognitiveDecayEngine } from '../decay/CognitiveDecayEngine.js';
+import { displayNameAt, studentIdAt } from '../identity/studentSlots.js';
+import { getStudentRegistry } from '../identity/StudentRegistry.js';
+import { arabicNameAt } from '../identity/studentSlots.js';
 
 /**
  * Wave 25: Sibling Cross-Teaching Collaboration Mode
  *
  * Implements peer-to-peer Socratic dialogue orchestration between siblings.
- * Leverages complementary cognitive profiles (e.g. Lara's conceptual clarity
- * in physical science paired with Maya's number-sense precision in arithmetic),
+ * Leverages complementary cognitive profiles (e.g. Student A's conceptual clarity
+ * in physical science paired with Student B's number-sense precision in arithmetic),
  * fostering metacognitive consolidation through teaching.
  */
 export class PeerTeachingEngine {
@@ -32,11 +35,11 @@ export class PeerTeachingEngine {
   }
 
   /**
-   * Generates a bidirectional sibling pairing card set for Lara and Maya.
+   * Generates a bidirectional sibling pairing card set for Student A and Student B.
    */
   public generatePairing(
-    studentAId: string = 'lara',
-    studentBId: string = 'maya',
+    studentAId: string = studentIdAt(1),
+    studentBId: string = studentIdAt(2),
     now: Date = new Date()
   ): SiblingCollaborationPairing {
     const scienceCard = this.generateDialogueCard(
@@ -63,8 +66,8 @@ export class PeerTeachingEngine {
         mathsLead: mathsCard,
       },
       collaborationRationale: {
-        en: 'Reciprocal peer-teaching reinforces long-term memory: Lara consolidates physics principles through verbal instruction, while Maya solidifies procedural arithmetic by scaffolding column exchanges.',
-        ar: 'التعليم التبادلي بين الأخوات يرسخ الذاكرة طويلة المدى: لارا تعزز فهمها للعلوم من خلال الشرح اللفظي، بينما مايا ترسخ العمليات الحسابية عبر التوجيه التدريجي.',
+        en: `Reciprocal peer-teaching reinforces long-term memory: ${displayNameAt(1)} consolidates physics principles through verbal instruction, while ${displayNameAt(2)} solidifies procedural arithmetic by scaffolding column exchanges.`,
+        ar: `التعليم التبادلي بين الأخوات يرسخ الذاكرة طويلة المدى: ${arabicNameAt(1)} تعزز فهمها للعلوم من خلال الشرح اللفظي، بينما ${arabicNameAt(2)} ترسخ العمليات الحسابية عبر التوجيه التدريجي.`,
       },
       activeCardsCount: 2,
     };
@@ -80,8 +83,8 @@ export class PeerTeachingEngine {
     topicCode: string = 'Y4.SCI.SND.MEDIUM',
     _now: Date = new Date()
   ): PeerTeachingDialogueCard {
-    const tutorName = tutorId.toLowerCase() === 'lara' ? 'Lara' : 'Maya';
-    const learnerName = learnerId.toLowerCase() === 'lara' ? 'Lara' : 'Maya';
+    const tutorName = getStudentRegistry().displayName(tutorId.toLowerCase());
+    const learnerName = getStudentRegistry().displayName(learnerId.toLowerCase());
 
     if (subject === 'science') {
       return {
@@ -111,7 +114,7 @@ export class PeerTeachingEngine {
           en: `${learnerName} correctly explains that sound travels fastest in solids because particles are tightly packed together, and cannot travel in a vacuum.`,
           ar: `تشرح ${learnerName} بدقة أن الصوت ينتقل أسرع في المواد الصلبة لأن الجزيئات متراصة بإحكام، ولا يمكنه الانتقال في الفراغ.`,
         },
-        recommendedDurationMins: tutorId.toLowerCase() === 'lara' ? 8 : 10,
+        recommendedDurationMins: tutorId.toLowerCase() === studentIdAt(1) ? 8 : 10,
       };
     } else {
       // Maths column subtraction / decomposition card
@@ -177,11 +180,11 @@ export class PeerTeachingEngine {
         confidenceGain: mentionsMedium ? 15 : 5,
         feedback: {
           en: mentionsMedium
-            ? 'Excellent discovery! Maya correctly grasped that sound is a mechanical wave requiring matter.'
-            : 'Good start. Prompt Maya once more about what happens when all air is pumped out of a bell jar.',
+            ? `Excellent discovery! ${displayNameAt(2)} correctly grasped that sound is a mechanical wave requiring matter.`
+            : `Good start. Prompt ${displayNameAt(2)} once more about what happens when all air is pumped out of a bell jar.`,
           ar: mentionsMedium
-            ? 'اكتشاف ممتاز! أدركت مايا بنجاح أن الصوت موجة ميكانيكية تتطلب وسطاً مادياً.'
-            : 'محاولة جيدة. اسألي مايا مجدداً عما يحدث عند سحب الهواء بالكامل من الإناء الزجاجي.',
+            ? `اكتشاف ممتاز! أدركت ${arabicNameAt(2)} بنجاح أن الصوت موجة ميكانيكية تتطلب وسطاً مادياً.`
+            : `محاولة جيدة. اسألي ${arabicNameAt(2)} مجدداً عما يحدث عند سحب الهواء بالكامل من الإناء الزجاجي.`,
         },
       };
     } else {
@@ -199,11 +202,11 @@ export class PeerTeachingEngine {
         confidenceGain: mentionsDecomposition ? 18 : 6,
         feedback: {
           en: mentionsDecomposition
-            ? 'Fantastic peer teaching! Lara mastered the zero placeholder decomposition step with your guidance.'
-            : 'Encouraging attempt. Guide Lara to write out each step on paper so the intermediate 9 stays visible.',
+            ? `Fantastic peer teaching! ${displayNameAt(1)} mastered the zero placeholder decomposition step with your guidance.`
+            : `Encouraging attempt. Guide ${displayNameAt(1)} to write out each step on paper so the intermediate 9 stays visible.`,
           ar: mentionsDecomposition
-            ? 'تعليم تبادلي رائع! أتقنت لارا خطوة استبدال الصفر في العشرات بتوجيهك الصبور.'
-            : 'محاولة مشجعة. وجهي لارا لكتابة الخطوات على الورق لتظل الـ ٩ واضحة أمامها.',
+            ? `تعليم تبادلي رائع! أتقنت ${arabicNameAt(1)} خطوة استبدال الصفر في العشرات بتوجيهك الصبور.`
+            : `محاولة مشجعة. وجهي ${arabicNameAt(1)} لكتابة الخطوات على الورق لتظل الـ ٩ واضحة أمامها.`,
         },
       };
     }

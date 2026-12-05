@@ -1,4 +1,6 @@
 import type { IMessagingPort } from '@hex-aim/types';
+import { displayNameAt, studentIdAt, SettingsManager } from '@hex-aim/core';
+import { arabicNameAt } from '@hex-aim/core';
 
 export interface TelegramConfig {
   botToken: string;
@@ -12,6 +14,13 @@ export class TelegramMessagingAdapter implements IMessagingPort {
   constructor(config: TelegramConfig) {
     this.botToken = config.botToken;
     this.apiBaseUrl = config.apiBaseUrl || 'https://api.telegram.org';
+  }
+
+  /** Absolute public link built from settings key `public.base_url`. No domain is written in adapter code. */
+  private publicUrl(path: string): string {
+    const base = (SettingsManager.getInstance().get<string>('public.base_url') ?? '').trim().replace(/\/+$/, '');
+    if (base === '') throw new Error('public.base_url is not configured: set PUBLIC_BASE_URL or the settings registry value');
+    return `${base}${path}`;
   }
 
   private async callApi(method: string, body: Record<string, unknown>): Promise<any> {
@@ -94,19 +103,19 @@ export class TelegramMessagingAdapter implements IMessagingPort {
     const inlineKeyboard = {
       inline_keyboard: isAr ? [
         [
-          { text: '📊 ملخص لارا الأكاديمي', callback_data: 'view_progress:lara' },
-          { text: '📊 ملخص مايا الأكاديمي', callback_data: 'view_progress:maya' }
+          { text: `📊 ملخص ${arabicNameAt(1)} الأكاديمي`, callback_data: `view_progress:${studentIdAt(1)}` },
+          { text: `📊 ملخص ${arabicNameAt(2)} الأكاديمي`, callback_data: `view_progress:${studentIdAt(2)}` }
         ],
         [
-          { text: '👧 تمارين لارا (تطبيق مصغر)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
-          { text: '👧 تمارين مايا (تطبيق مصغر)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
+          { text: `👧 تمارين ${arabicNameAt(1)} (تطبيق مصغر)`, web_app: { url: this.publicUrl(`/sprint/preview?student=${studentIdAt(1)}`) } },
+          { text: `👧 تمارين ${arabicNameAt(2)} (تطبيق مصغر)`, web_app: { url: this.publicUrl(`/sprint/preview?student=${studentIdAt(2)}`) } }
         ],
         [
-          { text: '🧭 دليل لارا السقراطي', web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
-          { text: '🧭 دليل مايا السقراطي', web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
+          { text: `🧭 دليل ${arabicNameAt(1)} السقراطي`, web_app: { url: this.publicUrl(`/guide/preview?student=${studentIdAt(1)}`) } },
+          { text: `🧭 دليل ${arabicNameAt(2)} السقراطي`, web_app: { url: this.publicUrl(`/guide/preview?student=${studentIdAt(2)}`) } }
         ],
         [
-          { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: 'https://aim.getvintel.com' } }
+          { text: '📱 لوحة تحكم AIM المباشرة', web_app: { url: this.publicUrl('') } }
         ],
         [
           { text: '🌐 التبديل إلى الإنجليزية 🇬🇧', callback_data: 'set_lang:en' }
@@ -121,19 +130,19 @@ export class TelegramMessagingAdapter implements IMessagingPort {
         ]
       ] : [
         [
-          { text: '📊 Lara Progress Snapshot', callback_data: 'view_progress:lara' },
-          { text: '📊 Maya Progress Snapshot', callback_data: 'view_progress:maya' }
+          { text: `📊 ${displayNameAt(1)} Progress Snapshot`, callback_data: `view_progress:${studentIdAt(1)}` },
+          { text: `📊 ${displayNameAt(2)} Progress Snapshot`, callback_data: `view_progress:${studentIdAt(2)}` }
         ],
         [
-          { text: '👧 Lara Sprint (Mini-App)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } },
-          { text: '👧 Maya Sprint (Mini-App)', web_app: { url: 'https://aim.getvintel.com/sprint/preview' } }
+          { text: `👧 ${displayNameAt(1)} Sprint (Mini-App)`, web_app: { url: this.publicUrl(`/sprint/preview?student=${studentIdAt(1)}`) } },
+          { text: `👧 ${displayNameAt(2)} Sprint (Mini-App)`, web_app: { url: this.publicUrl(`/sprint/preview?student=${studentIdAt(2)}`) } }
         ],
         [
-          { text: '🧭 Lara Guide (Mini-App)', web_app: { url: 'https://aim.getvintel.com/guide/preview' } },
-          { text: '🧭 Maya Guide (Mini-App)', web_app: { url: 'https://aim.getvintel.com/guide/preview' } }
+          { text: `🧭 ${displayNameAt(1)} Guide (Mini-App)`, web_app: { url: this.publicUrl(`/guide/preview?student=${studentIdAt(1)}`) } },
+          { text: `🧭 ${displayNameAt(2)} Guide (Mini-App)`, web_app: { url: this.publicUrl(`/guide/preview?student=${studentIdAt(2)}`) } }
         ],
         [
-          { text: '📱 Open AIM Mastery Console', web_app: { url: 'https://aim.getvintel.com' } }
+          { text: '📱 Open AIM Mastery Console', web_app: { url: this.publicUrl('') } }
         ],
         [
           { text: '🌐 Switch to Arabic 🇪🇬', callback_data: 'set_lang:ar' }
@@ -281,9 +290,9 @@ export class TelegramMessagingAdapter implements IMessagingPort {
   }): Promise<void> {
     const name = packs.studentName || 'Student';
     const subj = packs.subject ? packs.subject.toUpperCase() : 'MASTERY';
-    const week = packs.week || 3;
-    const sprintWebUrl = packs.studentPackHtml || 'https://aim.getvintel.com/sprint/preview';
-    const guideWebUrl = packs.coachingGuideHtml || 'https://aim.getvintel.com/guide/preview';
+    const week = packs.week || SettingsManager.getInstance().get<number>('curriculum.default_term_week');
+    const sprintWebUrl = packs.studentPackHtml || this.publicUrl('/sprint/preview');
+    const guideWebUrl = packs.coachingGuideHtml || this.publicUrl('/guide/preview');
 
     // 1. Send clean consolidated message with Mini-App action buttons
     const text = `🎉 <b>Targeted Learning Pack Ready: ${name} (${subj} W${week})</b>\n\n` +
