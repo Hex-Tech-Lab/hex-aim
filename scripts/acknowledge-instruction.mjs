@@ -1,6 +1,23 @@
-const WORKER_URL = process.env.AIM_WORKER_URL || 'https://aim-bot-worker.hex-tech-lab.workers.dev';
+// The Worker URL comes from the environment only, with no default host. Plain http is refused, so the secret
+// header is never sent in clear text, except to localhost when AIM_ALLOW_INSECURE_LOCAL=1 is set explicitly.
+const WORKER_URL = process.env.AIM_WORKER_URL || '';
+
+function workerUrlOrFail(raw) {
+  if (!raw) {
+    console.error('AIM_WORKER_URL is not set. Nothing was sent. Set it to the Worker https URL.');
+    process.exit(1);
+  }
+  const url = new URL(raw);
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (url.protocol !== 'https:' && !(local && process.env.AIM_ALLOW_INSECURE_LOCAL === '1')) {
+    console.error('AIM_WORKER_URL must be https. Plain http would send the secret in clear text. Nothing was sent.');
+    process.exit(1);
+  }
+  return url.origin;
+}
 
 async function main() {
+  const workerOrigin = workerUrlOrFail(WORKER_URL);
   const taskNumber = process.argv[2] || 'TASK-20A';
   const action = process.argv[3] || 'Completed & Live in Production';
   const summary = process.argv[4] || 'Delivered side-by-side all-kids comparative progress card in Telegram and established AGY session acknowledgement loop.';
@@ -17,7 +34,7 @@ async function main() {
   console.log(`⚡ Action: ${action}`);
   console.log(`📝 Summary: "${summary}"`);
 
-  const res = await fetch(`${WORKER_URL}/api/telegram/acknowledge`, {
+  const res = await fetch(`${workerOrigin}/api/telegram/acknowledge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-AGY-Ack-Secret': secret },
     body: JSON.stringify({
