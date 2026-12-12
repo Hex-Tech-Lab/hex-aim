@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type {
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -172,6 +173,25 @@ export class GitStateStorageAdapter implements IStoragePort {
     hash: string
   ): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null> {
     return this.readJson<{ filename?: string; sprintId?: string; timestamp: string }>('seen_files', `${guardianId}_${hash}`);
+  }
+
+  // QStash replay guard. The git-state fallback has no atomic set-if-not-exists, so the claim is
+  // process-local (same instance only). Expiry follows the TTL passed in, as in the Redis adapter.
+  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number }>();
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
+    const existing = this.qstashDeliveries.get(messageId);
+    if (existing && existing.expiresAt > Date.now()) return { claimed: false, state: existing.state };
+    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000 });
+    return { claimed: true };
+  }
+
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void> {
+    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+  }
+
+  public async releaseQStashDelivery(messageId: string): Promise<void> {
+    this.qstashDeliveries.delete(messageId);
   }
 
   // Wave 14: Multi-Guardian Family Unit Methods

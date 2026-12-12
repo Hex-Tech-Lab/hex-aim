@@ -6,7 +6,7 @@ import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
 import { isValidSharedSecret, isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
-import { verifyQStashRequest, QSTASH_SIGNATURE_HEADER } from './qstashSignature.js';
+import { verifyQStashRequest, QSTASH_SIGNATURE_HEADER, QSTASH_MESSAGE_ID_HEADER } from './qstashSignature.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
@@ -641,6 +641,9 @@ export default {
 
     // QStash Callback Endpoint
     if (url.pathname === '/jobs/process-assessment' && request.method === 'POST') {
+      // Set once a claim is taken, so the catch block releases only a claim this request owns.
+      let claimedMessageId: string | null = null;
+      let claimStorage: ReturnType<typeof StorageFactory.getStorage> | null = null;
       try {
         // Verify the QStash signature over the raw body before any parsing. Fail closed.
         const rawBody = await request.text();
@@ -659,6 +662,45 @@ export default {
           });
         }
 
+        // Replay guard. QStash sends one Upstash-Message-Id per message and retries reuse it.
+        // A missing id means the request did not come from QStash.
+        const messageId = request.headers.get(QSTASH_MESSAGE_ID_HEADER);
+        if (!messageId) {
+          console.error('[Worker] QStash request rejected: 400 Bad Request, Upstash-Message-Id header missing on /jobs/process-assessment');
+          return new Response(JSON.stringify({ ok: false, error: '400 Bad Request' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // The TTL comes only from the settings registry. A missing or invalid value fails loudly.
+        const replayTtlSeconds = settings.get<number>('qstash.replay.ttl_seconds');
+        if (typeof replayTtlSeconds !== 'number' || !Number.isInteger(replayTtlSeconds) || replayTtlSeconds <= 0) {
+          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.ttl_seconds must be a positive integer, got ${String(replayTtlSeconds)}; 500 Internal Server Error`);
+          return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        claimStorage = StorageFactory.getStorage();
+        const claim = await claimStorage.claimQStashDelivery(messageId, replayTtlSeconds);
+        if (!claim.claimed) {
+          if (claim.state === 'done') {
+            console.warn(`[Worker] QStash duplicate delivery ${messageId} on /jobs/process-assessment: already processed, not re-run`);
+            return new Response(JSON.stringify({ ok: true, duplicate: true }), {
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // First attempt still running. A 200 here would ack a delivery that has not succeeded, so refuse and let QStash retry.
+          console.warn(`[Worker] QStash delivery ${messageId} on /jobs/process-assessment: first attempt in flight, 409 Conflict, QStash will retry`);
+          return new Response(JSON.stringify({ ok: false, error: '409 Conflict' }), {
+            status: 409,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        claimedMessageId = messageId;
+
         const body = JSON.parse(rawBody) as any;
         const payload: ProcessAssessmentPayload = body.payload || body;
         const result = await processAssessmentJob({
@@ -666,10 +708,26 @@ export default {
           ...payload,
         });
 
+        // The job has run. If marking it done fails, do not release the claim: a release would let a retry run it again.
+        try {
+          await claimStorage.completeQStashDelivery(messageId, replayTtlSeconds);
+        } catch (completeErr) {
+          console.error(`[Worker] QStash replay guard could not mark ${messageId} done; later deliveries get 409 Conflict until the claim expires:`, completeErr);
+        }
+        claimedMessageId = null;
+
         return new Response(JSON.stringify({ ok: true, result }), {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err) {
+        // Job failed after the claim: release it so QStash's retry can run the job.
+        if (claimedMessageId !== null && claimStorage !== null) {
+          try {
+            await claimStorage.releaseQStashDelivery(claimedMessageId);
+          } catch (releaseErr) {
+            console.error(`[Worker] QStash replay guard could not release claim ${claimedMessageId}; retries get 409 Conflict until it expires:`, releaseErr);
+          }
+        }
         console.error('[Worker] QStash assessment processing error:', err);
         return new Response(JSON.stringify({ ok: false, error: String(err) }), {
           status: 500,

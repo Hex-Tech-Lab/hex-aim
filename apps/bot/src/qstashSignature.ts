@@ -3,6 +3,9 @@ import { Receiver } from '@upstash/qstash';
 /** QStash sends this header on every message it delivers. Headers.get() is case-insensitive. */
 export const QSTASH_SIGNATURE_HEADER = 'Upstash-Signature';
 
+/** QStash sends one id per message; every retry of that message carries the same id. Used as the replay-guard key. */
+export const QSTASH_MESSAGE_ID_HEADER = 'Upstash-Message-Id';
+
 export type QStashVerdict =
   | { ok: true }
   | { ok: false; status: 401; reason: 'missing_signature' | 'invalid_signature'; error: '401 Unauthorized' }

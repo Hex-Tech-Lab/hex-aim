@@ -21,6 +21,9 @@ import worker from '../src/worker.js';
 import { verifyQStashRequest } from '../src/qstashSignature.js';
 import { SettingsManager } from '@hex-aim/core';
 
+// The verifier fails closed without a destination URL (AIM_WORKER_URL has no default). Set it for this suite.
+SettingsManager.getInstance().set('AIM_WORKER_URL', 'https://test.invalid/api/jobs/process-assessment');
+
 // Placeholder test values only, never real signing keys.
 const TEST_ENV = {
   QSTASH_CURRENT_SIGNING_KEY: 'test-current-signing-key',
@@ -98,7 +101,7 @@ describe('POST /jobs/process-assessment signature gate', () => {
     verifyMock.mockResolvedValue(true);
     const req = new Request(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': 'good.jwt' },
+      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': 'good.jwt', 'Upstash-Message-Id': 'msg_signature_test' },
       body: BODY,
     });
     const res = await worker.fetch(req, TEST_ENV, {} as any);

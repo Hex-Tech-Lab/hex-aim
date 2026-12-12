@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import worker from '../src/worker.js';
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
+import { SettingsManager } from '@hex-aim/core';
+
+// The QStash verifier fails closed without a destination URL (AIM_WORKER_URL has no default). Set it for this suite.
+SettingsManager.getInstance().set('AIM_WORKER_URL', 'https://test.invalid/api/jobs/process-assessment');
 const TEST_TG_SECRET = 'test-telegram-secret';
 const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
 // Fixture secret for the AGY acknowledgement route, never a real secret. The route stays closed without it.
@@ -99,7 +103,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE },
+      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE, 'Upstash-Message-Id': 'msg_worker_test' },
       body: JSON.stringify({
         studentId: 'student_pilot_01',
         chatId: '987654',
@@ -276,7 +280,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // Stage 1: Assessment processed without auto-compile
     const reqStage1 = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE },
+      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE, 'Upstash-Message-Id': 'msg_worker_test' },
       body: JSON.stringify({
         studentId: 'lara',
         chatId: '987654',

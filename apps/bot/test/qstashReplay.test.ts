@@ -1,0 +1,105 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import worker from '../src/worker.js';
+import { StorageFactory } from '@hex-aim/adapters';
+import { SettingsManager, DEFAULT_AIM_REGISTRY } from '@hex-aim/core';
+
+// Replay guard on /jobs/process-assessment. The SDK Receiver is mocked so only this signature verifies.
+const TEST_QSTASH_SIGNATURE = 'test-qstash-signature';
+const QSTASH_ENV = {
+  QSTASH_CURRENT_SIGNING_KEY: 'test-current-signing-key',
+  QSTASH_NEXT_SIGNING_KEY: 'test-next-signing-key',
+} as any;
+
+vi.mock('@upstash/qstash', () => ({
+  Receiver: class {
+    verify = async ({ signature }: { signature: string }) => {
+      if (signature !== TEST_QSTASH_SIGNATURE) throw new Error('invalid signature');
+      return true;
+    };
+  },
+}));
+
+// The job itself is replaced: these tests cover the guard, not the assessment pipeline.
+const { processJobMock } = vi.hoisted(() => ({ processJobMock: vi.fn() }));
+vi.mock('../src/jobs/processAssessment.js', () => ({
+  processAssessmentJob: processJobMock,
+  processBatchAssessmentJob: vi.fn(),
+}));
+
+const WORKER_URL = 'https://test.invalid/api/jobs/process-assessment';
+const BODY = JSON.stringify({ studentId: 'student_pilot_01', chatId: '987654', imageUrls: [] });
+
+function deliver(messageId: string | null): Request {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Upstash-Signature': TEST_QSTASH_SIGNATURE,
+  };
+  if (messageId !== null) headers['Upstash-Message-Id'] = messageId;
+  return new Request('https://worker/jobs/process-assessment', { method: 'POST', headers, body: BODY });
+}
+
+describe('QStash replay guard on /jobs/process-assessment', () => {
+  const settings = SettingsManager.getInstance();
+
+  beforeEach(() => {
+    // Fresh in-memory storage per test; the claim lives in that adapter.
+    StorageFactory.reset();
+    StorageFactory.getStorage('memory');
+    settings.set('AIM_WORKER_URL', WORKER_URL);
+    settings.set('qstash.replay.ttl_seconds', DEFAULT_AIM_REGISTRY['qstash.replay.ttl_seconds']);
+    processJobMock.mockReset();
+    processJobMock.mockResolvedValue({ sprintId: 'sprint_1', guideId: 'guide_1' });
+  });
+
+  afterEach(() => {
+    settings.set('qstash.replay.ttl_seconds', DEFAULT_AIM_REGISTRY['qstash.replay.ttl_seconds']);
+  });
+
+  it('processes a new message once; a second delivery with the same Upstash-Message-Id is a duplicate and is not re-run', async () => {
+    const first = await worker.fetch(deliver('msg_once'), QSTASH_ENV, {} as any);
+    expect(first.status).toBe(200);
+    expect((await first.json() as any).ok).toBe(true);
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+
+    const second = await worker.fetch(deliver('msg_once'), QSTASH_ENV, {} as any);
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual({ ok: true, duplicate: true });
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed first attempt releases the claim, so the QStash retry (same message id) runs the job', async () => {
+    processJobMock.mockRejectedValueOnce(new Error('simulated assessment failure'));
+
+    const failed = await worker.fetch(deliver('msg_retry'), QSTASH_ENV, {} as any);
+    expect(failed.status).toBe(500);
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+
+    const retried = await worker.fetch(deliver('msg_retry'), QSTASH_ENV, {} as any);
+    expect(retried.status).toBe(200);
+    expect((await retried.json() as any).ok).toBe(true);
+    expect(processJobMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('a delivery arriving while the first attempt is still in flight gets 409 Conflict and is not processed', async () => {
+    await StorageFactory.getStorage().claimQStashDelivery('msg_inflight', 86400);
+
+    const res = await worker.fetch(deliver('msg_inflight'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(409);
+    expect(processJobMock).not.toHaveBeenCalled();
+  });
+
+  it('a request with no Upstash-Message-Id returns 400 Bad Request and is not processed', async () => {
+    const res = await worker.fetch(deliver(null), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: '400 Bad Request' });
+    expect(processJobMock).not.toHaveBeenCalled();
+  });
+
+  it('a missing replay TTL in the settings registry fails loudly with 500 and does not process', async () => {
+    settings.set('qstash.replay.ttl_seconds', undefined);
+
+    const res = await worker.fetch(deliver('msg_no_ttl'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(500);
+    expect(processJobMock).not.toHaveBeenCalled();
+  });
+});
