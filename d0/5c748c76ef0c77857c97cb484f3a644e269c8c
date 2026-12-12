@@ -1,0 +1,52 @@
+apps/bot/src/qstashSignature.ts
+  s_99ed77941625bd::t_ab37e41523164d 8-14,16,23-24,28-31,35,37-39,41,48,51-52
+  s_99ed77941625bd::t_40c07562d1e41e 1
+  s_99ed77941625bd::t_cfc31e4608646a 2-7,15,17-22,25-27,32-34,36,40,42-47,49,53-54
+  s_99ed77941625bd::t_35b312e7269c9b 50
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_ef500c140181c9 23-24
+  s_99ed77941625bd::t_39519916628d77 638,642
+  s_99ed77941625bd::t_8696347eccab11 9
+  s_99ed77941625bd::t_6e20c2c6c81d43 631-637,639-641,643-648
+docs/adr-note-qstash-signature.md
+  s_99ed77941625bd::t_f9eefe43c57f83 20
+  s_99ed77941625bd::t_81c23bc033372b 1-19,21-31
+  s_99ed77941625bd::t_d8b0df3161ee0f 32-35
+apps/bot/test/qstashSignature.test.ts
+  s_99ed77941625bd::t_fc57d55649b459 4,22,29-34,42,46,49,52,57,65,68-84,97,106-108,133-146
+  s_99ed77941625bd::t_ce932fc98a6f79 1-3,5-21,23-28,35-41,43-45,47-48,50-51,53-56,58-64,66-67,85-96,98-105,109-132,147-150
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_097ef735bfdb9b 287
+  s_99ed77941625bd::t_a32055bc1a688a 99
+  s_99ed77941625bd::t_4ca37b752535aa 111
+  s_99ed77941625bd::t_1764e01dc1ec63 1,7-22
+  s_99ed77941625bd::t_9bdae49b59174b 276
+  s_99ed77941625bd::t_0c108b0b6a00a2 23
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_b714b2482dc00c 38-40
+apps/bot/test/qstashSignature.sdk.test.ts
+  s_99ed77941625bd::t_43094af53dc10d 1-17,19-27
+  s_99ed77941625bd::t_65e7ff05672f16 18
+apps/bot/package.json
+  s_99ed77941625bd::t_84399b1534bb7d 17-18
+packages/adapters/src/queue/QueueFactory.ts
+  s_99ed77941625bd::t_a2da96bef8e376 17-18
+pnpm-lock.yaml
+  s_99ed77941625bd::t_38e727e7109a89 26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d05c748c76ef0c77857c97cb484f3a644e269c8c",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
