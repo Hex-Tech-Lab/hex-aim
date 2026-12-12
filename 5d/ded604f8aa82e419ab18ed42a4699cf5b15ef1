@@ -3,10 +3,19 @@ apps/bot/src/worker.ts
   s_99ed77941625bd::t_8ddd09ae30985a 21
   s_99ed77941625bd::t_4243b9149dce27 85-87
   s_0c865bbd36aa90::t_52ec27eb4ca20b 36
+  s_99ed77941625bd::t_e1a324bbf86106 84,90-95
+  s_99ed77941625bd::t_d3ecc2262591e5 22
+  s_99ed77941625bd::t_c6fbb98350784a 8
+  s_99ed77941625bd::t_bc868a66b0ef90 35
 apps/bot/test/worker.test.ts
   s_99ed77941625bd::t_0abed66b0291ec 424-427,429-433,435-438,440-441
+  s_99ed77941625bd::t_b4e7ef616d23ab 6-8
+  s_99ed77941625bd::t_002d619bbd5321 235,244
+  s_99ed77941625bd::t_d84e08b0de9a73 420-423,428,434,439,442-455
 scripts/acknowledge-instruction.mjs
   s_99ed77941625bd::t_23ff14374d2a97 7-13,22
+apps/bot/src/webhookSecret.ts
+  s_99ed77941625bd::t_e0b0800c2807fd 7-8,11,17-20
 ---
 {
   "schema_version": "authorship/3.0.0",
