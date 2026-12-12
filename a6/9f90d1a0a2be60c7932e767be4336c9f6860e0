@@ -1,0 +1,49 @@
+packages/adapters/src/storage/GitStateStorageAdapter.ts
+  s_99ed77941625bd::t_1078d42394d700 5
+  s_99ed77941625bd::t_1ae3c49c0b6d25 178-196
+apps/bot/test/qstashReplay.test.ts
+  s_99ed77941625bd::t_fd01918a062e8f 1-2,5-105
+  s_99ed77941625bd::t_96b75225b3923c 3-4
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_b0565e1013f2d5 6
+  s_99ed77941625bd::t_c50ed3a1ebbf26 205-225
+apps/bot/src/qstashSignature.ts
+  s_99ed77941625bd::t_5aca7bccc6eb7a 6-8
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_7345be91e33098 9
+  s_99ed77941625bd::t_f84d266676ea75 644-646,665-703,711-718,723-730
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_18b403c7aa5207 73-76
+apps/bot/test/qstashSignature.test.ts
+  s_99ed77941625bd::t_3359ff7a00a18b 24-26
+  s_99ed77941625bd::t_63447fdfea6981 104
+packages/adapters/src/storage/InMemoryStorageAdapter.ts
+  s_99ed77941625bd::t_19524cbf5b44d8 173-199
+  s_99ed77941625bd::t_a7614574969e32 3
+packages/types/src/index.ts
+  s_99ed77941625bd::t_7e00fbb494cb36 287-289
+  s_99ed77941625bd::t_f8866c1d7da857 325-330
+packages/core/test/dedup.test.ts
+  s_99ed77941625bd::t_7588ac4ce42e0f 41-53
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_809cf04164e2d8 4-7
+  s_99ed77941625bd::t_966cb79689b8f8 106,283
+docs/decisions/PLAN-qstash-replay.md
+  s_99ed77941625bd::t_bdf06ff534a9f6 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a69f90d1a0a2be60c7932e767be4336c9f6860e0",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
