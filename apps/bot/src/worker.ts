@@ -90,7 +90,7 @@ export default {
       }
       try {
         const body = await request.json() as any;
-        const { chatId: requestedChatId, taskNumber, summary, action = 'In Progress' } = body;
+        const { chatId: requestedChatId, taskNumber, summary, action = 'In Progress' } = body ?? {};
         const chatId = requestedChatId || env.AGY_ACK_CHAT_ID;
         if (!chatId) {
           console.error('[Worker] AGY acknowledgement rejected: no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
