@@ -1,0 +1,43 @@
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_4c295ac88cd0fe 48-63
+  s_99ed77941625bd::t_a57f983e9dbc65 14-15
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_7eff0ca1d346a0 164-183
+  s_99ed77941625bd::t_0c5316f7573393 79-83
+  s_99ed77941625bd::t_c229629cfa417c 99-105
+docs/decisions/PLAN-attrib-no-default.md
+  s_99ed77941625bd::t_c22c3b11ebc9f5 1-14
+apps/bot/test/attribution-no-default.test.ts
+  s_99ed77941625bd::t_664c31b10ea573 1-134
+packages/types/src/index.ts
+  s_99ed77941625bd::t_d15d09989d6d2d 287-299
+  s_99ed77941625bd::t_feabe433e9a0e1 312-316
+packages/adapters/src/storage/InMemoryStorageAdapter.ts
+  s_99ed77941625bd::t_76b9873422f51e 11-12
+  s_99ed77941625bd::t_341a3cc2a59b19 25-35
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_318884d459a67e 523-525
+  s_99ed77941625bd::t_05bd2e6fd096e2 589-598
+  s_99ed77941625bd::t_84f17ac567b9ed 172
+  s_99ed77941625bd::t_6016e2086bbda8 18-20,22-76
+  s_99ed77941625bd::t_b665dd2f4e4f3a 191-193,196-198,200,203-207
+  s_99ed77941625bd::t_d69a45df31d448 375
+  s_99ed77941625bd::t_cf29e18cf18d5b 397
+  s_99ed77941625bd::t_4d5abb93b528c5 208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd90f54cdf30b2943b3f7a45a1b3eabc7af03f61",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
