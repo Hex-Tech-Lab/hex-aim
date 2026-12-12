@@ -1,0 +1,46 @@
+apps/bot/src/webhookSecret.ts
+  s_99ed77941625bd::t_e0b0800c2807fd 7-8,11,17-20
+  s_99ed77941625bd::t_2dfe8559c13ae0 21
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_a3e195d25772d1 34
+  s_99ed77941625bd::t_bc868a66b0ef90 35
+  s_99ed77941625bd::t_d3ecc2262591e5 22
+  s_0c865bbd36aa90::t_52ec27eb4ca20b 36
+  s_99ed77941625bd::t_c6fbb98350784a 8
+  s_99ed77941625bd::t_e1a324bbf86106 84,90-95
+  s_99ed77941625bd::t_8ddd09ae30985a 21
+  s_99ed77941625bd::t_4243b9149dce27 85-87
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_b4e7ef616d23ab 6-8
+  s_99ed77941625bd::t_002d619bbd5321 235,244
+  s_99ed77941625bd::t_d84e08b0de9a73 420-423,428,434,439,442-456
+  s_99ed77941625bd::t_0abed66b0291ec 424-427,429-433,435-438,440-441
+  s_99ed77941625bd::t_f7fb23d7e1b289 419
+  s_99ed77941625bd::t_bfd66ebb5da2ad 457
+scripts/acknowledge-instruction.mjs
+  s_99ed77941625bd::t_23ff14374d2a97 7-13,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05ec6f37cec6774f86aeb6970f36ed8161333f68",
+  "prompts": {},
+  "sessions": {
+    "s_0c865bbd36aa90": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e91868c0-df8b-453c-a369-daac76d67031",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    },
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
