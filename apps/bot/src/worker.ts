@@ -6,6 +6,7 @@ import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
 import { isValidSharedSecret, isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
+import { verifyQStashRequest, QSTASH_SIGNATURE_HEADER } from './qstashSignature.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
@@ -21,6 +22,8 @@ export interface Env {
   AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
   AGY_ACK_CHAT_ID?: string; // default chat for acknowledgements when the request names none; unset means 400 Bad Request
   QSTASH_TOKEN?: string;
+  QSTASH_CURRENT_SIGNING_KEY?: string;
+  QSTASH_NEXT_SIGNING_KEY?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
@@ -639,7 +642,24 @@ export default {
     // QStash Callback Endpoint
     if (url.pathname === '/jobs/process-assessment' && request.method === 'POST') {
       try {
-        const body = await request.json() as any;
+        // Verify the QStash signature over the raw body before any parsing. Fail closed.
+        const rawBody = await request.text();
+        const verdict = await verifyQStashRequest({
+          body: rawBody,
+          signature: request.headers.get(QSTASH_SIGNATURE_HEADER),
+          currentSigningKey: env.QSTASH_CURRENT_SIGNING_KEY,
+          nextSigningKey: env.QSTASH_NEXT_SIGNING_KEY,
+          destinationUrl: settings.get<string>('AIM_WORKER_URL'),
+        });
+        if (!verdict.ok) {
+          console.error(`[Worker] QStash request rejected: ${verdict.status} ${verdict.reason} on /jobs/process-assessment`);
+          return new Response(JSON.stringify({ ok: false, error: verdict.error }), {
+            status: verdict.status,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        const body = JSON.parse(rawBody) as any;
         const payload: ProcessAssessmentPayload = body.payload || body;
         const result = await processAssessmentJob({
           autoCompileSprint: true,

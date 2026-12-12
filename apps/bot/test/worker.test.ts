@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import worker from '../src/worker.js';
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
 const TEST_TG_SECRET = 'test-telegram-secret';
@@ -6,6 +6,23 @@ const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
 // Fixture secret for the AGY acknowledgement route, never a real secret. The route stays closed without it.
 const TEST_AGY_ACK_SECRET = 'test-agy-ack-secret-not-real';
 const ACK_ENV = { ...TEST_ENV, AGY_ACK_SECRET: TEST_AGY_ACK_SECRET } as any;
+
+// /jobs/process-assessment now requires a QStash signature. The SDK Receiver is mocked: only this
+// placeholder signature verifies. Signature rejection itself is covered in qstashSignature.test.ts.
+const TEST_QSTASH_SIGNATURE = 'test-qstash-signature';
+const QSTASH_ENV = {
+  ...TEST_ENV,
+  QSTASH_CURRENT_SIGNING_KEY: 'test-current-signing-key',
+  QSTASH_NEXT_SIGNING_KEY: 'test-next-signing-key',
+} as any;
+vi.mock('@upstash/qstash', () => ({
+  Receiver: class {
+    verify = async ({ signature }: { signature: string }) => {
+      if (signature !== TEST_QSTASH_SIGNATURE) throw new Error('invalid signature');
+      return true;
+    };
+  },
+}));
 
 describe('Apps/Bot Worker & Intake Pipeline', () => {
   beforeEach(() => {
@@ -82,7 +99,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
 
     const req = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
+      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE },
       body: JSON.stringify({
         studentId: 'student_pilot_01',
         chatId: '987654',
@@ -94,7 +111,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const res = await worker.fetch(req, TEST_ENV, {} as any);
+    const res = await worker.fetch(req, QSTASH_ENV, {} as any);
     expect(res.status).toBe(200);
 
     const body = await res.json() as any;
@@ -259,7 +276,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
     // Stage 1: Assessment processed without auto-compile
     const reqStage1 = new Request('https://worker/jobs/process-assessment', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': TEST_TG_SECRET },
+      headers: { 'Content-Type': 'application/json', 'Upstash-Signature': TEST_QSTASH_SIGNATURE },
       body: JSON.stringify({
         studentId: 'lara',
         chatId: '987654',
@@ -270,7 +287,7 @@ describe('Apps/Bot Worker & Intake Pipeline', () => {
       }),
     });
 
-    const resStage1 = await worker.fetch(reqStage1, TEST_ENV, {} as any);
+    const resStage1 = await worker.fetch(reqStage1, QSTASH_ENV, {} as any);
     expect(resStage1.status).toBe(200);
 
     // Verify Scorecard was emitted in chat

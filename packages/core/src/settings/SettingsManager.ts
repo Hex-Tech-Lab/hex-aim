@@ -35,6 +35,9 @@ export interface OpenRouterRoutingConfig {
 }
 
 export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
+  // Queue destination: the URL QStash publishes to. The worker verifies the JWT sub claim against this same value.
+  'AIM_WORKER_URL': 'https://aim.getvintel.com/api/jobs/process-assessment',
+
   // AI & OpenRouter Canonical Endpoints & Identity (SSOT)
   'ai.openrouter.base_url': 'https://openrouter.ai/api/v1',
   'ai.openrouter.chat_endpoint': 'https://openrouter.ai/api/v1/chat/completions',
