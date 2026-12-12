@@ -18,6 +18,43 @@ import type {
   Student
 } from '@hex-aim/types';
 
+/**
+ * Family message sent when a page's child cannot be identified. Single source for this copy:
+ * there is no copy table on master yet, so it lives here. Move it to the copy table with the
+ * attribution flow.
+ */
+export const UNREADABLE_CHILD_RESEND_MESSAGE =
+  "We could not read the child's name on this page, so nothing was recorded. Please resend the page with the name clearly visible.";
+
+/**
+ * Result of processing one assessment.
+ * `unassigned` means the child's name could not be read and no studentId was given.
+ * Nothing was written to any child's record; the family was asked to resend.
+ */
+export type ProcessAssessmentResult =
+  | { status: 'unassigned' }
+  | {
+      status: 'assigned';
+      sprintId?: string;
+      guideId?: string;
+      studentId: string;
+      subjectId: string;
+      score: { raw: number; total: number; percentage: number };
+    };
+
+/**
+ * Rejects pages with no readable child: logs the named reason and sends the family one resend
+ * message. Writes no record for any child. Returns without throwing; the rejection is logged loudly.
+ */
+export async function rejectUnreadableChild(
+  messaging: { sendMessage(chatId: string, text: string): Promise<unknown> },
+  chatId: string,
+  pageCount: number
+): Promise<void> {
+  console.error(`[UnreadableChildError] ${pageCount} page(s) rejected for chat ${chatId}: child name unreadable and no studentId given. Nothing recorded.`);
+  await messaging.sendMessage(chatId, UNREADABLE_CHILD_RESEND_MESSAGE);
+}
+
 export interface ProcessAssessmentPayload {
   studentId?: string;
   guardianId?: string;
@@ -112,13 +149,7 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   return { sprintId: sprint.id, guideId: guide.id };
 }
 
-export async function processAssessmentJob(payload: ProcessAssessmentPayload): Promise<{
-  sprintId?: string;
-  guideId?: string;
-  studentId: string;
-  subjectId: string;
-  score: { raw: number; total: number; percentage: number };
-}> {
+export async function processAssessmentJob(payload: ProcessAssessmentPayload): Promise<ProcessAssessmentResult> {
   const storage = StorageFactory.getStorage();
   const vision = VisionFactory.getVision();
   const messaging = MessagingFactory.getMessaging();
@@ -137,16 +168,23 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     yearGroup: payload.yearGroup || defaultYearGroup,
   });
 
-  // 2. Dynamic Classification via SSOT Taxonomy
-  let resolvedStudentId = 'lara';
+  // 2. Dynamic Classification via SSOT Taxonomy.
+  // No default child: an unreadable name with no studentId is held as unassigned, never written to Lara.
+  let classifiedStudentId: string | null = null;
   if (extraction.detectedStudentName) {
     const lower = extraction.detectedStudentName.toLowerCase();
-    if (lower.includes('maya')) resolvedStudentId = 'maya';
-    else if (lower.includes('lara')) resolvedStudentId = 'lara';
-    else resolvedStudentId = lower.trim().replace(/\s+/g, '_');
+    if (lower.includes('maya')) classifiedStudentId = 'maya';
+    else if (lower.includes('lara')) classifiedStudentId = 'lara';
+    else classifiedStudentId = lower.trim().replace(/\s+/g, '_');
   } else if (payload.studentId && payload.studentId !== 'auto') {
-    resolvedStudentId = payload.studentId.toLowerCase();
+    classifiedStudentId = payload.studentId.toLowerCase();
   }
+
+  if (classifiedStudentId === null) {
+    await rejectUnreadableChild(messaging, payload.chatId, payload.imageUrls.length);
+    return { status: 'unassigned' };
+  }
+  const resolvedStudentId: string = classifiedStudentId;
 
   const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
   const resolvedWeek = (typeof extraction.detectedWeek === 'number' && extraction.detectedWeek > 0)
@@ -314,6 +352,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     await messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard);
 
     return {
+      status: 'assigned',
       studentId: resolvedStudentId,
       subjectId: resolvedSubjectId,
       score: {
@@ -335,6 +374,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   });
 
   return {
+    status: 'assigned',
     sprintId: compiled.sprintId,
     guideId: compiled.guideId,
     studentId: resolvedStudentId,
@@ -460,12 +500,9 @@ Return strict JSON matching this schema:
     }
   }
 
-  // Fallback partition: if AI partition did not assign images, do NOT blindly slice 50/50.
-  // Treat entire batch as belonging to the primary detected student rather than guessing.
-  if (laraImages.length === 0 && mayaImages.length === 0) {
-    laraImages = payload.imageUrls;
-    laraStatus = 'Full Intake (Single Batch)';
-  }
+  // No default child. Pages the partition did not assign (including the whole batch when the
+  // partition is empty or unavailable) are held as unassigned; they are never sent to Lara.
+  const unassignedImages = payload.imageUrls.filter(url => !laraImages.includes(url) && !mayaImages.includes(url));
 
   const batchSettings = SettingsManager.getInstance();
   const defaultSubject = batchSettings.get<string>('curriculum.default_subject', 'science');
@@ -528,5 +565,10 @@ Return strict JSON matching this schema:
       termWeek: batchWeek,
       skipMenu: false, // show menu at conclusion of entire batch!
     });
+  }
+
+  // 5. Reject pages with no readable child: one resend message for the whole batch, no record written.
+  if (unassignedImages.length > 0) {
+    await rejectUnreadableChild(messaging, payload.chatId, unassignedImages.length);
   }
 }
