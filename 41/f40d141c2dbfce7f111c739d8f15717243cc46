@@ -1,0 +1,31 @@
+packages/adapters/src/storage/InMemoryStorageAdapter.ts
+  s_99ed77941625bd::t_be273ba32c9eed 174-175
+packages/adapters/src/storage/GitStateStorageAdapter.ts
+  s_99ed77941625bd::t_df9829d1d69511 180-181
+packages/core/test/dedup.test.ts
+  s_99ed77941625bd::t_ec5a88a38edcf9 41
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_b8fb320fa2c458 210-212
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_faf03ae1b5877f 687-694
+apps/bot/test/qstashReplay.test.ts
+  s_99ed77941625bd::t_6ffa44401ae255 98-111
+packages/types/src/index.ts
+  s_99ed77941625bd::t_78f4aa4c74ac95 327-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41f40d141c2dbfce7f111c739d8f15717243cc46",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
