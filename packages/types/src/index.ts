@@ -324,6 +324,8 @@ export interface IStoragePort {
 
   // QStash replay guard. Keyed on the Upstash-Message-Id header (same id on every retry of one message).
   // claim is atomic (set-if-not-exists with TTL); complete marks success; release frees the claim after a failure.
+  // atomicClaims is true only when claims are atomic and shared by every instance. The job route refuses to run without it.
+  readonly atomicClaims: boolean;
   claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim>;
   completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void>;
   releaseQStashDelivery(messageId: string): Promise<void>;

@@ -95,6 +95,20 @@ describe('QStash replay guard on /jobs/process-assessment', () => {
     expect(processJobMock).not.toHaveBeenCalled();
   });
 
+  it('non-atomic claim storage returns 503 Service Unavailable, does not process, and writes no claim', async () => {
+    const storage = StorageFactory.getStorage() as { atomicClaims: boolean };
+    storage.atomicClaims = false;
+
+    const res = await worker.fetch(deliver('msg_unatomic'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: '503 Service Unavailable' });
+    expect(processJobMock).not.toHaveBeenCalled();
+
+    // Nothing was claimed, so a later delivery against atomic storage starts clean.
+    storage.atomicClaims = true;
+    expect(await StorageFactory.getStorage().claimQStashDelivery('msg_unatomic', 86400)).toEqual({ claimed: true });
+  });
+
   it('a missing replay TTL in the settings registry fails loudly with 500 and does not process', async () => {
     settings.set('qstash.replay.ttl_seconds', undefined);
 

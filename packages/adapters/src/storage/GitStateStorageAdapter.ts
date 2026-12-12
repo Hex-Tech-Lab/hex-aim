@@ -177,6 +177,8 @@ export class GitStateStorageAdapter implements IStoragePort {
 
   // QStash replay guard. The git-state fallback has no atomic set-if-not-exists, so the claim is
   // process-local (same instance only). Expiry follows the TTL passed in, as in the Redis adapter.
+  /** Not atomic across instances. The job route returns 503 Service Unavailable instead of processing. */
+  public readonly atomicClaims = false;
   private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number }>();
 
   public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {

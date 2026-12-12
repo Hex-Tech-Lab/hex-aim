@@ -684,6 +684,14 @@ export default {
         }
 
         claimStorage = StorageFactory.getStorage();
+        // A store whose claims are not atomic across instances cannot guard against replays. Refuse rather than process.
+        if (!claimStorage.atomicClaims) {
+          console.error(`[Worker] QStash replay guard unavailable: storage claims are not atomic across instances, job not processed for ${messageId}; 503 Service Unavailable`);
+          return new Response(JSON.stringify({ ok: false, error: '503 Service Unavailable' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
         const claim = await claimStorage.claimQStashDelivery(messageId, replayTtlSeconds);
         if (!claim.claimed) {
           if (claim.state === 'done') {

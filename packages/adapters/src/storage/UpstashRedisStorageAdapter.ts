@@ -207,6 +207,9 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
    * recordFileHashAtomic). When the claim already exists, reads its state so the caller can tell a
    * finished delivery (duplicate) from one still in flight.
    */
+  /** Redis SET NX is atomic and shared by every instance. */
+  public readonly atomicClaims = true;
+
   public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
     const key = this.k(`qstash_delivery:${messageId}`);
     const res = await this.redis.set(key, 'pending', { nx: true, ex: ttlSeconds });

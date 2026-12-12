@@ -171,6 +171,8 @@ export class InMemoryStorageAdapter implements IStoragePort {
   }
 
   // QStash replay guard (process-local; mirrors the Redis NX + EX semantics, including expiry).
+  // Atomic within one process. This adapter is for dev and tests only, never a multi-instance production store.
+  public readonly atomicClaims = true;
   private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number }>();
 
   private liveDelivery(messageId: string): { state: 'pending' | 'done'; expiresAt: number } | undefined {
