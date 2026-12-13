@@ -10,6 +10,81 @@ export interface SentryEnv {
 
 let warnedMissingDsn = false;
 
+const REDACTED = '[redacted]';
+const LOG_TAG = /^\s*(\[[A-Za-z0-9_.-]{1,40}\])/;
+const BOT_TOKEN_IN_PATH = /\/bot[^/?#\s]+/g;
+
+/**
+ * Console arguments and error messages can carry children's names, family messages and model
+ * output, so none of that text leaves the Worker. A console event keeps only the leading log tag,
+ * such as "[Worker]"; the stack trace (code locations, no variables) shows which call fired.
+ */
+export function scrubLogText(text: unknown): string {
+  if (typeof text !== 'string') return REDACTED;
+  const tag = LOG_TAG.exec(text);
+  return tag?.[1] ? `${tag[1]} ${REDACTED}` : REDACTED;
+}
+
+/** Telegram API URLs carry the bot token in the path (/bot<token>/...); query strings may carry ids. */
+export function scrubUrl(url: unknown): unknown {
+  if (typeof url !== 'string') return url;
+  return (url.split(/[?#]/)[0] ?? '').replace(BOT_TOKEN_IN_PATH, `/bot${REDACTED}`);
+}
+
+type AnyRecord = Record<string, unknown>;
+
+function scrubUrlFields(data: AnyRecord | undefined): void {
+  if (!data) return;
+  for (const key of ['url', 'http.url', 'url.full', 'http.target', 'url.path', 'server.address']) {
+    if (key in data) data[key] = scrubUrl(data[key]);
+  }
+  for (const key of ['http.query', 'url.query']) delete data[key];
+}
+
+export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | null {
+  if (crumb.category === 'console') {
+    return { ...crumb, message: scrubLogText(crumb.message), data: undefined };
+  }
+  const data = crumb.data ? { ...crumb.data } : undefined;
+  scrubUrlFields(data);
+  return { ...crumb, data, message: crumb.message === undefined ? undefined : String(scrubUrl(crumb.message)) };
+}
+
+/** Applied to every error, message and transaction event before it is sent. */
+export function scrubEvent<E extends Sentry.Event>(event: E): E {
+  const consoleArgs = (event.extra as AnyRecord | undefined)?.arguments;
+  if (event.extra) delete (event.extra as AnyRecord).arguments;
+  if (event.logger === 'console') {
+    const first = Array.isArray(consoleArgs) ? consoleArgs[0] : event.message;
+    event.message = scrubLogText(first);
+  } else if (event.message !== undefined) {
+    event.message = scrubLogText(event.message);
+  }
+  if (event.logentry) event.logentry = { message: scrubLogText(event.logentry.message) };
+  for (const ex of event.exception?.values ?? []) {
+    if (ex.value !== undefined) ex.value = scrubLogText(ex.value);
+    for (const frame of ex.stacktrace?.frames ?? []) delete frame.vars;
+  }
+  if (event.request) {
+    event.request.url = scrubUrl(event.request.url) as string | undefined;
+    delete event.request.query_string;
+    delete event.request.data;
+    delete event.request.cookies;
+    delete event.request.headers;
+  }
+  if (event.breadcrumbs) {
+    event.breadcrumbs = event.breadcrumbs.map(scrubBreadcrumb).filter((b): b is Sentry.Breadcrumb => b !== null);
+  }
+  for (const span of event.spans ?? []) {
+    scrubUrlFields(span.data as AnyRecord | undefined);
+    if (span.description) span.description = String(scrubUrl(span.description));
+  }
+  const trace = event.contexts?.trace as AnyRecord | undefined;
+  scrubUrlFields(trace?.data as AnyRecord | undefined);
+  if (event.transaction) event.transaction = String(scrubUrl(event.transaction));
+  return event;
+}
+
 /**
  * Console levels sent to Sentry. Every caught failure in the bot is logged with console.error
  * (or console.warn for degraded paths, such as a Redis read that falls back), so capturing these
@@ -45,6 +120,11 @@ export function sentryOptions(env: SentryEnv): Sentry.CloudflareOptions {
       stackFrameVariables: false,
     },
     integrations: [Sentry.captureConsoleIntegration({ levels: SENTRY_CONSOLE_LEVELS })],
+    // Message events get the call site's stack trace, since their text is reduced to the log tag.
+    attachStacktrace: true,
+    beforeSend: (event) => scrubEvent(event),
+    beforeSendTransaction: (event) => scrubEvent(event),
+    beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb),
     // Full tracing, as the ADR proposes: the bot's traffic is low, and a trace links each error to its request.
     tracesSampleRate: 1.0,
   };

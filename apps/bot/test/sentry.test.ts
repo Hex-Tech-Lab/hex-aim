@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as Sentry from '@sentry/cloudflare';
-import { sentryOptions, SENTRY_CONSOLE_LEVELS } from '../src/sentry.js';
+import { sentryOptions, SENTRY_CONSOLE_LEVELS, scrubUrl } from '../src/sentry.js';
 
 // A DSN in the documented example shape; no event leaves the test, the transport below keeps them.
 const TEST_DSN = 'https://public@o0.ingest.sentry.io/0';
@@ -79,6 +79,7 @@ describe('Sentry reporting for aim-bot-worker', () => {
     expect(dc.cookies).toBe(false);
     expect(dc.urlQueryParams).toBe(false);
     expect(dc.userInfo).toBe(false);
+    expect(dc.stackFrameVariables).toBe(false);
   });
 
   it('captures console errors and warnings, where every caught failure is logged', () => {
@@ -88,7 +89,9 @@ describe('Sentry reporting for aim-bot-worker', () => {
   it('reports an uncaught error thrown by the handler', async () => {
     const thrown = await runWrapped(async () => { throw new Error('uncaught boom'); });
     expect(String(thrown)).toContain('uncaught boom');
-    expect(sent.join('\n')).toContain('uncaught boom');
+    const body = sent.join('\n');
+    expect(body).toContain('"type":"Error"');
+    expect(body).not.toContain('uncaught boom');
   });
 
   it('reports a caught failure that the handler logs and turns into a 500', async () => {
@@ -101,6 +104,32 @@ describe('Sentry reporting for aim-bot-worker', () => {
         return new Response('error', { status: 500 });
       }
     });
-    expect(sent.join('\n')).toContain('caught redis failure');
+    const body = sent.join('\n');
+    expect(body).toContain('"type":"Error"');
+    expect(body).toContain('[Worker] [redacted]');
+    expect(body).not.toContain('caught redis failure');
+    expect(body).not.toContain('QStash assessment processing error');
+  });
+
+  it('never sends a child name or message text from a logged argument', async () => {
+    const childText = 'Lara Bakri wrote: my homework is attached';
+    await runWrapped(async () => {
+      console.error('[Worker] Batch processing error:', childText);
+      console.warn(`[Worker] Photo from ${'Maya Bakri'} could not be read`);
+      console.error(new Error(`Vision failed for Maya Bakri: ${childText}`));
+      console.error('free text naming Lara Bakri');
+      return new Response('ok');
+    });
+    const body = sent.join('\n');
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(body).not.toMatch(/Lara|Maya|Bakri|homework/);
+    expect(body).toContain('[Worker] [redacted]');
+  });
+
+  it('keeps the bot token and query strings out of URLs', () => {
+    expect(scrubUrl('https://api.telegram.org/bot123456:AAH-secret_X/sendMessage?chat_id=42'))
+      .toBe('https://api.telegram.org/bot[redacted]/sendMessage');
+    expect(scrubUrl('https://api.telegram.org/file/bot123:abc/photos/p.jpg'))
+      .toBe('https://api.telegram.org/file/bot[redacted]/photos/p.jpg');
   });
 });
