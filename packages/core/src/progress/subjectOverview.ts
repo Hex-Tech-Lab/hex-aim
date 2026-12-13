@@ -1,7 +1,6 @@
 import type { AssessmentSubmission, LmsSnapshot } from '@hex-aim/types';
-
-import type { OverviewLang } from './familyOverview.js';
-import { percentOf } from './familyOverview.js';
+import { SettingsManager } from '../settings/SettingsManager.js';
+import { copy, subjectName, type Lang, type FamilyChild } from './copy.js';
 
 export interface SubjectStat {
   tests: number;
@@ -10,11 +9,18 @@ export interface SubjectStat {
   latestDate: string;
 }
 
+type ChildFigures = { Lara?: number; Maya?: number };
+
+/** Score as a percentage, rounded to two decimals. Zero totals give 0. */
+export function percentOf([score, total]: [number, number]): number {
+  return total === 0 ? 0 : Math.round((score / total) * 10000) / 100;
+}
+
 /**
- * Collapse repeat copies of the same test. A test photo that is re-uploaded or
- * re-processed produces several records with the same subject, date, master and
- * item results. Those are one test, so they count once. Image URLs are merged so
- * no source is lost.
+ * Collapse repeat copies of the same test. A re-processed photo produces records with the
+ * same subject, date, master, scores and item results. They count once. Photo references are
+ * merged so no source is lost. Duplicates have identical item results, so keeping the first
+ * record keeps the best version.
  */
 export function dedupeAssessments(subs: AssessmentSubmission[]): AssessmentSubmission[] {
   const byKey = new Map<string, AssessmentSubmission>();
@@ -33,10 +39,10 @@ export function dedupeAssessments(subs: AssessmentSubmission[]): AssessmentSubmi
   return [...byKey.values()];
 }
 
-/** Per-subject test count, average and latest percentage, from de-duplicated tests only. */
-export function subjectStats(subs: AssessmentSubmission[]): Record<string, SubjectStat> {
+/** Per-subject count, average and latest percentage, from already de-duplicated tests. */
+export function subjectStats(deduped: AssessmentSubmission[]): Record<string, SubjectStat> {
   const sums: Record<string, { sum: number; tests: number; latestPct: number; latestDate: string }> = {};
-  for (const s of dedupeAssessments(subs)) {
+  for (const s of deduped) {
     const pct = percentOf([s.rawScore, s.totalScore]);
     const cur = sums[s.subjectId];
     if (!cur) {
@@ -57,30 +63,19 @@ export function subjectStats(subs: AssessmentSubmission[]): Record<string, Subje
   return out;
 }
 
-/** Subject name from an LMS label, e.g. "Maths Y4 A" -> "maths". Matches assessment subjectId. */
+/** Subject key from an LMS label using the registry year group, e.g. "Maths Y4 A" -> "maths". */
 export function lmsSubjectKey(label: string): string {
-  return label.replace(/\s+Y4\s+A$/i, '').trim().toLowerCase();
-}
-
-const DISPLAY: Record<string, { en: string; ar: string }> = {
-  maths: { en: 'Maths', ar: 'الرياضيات' },
-  english: { en: 'English', ar: 'الإنجليزية' },
-  science: { en: 'Science', ar: 'العلوم' },
-  humanities: { en: 'Humanities', ar: 'الإنسانيات' },
-};
-
-function display(key: string, lang: OverviewLang): string {
-  return DISPLAY[key]?.[lang] ?? key.charAt(0).toUpperCase() + key.slice(1);
+  const year = SettingsManager.getInstance().get<string>('curriculum.default_year_group');
+  const suffix = new RegExp(`\\s+${year}\\s+[A-Za-z]+$`, 'i');
+  return label.replace(suffix, '').trim().toLowerCase();
 }
 
 function pad(text: string, width: number): string {
-  return text.length >= width ? text.slice(0, width) : text + ' '.repeat(width - text.length);
+  return text.slice(0, width).padEnd(width);
 }
 
-function lmsCell(snapshot: LmsSnapshot | null, key: string, child: 'Lara' | 'Maya'): string {
-  if (!snapshot) return '—';
-  const entry = Object.entries(snapshot.subjectProgress).find(([label]) => lmsSubjectKey(label) === key);
-  const value = entry?.[1][child];
+function lmsCell(figures: Map<string, ChildFigures>, subject: string, child: 'Lara' | 'Maya'): string {
+  const value = figures.get(subject)?.[child];
   return value === undefined ? '—' : `${value.toFixed(1)}%`;
 }
 
@@ -89,44 +84,54 @@ function testCell(stat: SubjectStat | undefined): string {
 }
 
 /**
- * Family table for the bot. LMS overall figures come from the snapshot; test counts
- * and averages come from the stored assessments. A missing value shows a dash.
+ * Family table. LMS overall figures come from the snapshot, test counts and averages from the
+ * stored tests (de-duplicated here). A missing value shows a dash. Every label comes from the registry.
  */
 export function renderSubjectOverview(
   snapshot: LmsSnapshot | null,
-  laraSubs: AssessmentSubmission[],
-  mayaSubs: AssessmentSubmission[],
-  lang: OverviewLang,
+  laraTests: AssessmentSubmission[],
+  mayaTests: AssessmentSubmission[],
+  lang: Lang,
+  children: FamilyChild[],
 ): string {
-  const laraStats = subjectStats(laraSubs);
-  const mayaStats = subjectStats(mayaSubs);
-  const keys = [...new Set([
-    ...(snapshot ? Object.keys(snapshot.subjectProgress).map(lmsSubjectKey) : []),
-    ...Object.keys(laraStats),
-    ...Object.keys(mayaStats),
-  ])].sort();
-  const head = lang === 'ar'
-    ? `${pad('المادة', 12)}│ لارا LMS │ لارا اختبارات │ مايا LMS │ مايا اختبارات`
-    : `${pad('Subject', 12)}│ Lara LMS │ Lara tests   │ Maya LMS │ Maya tests`;
-  const rows = keys.map((k) => [
-    pad(display(k, lang), 12),
-    pad(lmsCell(snapshot, k, 'Lara'), 9),
-    pad(testCell(laraStats[k]), 13),
-    pad(lmsCell(snapshot, k, 'Maya'), 9),
-    testCell(mayaStats[k]),
-  ].join('│ ').replace(/│ $/, ''));
-  if (rows.length === 0) {
-    return lang === 'ar'
-      ? 'لا توجد نتائج مسجلة بعد. أرسل لقطات شاشة نتائج المدرسة أو صور الاختبارات.'
-      : 'No results recorded yet. Send LMS screenshots or test photos to update this table.';
+  const laraStats = subjectStats(dedupeAssessments(laraTests));
+  const mayaStats = subjectStats(dedupeAssessments(mayaTests));
+  const figures = new Map<string, ChildFigures>();
+  if (snapshot) {
+    for (const [label, values] of Object.entries(snapshot.subjectProgress)) figures.set(lmsSubjectKey(label), values);
   }
+  const keys = [...new Set([...figures.keys(), ...Object.keys(laraStats), ...Object.keys(mayaStats)])].sort();
+  if (keys.length === 0) return copy('ui.progress.no_results', lang);
+
+  const [first, second] = [children[0], children[1]];
+  const firstName = first?.name ?? 'Lara';
+  const secondName = second?.name ?? 'Maya';
+  const L = {
+    subject: copy('ui.progress.table_subject', lang),
+    lms: copy('ui.progress.table_lms', lang),
+    tests: copy('ui.progress.table_tests', lang),
+  };
+  const head = [
+    pad(L.subject, 12),
+    pad(`${firstName} ${L.lms}`, 9),
+    pad(`${firstName} ${L.tests}`, 13),
+    pad(`${secondName} ${L.lms}`, 9),
+    `${secondName} ${L.tests}`,
+  ].join('│ ');
+  const rows = keys.map((k) => [
+    pad(subjectName(k, lang), 12),
+    pad(lmsCell(figures, k, 'Lara'), 9),
+    pad(testCell(laraStats[k]), 13),
+    pad(lmsCell(figures, k, 'Maya'), 9),
+    testCell(mayaStats[k]),
+  ].join('│ '));
   return [head, ...rows].join('\n');
 }
 
-/** Top error classes for one child, counted over de-duplicated tests. */
-export function topErrors(subs: AssessmentSubmission[], limit = 3): { code: string; errorClass: string; count: number }[] {
+/** Top error classes for one child, counted over already de-duplicated tests. */
+export function topErrors(deduped: AssessmentSubmission[], limit: number): { code: string; errorClass: string; count: number }[] {
   const counts = new Map<string, { code: string; errorClass: string; count: number }>();
-  for (const s of dedupeAssessments(subs)) {
+  for (const s of deduped) {
     for (const item of s.items) {
       if (item.status !== 'fail' || !item.errorClass || item.errorClass === 'NONE') continue;
       const key = `${item.conceptCode}|${item.errorClass}`;

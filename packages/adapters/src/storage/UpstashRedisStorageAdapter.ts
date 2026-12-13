@@ -11,7 +11,9 @@ import type {
   RemediationSprint,
   CoachingGuide,
   TrendDataPoint,
-  GuardianStrikeRecord
+  GuardianStrikeRecord,
+  HandwritingSample,
+  AttributionState
 } from '@hex-aim/types';
 
 export interface UpstashRedisConfig {
@@ -34,6 +36,37 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
 
   private k(subKey: string): string {
     return `${this.prefix}${subKey}`;
+  }
+
+  public async addHandwritingSamples(childId: string, samples: HandwritingSample[]): Promise<void> {
+    const key = this.k(`handwriting:samples:${childId}`);
+    const existing = (await this.redis.get<HandwritingSample[]>(key)) || [];
+    const seen = new Set(existing.map(s => s.ref));
+    const merged = [...existing];
+    for (const sample of samples) {
+      if (!seen.has(sample.ref)) {
+        seen.add(sample.ref);
+        merged.push(sample);
+      }
+    }
+    await this.redis.set(key, merged);
+  }
+
+  public async getHandwritingSamples(childId: string): Promise<HandwritingSample[]> {
+    return (await this.redis.get<HandwritingSample[]>(this.k(`handwriting:samples:${childId}`))) || [];
+  }
+
+  public async saveAttributionState(chatId: string, state: AttributionState | null): Promise<void> {
+    const key = this.k(`attribution:${chatId}`);
+    if (state === null) {
+      await this.redis.del(key);
+      return;
+    }
+    await this.redis.set(key, state, { ex: 86400 * 7 });
+  }
+
+  public async getAttributionState(chatId: string): Promise<AttributionState | null> {
+    return await this.redis.get<AttributionState>(this.k(`attribution:${chatId}`));
   }
 
   public async getLmsProgress(): Promise<LmsSnapshot | null> {

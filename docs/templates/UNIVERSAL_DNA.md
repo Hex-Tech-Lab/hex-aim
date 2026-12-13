@@ -1,4 +1,4 @@
-# UNIVERSAL DNA: the 4 development tenets (single source of truth)
+# UNIVERSAL DNA: the 5 development tenets (single source of truth)
 
 <!-- The ONLY canonical copy. THOS_TEMPLATE.md, ADVERSARIAL_AUDIT_TEMPLATE.md and
   10X_AUDIT_UNIVERSAL.md point here instead of re-copying the text. Edit here only.
@@ -22,6 +22,8 @@ Zero-trust. Assume every feature, schema and passing test hides a race, a leak, 
    - Log everything else as classified debt (P0/P1/P2), with file:line.
 4. **Mandatory skill execution.** Prove every claim by actually running the tools: tests, typecheck, quality engine, review skills, live read-only checks.
    - If a named tool doesn't exist in the current environment, say so explicitly. Never pretend it ran.
+
+5. **Build on giants; never reinvent the wheel.** Before designing anything, research how the industry already solves it: the established pattern, the standard schema and the accepted security model, citing a source. Adopt that pattern as the default. Only after it is in place, add the differentiator (the USP) on top. A custom design needs a stated reason why the proven pattern does not fit, and that reason goes to the founder before any code is written.
 
 ## Premise gate (runs before acting on any directive, handover or audit prompt)
 Check every named artifact against the real repo or live system: files, routes, ADRs, constants, cost targets, models and skills. Classify each one:

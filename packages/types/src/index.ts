@@ -284,6 +284,43 @@ export interface LmsSnapshot {
   records: LmsRecord[];
 }
 
+/**
+ * One labelled page in a child's handwriting library. Handwriting changes with age
+ * (e.g. the number 4 or 7 is written differently in Year 1 than in Year 5), so every
+ * sample is stamped with the moment it was captured and the phase it belongs to.
+ */
+export interface HandwritingSample {
+  /** Token-free media reference (tg-path:// or https). Never a raw Telegram URL. */
+  ref: string;
+  /** ISO timestamp of the upload that produced this sample. */
+  capturedAt: string;
+  /** Year group at capture, e.g. "Y4". */
+  yearGroup: string;
+  /** Key-stage phase derived from the year group, e.g. "KS2 lower (Y3-4)". */
+  phase: string;
+}
+
+/**
+ * Parent's answers for unclear pages of one intake batch, kept until every page is answered.
+ * `matched` holds pages that were attributed automatically; they are processed with the rest.
+ */
+export interface AttributionState {
+  chatId: string;
+  guardianId: string;
+  schoolId?: string;
+  subjectId: string;
+  termWeek: number;
+  /** Year group stamped on handwriting samples captured in this batch. */
+  yearGroup: string;
+  laraStatus: string;
+  mayaStatus: string;
+  matched: Record<string, string[]>;
+  /** Unclear page references, in the order the parent is asked about them. */
+  refs: string[];
+  /** Child id chosen for each entry in `refs`, or null while unanswered. */
+  answers: Array<string | null>;
+}
+
 export interface IStoragePort {
   getStudent(id: string): Promise<Student | null>;
   saveStudent(student: Student): Promise<void>;
@@ -330,6 +367,12 @@ export interface IStoragePort {
   getRecentChatTurns?(chatId: string, limit?: number): Promise<Array<{ role: 'user' | 'assistant'; text: string; timestamp: string; messageId?: number }>>;
   trackBotMessage?(chatId: string, messageId: number): Promise<void>;
   getLmsProgress?(): Promise<LmsSnapshot | null>;
+  // Handwriting sample library: time- and phase-stamped page references per child, built from attributed uploads.
+  addHandwritingSamples?(childId: string, samples: HandwritingSample[]): Promise<void>;
+  getHandwritingSamples?(childId: string): Promise<HandwritingSample[]>;
+  // Parent's in-progress answers for unclear pages of one batch (null clears it).
+  saveAttributionState?(chatId: string, state: AttributionState | null): Promise<void>;
+  getAttributionState?(chatId: string): Promise<AttributionState | null>;
   saveLmsProgress?(snapshot: LmsSnapshot): Promise<void>;
   getBotMessages?(chatId: string): Promise<number[]>;
   clearBotMessages?(chatId: string): Promise<void>;
@@ -402,6 +445,8 @@ export interface IMessagingPort {
     detectedWeek: string;
   }): Promise<void>;
   sendDocument(chatId: string, doc: { buffer?: Uint8Array | ArrayBuffer; url?: string; filename: string; caption?: string }): Promise<void>;
+  /** A page photo (zoomable in the client) with one button per child. Falls back to text when unsupported. */
+  sendPhotoPrompt?(chatId: string, photoUrl: string, caption: string, replyMarkup: Record<string, unknown>): Promise<void>;
   sendBatchIntakeSummary?(chatId: string, summary: {
     totalPhotos: number;
     students: Array<{

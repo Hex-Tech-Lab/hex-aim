@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="seed" content="19711030">
+<meta name="description" content="كيف تبدو مدينتنا؟ دليل الدراسات الاجتماعية للصف الرابع الابتدائي - تصميم بأسلوب الصلصال">
+<title>كيف تبدو مدينتنا؟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 0; }
+:root {
+  --ink: #3b2a1a;
+  --ink-soft: #5a3f29;
+  --brown: #8a4f35;
+  --card: linear-gradient(160deg, #fffdf8 0%, #f8ecd9 60%, #efdcc0 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ink: #3b2a1a; }
+}
+:root[data-theme="dark"] { --ink: #3b2a1a; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body {
+  font-family: 'Cairo', sans-serif;
+  color: var(--ink);
+  background: #f6e7cf;
+  position: relative;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+/* The clay artwork fills the whole sheet, edge to edge. */
+.art { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; display: block; }
+
+/* Every text block is placed in mm on top of the artwork. */
+.blk { position: absolute; }
+.card {
+  background: var(--card);
+  border-radius: 3.6mm;
+  box-shadow:
+    inset 1.2mm 1.2mm 1.8mm rgba(255,255,255,.85),
+    inset -1.2mm -1.4mm 2mm rgba(120,80,40,.2),
+    0 1mm 1.6mm rgba(90,60,30,.2);
+  padding: 1.5mm 1.8mm;
+}
+.card h2 {
+  font-size: 7.4pt; font-weight: 900; line-height: 1.25;
+  color: var(--brown);
+  display: flex; align-items: center; gap: 1mm; margin-bottom: 0.8mm;
+}
+.card h2 .ico { font-size: 8pt; line-height: 1; flex: 0 0 auto; }
+.card .sub { font-size: 5.6pt; font-weight: 700; color: var(--ink-soft); line-height: 1.3; margin-bottom: 0.8mm; }
+.card dl > div { margin-bottom: 0.7mm; }
+.card dt { display: inline; font-weight: 900; font-size: 5.9pt; color: var(--brown); }
+.card dd { display: inline; font-size: 5.9pt; line-height: 1.38; }
+
+/* Title sits in the open sky at the top. */
+.title { left: 10mm; top: 5mm; width: 190mm; text-align: center; }
+.title h1 {
+  font-size: 25pt; font-weight: 900; line-height: 1.1; color: #5a3a22;
+  text-shadow: 0.5mm 0.7mm 0 #ffe7b8, 0 1.2mm 1.6mm rgba(90,60,30,.25);
+}
+.title p { font-size: 9.4pt; font-weight: 700; margin-top: 1.2mm; color: #6f5236; }
+.title .key { font-size: 7.4pt; font-weight: 700; margin-top: 1.2mm; color: #6f5236; }
+.title .key span { background: #fff; border-radius: 4mm; padding: 0.5mm 2.4mm; margin: 0 0.6mm;
+  box-shadow: 0 0.5mm 0.9mm rgba(90,60,30,.18); display: inline-block; }
+
+/* Settlement: written straight onto the Nile ribbon at the top. */
+.settle { left: 47mm; top: 43mm; width: 118mm; height: 40mm; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.4mm; }
+.settle div { padding: 0.8mm 1mm; }
+.settle h2 { font-size: 7.2pt; font-weight: 900; color: #2f5d72; margin-bottom: 0.8mm; line-height: 1.25; }
+.settle p { font-size: 6pt; line-height: 1.4; font-weight: 600; }
+
+/* Village and city on the left plate. */
+.vc-card { left: 55mm; width: 37mm; height: 35mm; }
+.vc-card.v { top: 110mm; }
+.vc-card.c { top: 149mm; }
+
+/* Geographic zones on the large right plate, 2 by 2. */
+.zone { width: 30.8mm; height: 46mm; }
+.zone.z1 { left: 85mm; top: 108mm; }
+.zone.z2 { left: 117mm; top: 108mm; }
+.zone.z3 { left: 85mm; top: 156mm; }
+.zone.z4 { left: 117mm; top: 156mm; }
+
+/* Landmarks on the salmon plate above the church and mosque. */
+.lm-card { top: 185.5mm; width: 25.4mm; height: 32mm; }
+.lm-card.l1 { left: 45.5mm; }
+.lm-card.l2 { left: 73mm; }
+
+/* Land use: five cards across the bottom band. */
+.lu-card { top: 258mm; width: 38mm; height: 36mm; }
+.lu-card.a { left: 5mm; }
+.lu-card.b { left: 45.5mm; }
+.lu-card.c2 { left: 86mm; }
+.lu-card.d { left: 126.5mm; }
+.lu-card.e { left: 167mm; }
+</style>
+</head>
+<body>
+
+<img class="art" src="clay_artwork_raw_A4.png" alt="">
+
+<header class="blk title">
+  <h1>كيف تبدو مدينتنا؟</h1>
+  <p>دليل الدراسات الاجتماعية للصف الرابع الابتدائي</p>
+  <p class="key">لكل نوع: <span>الغرض</span> <span>المميزات</span> <span>الأهمية</span></p>
+</header>
+
+<section class="blk settle" aria-label="نشأة القرى والمدن">
+  <div>
+    <h2>🌊 الاستقرار على النيل</h2>
+    <p>الماء والأرض الخصبة جذبا الناس، فنشأت القرى على ضفاف النهر.</p>
+  </div>
+  <div>
+    <h2>🌾 المقومات الطبيعية</h2>
+    <p>ماء عذب، وتربة خصبة، ومناخ مناسب للزراعة.</p>
+  </div>
+  <div>
+    <h2>🏘️ من القرية إلى المدينة</h2>
+    <p>نمو السكان والتجارة حوّل القرى الكبيرة إلى مدن.</p>
+  </div>
+</section>
+
+<article class="blk card vc-card v" aria-label="القرية">
+  <h2><span class="ico">🌿</span>القرية</h2>
+  <dl>
+    <div><dt>النشاط: </dt><dd>الزراعة وتربية الحيوانات.</dd></div>
+    <div><dt>المميزات: </dt><dd>منازل بسيطة وحقول واسعة.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تنتج الغذاء للمدن.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card vc-card c" aria-label="المدينة">
+  <h2><span class="ico">🏙️</span>المدينة</h2>
+  <dl>
+    <div><dt>النشاط: </dt><dd>الصناعة والتجارة والخدمات.</dd></div>
+    <div><dt>المميزات: </dt><dd>مبانٍ عالية وأسواق ومدارس ومستشفيات.</dd></div>
+    <div><dt>الأهمية: </dt><dd>توفر فرص العمل، وتمد القرية بالصناعة.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card zone z1" aria-label="المدن النيلية">
+  <h2><span class="ico">🏞️</span>المدن النيلية</h2>
+  <p class="sub">القاهرة · أسوان</p>
+  <dl>
+    <div><dt>الغرض: </dt><dd>تجمع السكان حول الماء والزراعة.</dd></div>
+    <div><dt>المميزات: </dt><dd>أرض خصبة وطرق نهرية.</dd></div>
+    <div><dt>الأهمية: </dt><dd>مصدر الماء والغذاء.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card zone z2" aria-label="المدن الساحلية">
+  <h2><span class="ico">⚓</span>المدن الساحلية</h2>
+  <p class="sub">الإسكندرية · بورسعيد · الغردقة · شرم الشيخ</p>
+  <dl>
+    <div><dt>الغرض: </dt><dd>تجارة بحرية وصيد وسياحة.</dd></div>
+    <div><dt>المميزات: </dt><dd>موانئ وشواطئ ومنارات.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تربط مصر بالعالم وتوفر العمل.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card zone z3" aria-label="المدن الصحراوية">
+  <h2><span class="ico">🏜️</span>المدن الصحراوية</h2>
+  <p class="sub">الخارجة (الوادي الجديد)</p>
+  <dl>
+    <div><dt>الغرض: </dt><dd>استغلال الواحات والموارد.</dd></div>
+    <div><dt>المميزات: </dt><dd>عيون ماء ونخيل وبساتين.</dd></div>
+    <div><dt>الأهمية: </dt><dd>توفر الماء والتمور.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card zone z4" aria-label="مدن الدلتا">
+  <h2><span class="ico">🌴</span>مدن الدلتا</h2>
+  <p class="sub">المنصورة · طنطا · الزقازيق</p>
+  <dl>
+    <div><dt>الغرض: </dt><dd>زراعة كثيفة.</dd></div>
+    <div><dt>المميزات: </dt><dd>أرض خصبة وشبكة ترع.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تنتج جزءًا كبيرًا من غذاء مصر.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lm-card l1" aria-label="الكنيسة المعلقة">
+  <h2><span class="ico">⛪</span>الكنيسة المعلقة</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>مكان عبادة وشاهد على التاريخ القبطي.</dd></div>
+    <div><dt>المميزات: </dt><dd>بُنيت فوق بوابة حصن بابليون.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تحفظ تاريخ القاهرة وتنوع حضاراتها.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lm-card l2" aria-label="جامع عمرو بن العاص">
+  <h2><span class="ico">🕌</span>جامع عمرو بن العاص</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>مكان عبادة وشاهد على تاريخ مصر الإسلامي.</dd></div>
+    <div><dt>المميزات: </dt><dd>أول جامع أُقيم في مصر وأفريقيا.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تعرّفنا ببداية الحضارة الإسلامية في مصر.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lu-card a" aria-label="المناطق الزراعية">
+  <h2><span class="ico">🥬</span>المناطق الزراعية</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>إنتاج المحاصيل الغذائية.</dd></div>
+    <div><dt>المميزات: </dt><dd>حقول وقنوات ري.</dd></div>
+    <div><dt>الأهمية: </dt><dd>توفر الغذاء وفرص العمل.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lu-card b" aria-label="المناطق الصناعية">
+  <h2><span class="ico">🏭</span>المناطق الصناعية</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>تصنيع السلع.</dd></div>
+    <div><dt>المميزات: </dt><dd>مصانع ومداخن ومخازن بعيدة عن البيوت.</dd></div>
+    <div><dt>الأهمية: </dt><dd>توفر السلع والعمل، وتبعد التلوث عن السكان.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lu-card c2" aria-label="المناطق السكنية">
+  <h2><span class="ico">🏘️</span>المناطق السكنية</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>بناء المنازل وتوفير الخدمات.</dd></div>
+    <div><dt>المميزات: </dt><dd>منازل ومدارس وعيادات ومحلات.</dd></div>
+    <div><dt>الأهمية: </dt><dd>مكان آمن ومريح للسكان.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lu-card d" aria-label="المناطق الترفيهية">
+  <h2><span class="ico">🎡</span>المناطق الترفيهية</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>الراحة واللعب والتنزه.</dd></div>
+    <div><dt>المميزات: </dt><dd>حدائق وملاعب وأماكن للنزهة.</dd></div>
+    <div><dt>الأهمية: </dt><dd>تحسن الصحة وتقوي الروابط الأسرية.</dd></div>
+  </dl>
+</article>
+
+<article class="blk card lu-card e" aria-label="المناطق السياحية">
+  <h2><span class="ico">🏖️</span>المناطق السياحية</h2>
+  <dl>
+    <div><dt>الغرض: </dt><dd>جذب الزوار من مصر والعالم.</dd></div>
+    <div><dt>المميزات: </dt><dd>شواطئ وفنادق وشعاب مرجانية.</dd></div>
+    <div><dt>الأهمية: </dt><dd>توفر دخلاً وفرص عمل.</dd></div>
+  </dl>
+</article>
+
+</body>
+</html>

@@ -190,6 +190,29 @@ export class TelegramMessagingAdapter implements IMessagingPort {
     }
   }
 
+  /**
+   * Page photo with per-child buttons. The fallback is text only: a resolved Telegram file
+   * URL carries the bot token, so it must never be echoed into the chat.
+   */
+  public async sendPhotoPrompt(
+    chatId: string,
+    photoUrl: string,
+    caption: string,
+    replyMarkup: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.callApi('sendPhoto', {
+        chat_id: chatId,
+        photo: photoUrl,
+        caption,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      });
+    } catch {
+      await this.sendMessage(chatId, caption, undefined, replyMarkup);
+    }
+  }
+
   public async sendDocument(chatId: string, doc: {
     buffer?: Uint8Array | ArrayBuffer;
     url?: string;

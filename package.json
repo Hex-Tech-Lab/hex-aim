@@ -12,6 +12,7 @@
     "dev:bot": "pnpm --filter @hex-aim/bot dev"
   },
   "devDependencies": {
+    "@higgsfield/client": "^0.2.6",
     "typescript": "^5.6.3"
   },
   "pnpm": {

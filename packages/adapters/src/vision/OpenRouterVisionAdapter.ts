@@ -4,6 +4,7 @@ import type {
 } from '@hex-aim/types';
 import { SettingsManager, CurriculumTaxonomyService, type OpenRouterRoutingConfig } from '@hex-aim/core';
 import { resolveImageMime } from './imageMime.js';
+import { isMediaRef, redactMediaUrl, resolveMediaRef } from '../media/telegramMedia.js';
 
 export interface OpenRouterVisionConfig {
   apiKey?: string;
@@ -58,8 +59,10 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
       { type: 'text', text: prompt }
     ];
 
-    for (const rawUrl of imageUrls) {
-      let finalUrl = rawUrl;
+    for (const ref of imageUrls) {
+      let finalUrl = ref;
+      // Telegram references resolve to a fetchable URL in memory only.
+      const rawUrl = isMediaRef(ref) ? await resolveMediaRef(ref).catch(() => ref) : ref;
       // In-line buffer remote images to base64 data URIs.
       if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
         try {
@@ -74,7 +77,7 @@ export class OpenRouterVisionAdapter implements IVisionExtractionPort {
             finalUrl = `data:${mimeType};base64,${base64}`;
           }
         } catch (fetchErr) {
-          console.warn('[OpenRouterVisionAdapter] Unable to inline image buffer to base64, using raw URL:', fetchErr);
+          console.warn('[OpenRouterVisionAdapter] Unable to inline image buffer to base64, using raw URL:', redactMediaUrl(rawUrl));
         }
       }
 

@@ -1,7 +1,9 @@
-import type { 
-  IVisionExtractionPort, 
-  AssessmentItem 
+import type {
+  IVisionExtractionPort,
+  AssessmentItem
 } from '@hex-aim/types';
+import { isMediaRef, resolveMediaRef } from '../media/telegramMedia.js';
+import { resolveImageMime } from './imageMime.js';
 
 export interface GeminiVisionConfig {
   apiKey: string;
@@ -65,11 +67,12 @@ Return a STRICT JSON object with no markdown fences, matching this exact shape:
       } else {
         // For external URLs or test placeholders
         try {
-          const fetchRes = await fetch(url, { signal: AbortSignal.timeout(10000) });
+          const fetchUrl = isMediaRef(url) ? await resolveMediaRef(url) : url;
+          const fetchRes = await fetch(fetchUrl, { signal: AbortSignal.timeout(10000) });
           if (fetchRes.ok) {
             const buf = await fetchRes.arrayBuffer();
             const b64 = Buffer.from(buf).toString('base64');
-            const mime = fetchRes.headers.get('content-type') || 'image/jpeg';
+            const mime = resolveImageMime(new Uint8Array(buf), fetchRes.headers.get('content-type'), fetchUrl);
             parts.push({
               inline_data: {
                 mime_type: mime,

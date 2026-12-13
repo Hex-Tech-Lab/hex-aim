@@ -71,6 +71,48 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   'intake.dedup.enabled': true,
 
   // Curriculum & Term Defaults
+  // Family roster and public links (edit here, never in handler code)
+  'family.children': [
+    { id: 'lara', name: 'Lara', arName: 'لارا' },
+    { id: 'maya', name: 'Maya', arName: 'مايا' },
+  ],
+  'app.public_base_url': 'https://aim.getvintel.com',
+  'school.display_name': { en: 'Asten College • British Primary Curriculum', ar: 'مدرسة أستن كوليدج • المنهاج البريطاني' },
+
+  // Progress display rules
+  'progress.band.strong': 90,
+  'progress.band.developing': 75,
+  'progress.top_errors.limit': 3,
+  'progress.sprint.subject': 'science',
+  'progress.sprint.week': 8,
+
+  // Progress copy (en / ar). {name}, {year} and {count} are filled in at render time.
+  'ui.progress.card_title': { en: "{name}'s Academic Mastery Snapshot ({year})", ar: 'ملخص الإتقان الأكاديمي لـ {name} ({year})' },
+  'ui.progress.overview_title': { en: 'Comparative Academic Snapshot • All Children', ar: 'ملخص التميز الأكاديمي الشامل • جميع الأطفال' },
+  'ui.progress.year_label': { en: 'Year 4', ar: 'الصف الرابع الابتدائي' },
+  'ui.progress.errors_title': { en: 'Most frequent errors:', ar: 'أكثر الأخطاء تكرارًا:' },
+  'ui.progress.no_errors': { en: 'No recorded errors yet.', ar: 'لا توجد أخطاء مسجلة بعد.' },
+  'ui.progress.no_results': { en: 'No results recorded yet. Send LMS screenshots or test photos to update this table.', ar: 'لا توجد نتائج مسجلة بعد. أرسل لقطات شاشة نتائج المدرسة أو صور الاختبارات.' },
+  'ui.progress.card_button': { en: '👧 {name} Diagnostic Card', ar: '👧 بطاقة {name} التشخيصية' },
+  'ui.console_button': { en: '📱 Open AIM Console', ar: '📱 لوحة تحكم AIM' },
+  'ui.attribution.summary': { en: 'We received {total} pages.', ar: 'استلمنا {total} صفحات.' },
+  'ui.attribution.child_count': { en: '{name}: {count}', ar: '{name}: {count}' },
+  'ui.attribution.unclear_next': { en: '{unclear} are unclear, so we will go through them one by one. Tap a photo to zoom in, then choose the child who wrote it.', ar: 'هناك {unclear} صفحات غير واضحة، وسنراجعها واحدة تلو الأخرى. اضغط على الصورة للتكبير، ثم اختر الطفل الذي كتبها.' },
+  'ui.attribution.page_prompt': { en: 'Page {n} of {total}: who wrote this page?', ar: 'الصفحة {n} من {total}: من كتب هذه الصفحة؟' },
+  'ui.attribution.already': { en: 'This page has already been answered.', ar: 'تمت الإجابة عن هذه الصفحة بالفعل.' },
+  'ui.attribution.done': { en: 'All {total} pages are assigned. Building the reports now.', ar: 'تم تحديد صاحب كل الصفحات الـ{total}. جاري إعداد التقارير الآن.' },
+  'ui.back_to_menu': { en: '↩️ Back to Menu', ar: '↩️ العودة للقائمة' },
+  'ui.progress.table_subject': { en: 'Subject', ar: 'المادة' },
+  'ui.progress.table_lms': { en: 'LMS', ar: 'LMS' },
+  'ui.progress.table_tests': { en: 'tests', ar: 'اختبارات' },
+
+  // Subject display names (en / ar), keyed by assessment subject id
+  'ui.subject_names': {
+    maths: { en: 'Maths', ar: 'الرياضيات' },
+    english: { en: 'English', ar: 'الإنجليزية' },
+    science: { en: 'Science', ar: 'العلوم' },
+    humanities: { en: 'Humanities', ar: 'الإنسانيات' },
+  },
   'curriculum.default_school': 'asten-college',
   'curriculum.default_year_group': 'Y4',
   'curriculum.default_term_week': 3,

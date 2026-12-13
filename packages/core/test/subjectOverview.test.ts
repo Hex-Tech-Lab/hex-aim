@@ -54,6 +54,11 @@ const snapshot: LmsSnapshot = {
   records: [],
 };
 
+const CHILDREN = [
+  { id: 'lara', name: 'Lara', arName: 'لارا' },
+  { id: 'maya', name: 'Maya', arName: 'مايا' },
+];
+
 describe('dedupeAssessments', () => {
   it('counts 12 copies of one test as one test and keeps every photo URL', () => {
     const copies = Array.from({ length: 12 }, (_, i) => maths(i + 3));
@@ -70,7 +75,7 @@ describe('dedupeAssessments', () => {
 
 describe('subjectStats', () => {
   it('reports Lara maths as one test at 33%, not 12 tests', () => {
-    const stats = subjectStats(Array.from({ length: 12 }, (_, i) => maths(i + 3)));
+    const stats = subjectStats(dedupeAssessments(Array.from({ length: 12 }, (_, i) => maths(i + 3))));
     expect(stats.maths).toEqual({ tests: 1, avgPct: 33.33, latestPct: 33.33, latestDate: '2026-10-25' });
   });
 });
@@ -84,7 +89,7 @@ describe('lmsSubjectKey', () => {
 
 describe('renderSubjectOverview', () => {
   it('shows real maths and English figures instead of "no data"', () => {
-    const text = renderSubjectOverview(snapshot, Array.from({ length: 12 }, (_, i) => maths(i + 3)), [englishTest], 'en');
+    const text = renderSubjectOverview(snapshot, Array.from({ length: 12 }, (_, i) => maths(i + 3)), [englishTest], 'en', CHILDREN);
     const maths_row = text.split('\n').find((l) => l.startsWith('Maths'));
     expect(maths_row).toBeDefined();
     expect(maths_row).toContain('82.7%');
@@ -95,7 +100,7 @@ describe('renderSubjectOverview', () => {
   });
 
   it('shows a dash where there is no figure, never an invented value', () => {
-    const text = renderSubjectOverview(snapshot, [], [], 'en');
+    const text = renderSubjectOverview(snapshot, [], [], 'en', CHILDREN);
     const maths_row = text.split('\n').find((l) => l.startsWith('Maths'));
     expect(maths_row).toContain('—');
   });
@@ -103,7 +108,7 @@ describe('renderSubjectOverview', () => {
 
 describe('topErrors', () => {
   it('counts failing concepts once per test copy group', () => {
-    const errs = topErrors(Array.from({ length: 12 }, (_, i) => maths(i + 3)));
+    const errs = topErrors(dedupeAssessments(Array.from({ length: 12 }, (_, i) => maths(i + 3))), 3);
     expect(errs[0]).toEqual({ code: 'Y4.MATH.NPV.EMPTY_COLUMNS', errorClass: 'ERR_PHANTOM_ZERO', count: 1 });
     expect(errs.find((e) => e.errorClass === 'NONE')).toBeUndefined();
   });

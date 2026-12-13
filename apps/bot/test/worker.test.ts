@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import worker from '../src/worker.js';
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
+import { SettingsManager } from '@hex-aim/core';
 
 describe('Apps/Bot Worker & Intake Pipeline', () => {
   beforeEach(() => {
+    // Tests use the lightweight pdf-lib path. A real headless browser is slow and
+    // flaky under parallel load, so it is switched off through the settings registry.
+    SettingsManager.getInstance().set('compiler.use_warm_pool', false);
     StorageFactory.reset();
     QueueFactory.reset();
     MessagingFactory.reset();

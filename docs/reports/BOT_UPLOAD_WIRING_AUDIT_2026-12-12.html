@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Telegram bot upload wiring audit, 2026-12-12</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 2rem auto; padding: 0 1rem; color: #1f2328; line-height: 1.45; }
+h1, h2 { color: #2b2b2b; }
+table { border-collapse: collapse; width: 100%; margin: 0.6rem 0 1.2rem; font-size: 0.92rem; }
+th, td { border: 1px solid #d0d7de; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; }
+code, pre { background: #f6f8fa; padding: 2px 4px; }
+pre { padding: 10px; overflow-x: auto; }
+.p0 { color: #b42318; font-weight: bold; }
+.p1 { color: #b54708; font-weight: bold; }
+footer { margin-top: 2rem; color: #57606a; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<h1>Telegram bot upload-to-grading wiring and deployment audit</h1>
+<p>Date 2026-12-12 (12:14 Cairo). Read-only. No deploy, merge, push, setWebhook call, or edit under apps/ or packages/.<br>
+Full report (Markdown): <code>\\wsl.localhost\Ubuntu\home\kellyb_dev\projects\hex-aim\docs\reports\BOT_UPLOAD_WIRING_AUDIT_2026-12-12.md</code></p>
+
+<h2>Answers</h2>
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>(a) Upload path</td><td>Photos and PDFs enter at worker.ts:406-416. Child routing is by vision model for batches of 2 to 18 pages, with a parent tap for unclear pages. Single pages and archives over 18 pages default to Lara with no parent check (G1, P0).</td></tr>
+<tr><td>(b) Live webhook</td><td>UNVERIFIED. The live Worker is aim-bot-worker at aim-bot-worker.hex-tech-lab.workers.dev (health 200, unsigned POST 401). getWebhookInfo returned 404 Not Found, so the token is not set in the audit shell or is wrong. Founder check in section 4 of the report.</td></tr>
+<tr><td>(c) Production Worker</td><td>aim-bot-worker is the only bot Worker and the only bot deployment, so it is production by default. There is no bot preview. Telegram delivery to it is UNVERIFIED.</td></tr>
+<tr><td>(d) One-to-one deploy</td><td>Fix P0 gaps, build the deploy branch from origin/master, then deploy with a recorded rollback version. Plan in section 7 of the report.</td></tr>
+</table>
+
+<h2>P0 gaps</h2>
+<table>
+<tr><th>ID</th><th>Gap</th><th>file:line</th><th>Proposed fix</th></tr>
+<tr><td class="p0">G1</td><td>Single page and queue chunks default to Lara, silently</td><td>processAssessment.ts:142, 148-149; worker.ts:565-575, 549-556</td><td>Never default. Send unclear pages to attribution.ts</td></tr>
+<tr><td class="p0">G2</td><td>Queue callback /jobs/process-assessment has no QStash signature check</td><td>worker.ts:623-640</td><td>Verify the QStash signature before processing; 401 otherwise</td></tr>
+<tr><td class="p0">G3</td><td>Local HEAD lacks the webhook secret check on origin/master (070d5a4); origin/master lacks attribution</td><td>worker.ts:106 (local); origin/master 070d5a4</td><td>Deploy from a branch based on origin/master, with reviewed commits cherry-picked</td></tr>
+</table>
+
+<h2>P1 gaps</h2>
+<table>
+<tr><th>ID</th><th>Gap</th><th>file:line</th><th>Proposed fix</th></tr>
+<tr><td class="p1">G4</td><td>Telegram webhook target not verified</td><td>Section 4</td><td>Founder runs the getWebhookInfo line</td></tr>
+<tr><td class="p1">G5</td><td>Live 401 body is JSON; origin/master returns plain text. Live artifact not traceable to a commit</td><td>Live Worker; origin/master</td><td>Deploy only from a described commit; record version id</td></tr>
+<tr><td class="p1">G6</td><td>Acknowledgement route has no auth on local HEAD; fix 399706e exists only on feat/registry-no-hardcode; literal default chat ID in source</td><td>worker.ts:79-103, 82</td><td>Take 399706e; move chat ID to the settings registry</td></tr>
+<tr><td class="p1">G7</td><td>Queue callback URL mismatch (Vercel path /api/jobs/... vs Worker /jobs/...)</td><td>packages/adapters/src/queue/QueueFactory.ts:17; worker.ts:623</td><td>Set AIM_WORKER_URL to the Worker route; test a 19-page batch</td></tr>
+<tr><td class="p1">G8</td><td>PDFs accepted but sent to vision as image_url; no rasterising found</td><td>worker.ts:408; OpenRouterVisionAdapter.ts:86-87</td><td>Rasterise PDF pages or reject PDFs at intake (OpenRouter input types UNVERIFIED)</td></tr>
+</table>
+
+<h2>Decisions for the founder</h2>
+<p><b>D1 (blocks deploy): child for an unclear single page or queue chunk.</b></p>
+<ul>
+<li>A (recommended): never default; send to parent attribution. Industry norm: fail closed on identity. For: no wrong-child records, code exists. Against: one extra tap per unclear page.</li>
+<li>B: keep Lara default with a confirmation card. Against: a missed card still writes to Lara.</li>
+<li>C: reject and ask for a resend. Against: friction; work is lost.</li>
+</ul>
+<p><b>D2: topology.</b> A (recommended): one production Worker and webhook, previews never on the live webhook. B: separate preview Worker and test bot. C: gradual versions on one Worker (traffic split is unclean for a webhook).</p>
+<p><b>D3: deployed code.</b> A (recommended): origin/master plus cherry-picked reviewed commits. B: local tree (drops the secret check). C: feature branch (carries unrelated commits).</p>
+
+<footer>Page 1/1. Evidence and full tables: the Markdown report at the path above.</footer>
+</body>
+</html>

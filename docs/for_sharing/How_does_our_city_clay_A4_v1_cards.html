@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="seed" content="19711030">
+<meta name="description" content="كيف تبدو مدينتنا؟ دليل الدراسات الاجتماعية للصف الرابع الابتدائي - تصميم بأسلوب الصلصال">
+<title>كيف تبدو مدينتنا؟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 0; }
+:root {
+  --clay-bg: #f6e7cf;
+  --ink: #3b2a1a;
+  --sky: #bfe3f2;
+  --leaf: #8fcf7a;
+  --sand: #e9c58a;
+  --clay-brown: #b9775a;
+  --sea: #6bb9e0;
+  --desert: #f0a35e;
+  --sun: #ffd65a;
+  --plum: #c98bb9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body {
+  font-family: 'Cairo', sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 8%, #fff6e6 0, transparent 40%),
+    radial-gradient(circle at 92% 96%, #f5d7b0 0, transparent 38%),
+    linear-gradient(180deg, #cfe9f5 0%, #f6e7cf 30%, #f6e7cf 100%);
+  overflow: hidden;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  padding: 2.4mm 5mm;
+  display: flex; flex-direction: column; gap: 1.4mm;
+}
+
+/* ---------- clay primitives ---------- */
+.clay {
+  border-radius: 9mm;
+  background: linear-gradient(160deg, #fffdf8 0%, #f8ecd9 60%, #efdcc0 100%);
+  box-shadow:
+    inset 2.2mm 2.2mm 3mm rgba(255,255,255,.85),
+    inset -2.6mm -3mm 4mm rgba(120,80,40,.22),
+    0 2.2mm 3.2mm rgba(90,60,30,.22);
+  padding: 1.9mm 2.7mm;
+}
+.tag {
+  display: inline-block; margin-bottom: 0.3mm;
+  font-weight: 900; font-size: 10.2pt; color: #fff;
+  padding: 0.6mm 3.6mm 0.8mm;
+  border-radius: 6mm;
+  background: linear-gradient(160deg, #d68c6d, #a9634a);
+  box-shadow: inset 1mm 1mm 1.6mm rgba(255,255,255,.35), inset -1mm -1.4mm 2mm rgba(70,30,10,.35), 0 1.4mm 2mm rgba(70,30,10,.25);
+}
+.ico {
+  flex: 0 0 auto;
+  width: 8mm; height: 8mm; border-radius: 50%;
+  display: grid; place-items: center; font-size: 4.6mm; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0, #f3e2c7 55%, #dcc09a 100%);
+  box-shadow: inset 1mm 1mm 1.5mm rgba(255,255,255,.9), inset -1mm -1.2mm 1.6mm rgba(90,60,30,.3), 0 1mm 1.6mm rgba(90,60,30,.25);
+}
+h3 { font-size: 9.2pt; font-weight: 900; margin-bottom: 0.5mm; }
+.kv { margin-top: 0.7mm; }
+.kv > div { display: block; margin-bottom: 0.7mm; }
+.kv > div:last-child { margin-bottom: 0; }
+.kv b { color: var(--clay-brown); font-weight: 900; font-size: 7pt; margin-inline-end: 1mm; }
+.kv p { display: inline; font-size: 7pt; line-height: 1.36; }
+.sub { font-size: 6.9pt; color: #6a4f36; line-height: 1.36; }
+
+/* ---------- header ---------- */
+header {
+  text-align: center;
+  padding: 2mm 5mm 2.4mm;
+  background: linear-gradient(160deg, #fffaf0, #f2dfbf);
+}
+header h1 {
+  font-size: 22pt; font-weight: 900; line-height: 1.1;
+  color: #5a3a22;
+  text-shadow: 0.6mm 0.8mm 0 #ffe7b8, 0 1.2mm 1.6mm rgba(90,60,30,.25);
+}
+header p { font-size: 11.5pt; font-weight: 600; margin-top: 1.3mm; color: #6f5236; }
+.row { display: grid; gap: 4mm; }
+.two { grid-template-columns: 1fr 1fr; }
+.three { grid-template-columns: 1fr 1fr 1fr; }
+.four { grid-template-columns: 1fr 1fr; }
+
+/* ---------- settlement block ---------- */
+.origin { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.4mm; }
+.origin .clay { text-align: center; }
+.origin .sub { font-size: 6.8pt; }
+h3 .ico { margin-inline-end: 1.6mm; width: 6.4mm; height: 6.4mm; font-size: 3.6mm; flex: 0 0 auto; box-shadow: inset 0.6mm 0.6mm 1mm rgba(255,255,255,.9), inset -0.6mm -0.8mm 1mm rgba(90,60,30,.25), 0 0.6mm 1mm rgba(90,60,30,.2); }
+.clay h3 { display: flex; align-items: center; line-height: 1.2; }
+.origin .ico { margin: 0 auto 1mm; width: 9mm; height: 9mm; font-size: 5mm; }
+
+/* ---------- village vs city ---------- */
+.vc { display: grid; grid-template-columns: 1fr 34mm 1fr; align-items: stretch; gap: 3mm; }
+.vc .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.vc .mid .ico { width: 11mm; height: 11mm; font-size: 6mm; }
+.village { background: linear-gradient(160deg, #f6ffe9, #dff2cc 65%, #c7e6b0); }
+.city { background: linear-gradient(160deg, #f1f7ff, #d9e8f7 65%, #bcd6ee); }
+
+/* ---------- map cards ---------- */
+.zone h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 2mm; }
+.zone .cities { font-size: 6.6pt; font-weight: 700; color: #5a3a22; background: #fff4df; border-radius: 4mm; padding: 0.6mm 2.2mm; display: inline-block; margin-top: 0; box-shadow: inset 0.6mm 0.6mm 1mm rgba(255,255,255,.9), inset -0.6mm -0.8mm 1mm rgba(90,60,30,.18); }
+.nile { background: linear-gradient(160deg, #e9fbff, #cdeff9 65%, #a6dcef); }
+.coast { background: linear-gradient(160deg, #eef8ff, #d4ebf9 60%, #b3dcf3); }
+.desert { background: linear-gradient(160deg, #fff4e3, #fbdcae 65%, #f2c58b); }
+.delta { background: linear-gradient(160deg, #f5ffe9, #d7f0be 65%, #b9e09c); }
+
+/* ---------- land use ---------- */
+.land .clay { min-height: 0; }
+.land-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.6mm; }
+.land-grid .wide { grid-column: span 1; }
+.land-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; margin-top: 2.4mm; }
+
+/* ---------- landmarks ---------- */
+.lm { display: grid; grid-template-columns: 1fr 1fr; gap: 3.4mm; }
+.lm .clay { background: linear-gradient(160deg, #fff8ec, #f0d9b6 70%, #e2c196); }
+
+footer { text-align: center; font-size: 7pt; color: #7a5e42; font-weight: 600; margin-top: auto; }
+.legend { display: flex; justify-content: center; gap: 3mm; flex-wrap: wrap; font-size: 8pt; font-weight: 700; }
+.legend span { background: #fff; border-radius: 5mm; padding: 1mm 3mm; box-shadow: inset 0.5mm 0.5mm 0.8mm rgba(255,255,255,.9), 0 0.6mm 1.1mm rgba(90,60,30,.18); }
+</style>
+</head>
+<body>
+
+<header class="clay">
+  <h1>كيف تبدو مدينتنا؟</h1>
+  <p>دليل الدراسات الاجتماعية للصف الرابع الابتدائي</p>
+</header>
+
+<!-- 1. Settlement -->
+<section>
+  <span class="tag">نشأة القرى والمدن</span>
+  <div class="origin" style="margin-top:2mm">
+    <div class="clay">
+      <h3><span class="ico">🌊</span>الاستقرار على النيل</h3>
+      <p class="sub">استقر الناس على ضفاف النيل لتوفر الماء والأرض الخصبة، فنشأت القرى ثم المدن.</p>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🌾</span>المقومات الطبيعية</h3>
+      <p class="sub">الماء العذب والتربة الخصبة والمناخ المناسب للزراعة.</p>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🏘️</span>من القرية إلى المدينة</h3>
+      <p class="sub">مع نمو السكان والتجارة، تحولت القرى الكبيرة إلى مدن.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Village vs city -->
+<section>
+  <span class="tag">القرية والمدينة</span>
+  <div class="vc" style="margin-top:2mm">
+    <div class="clay village">
+      <h3><span class="ico">🌿</span>القرية</h3>
+      <div class="kv">
+        <div><b>النشاط الرئيسي</b><p>الزراعة وتربية الحيوانات.</p></div>
+        <div><b>المميزات</b><p>منازل بسيطة، حقول واسعة، وعدد سكان أقل.</p></div>
+        <div><b>أهميتها</b><p>توفر الغذاء والمنتجات الزراعية للمدن.</p></div>
+      </div>
+    </div>
+    <div class="mid">
+      <div class="ico">🤝</div>
+      <p class="sub"><b>علاقة التبادل</b></p>
+      <p class="sub" style="margin-top:1mm">القرية تمد المدينة بالغذاء، والمدينة تمد القرية بالصناعة والخدمات.</p>
+    </div>
+    <div class="clay city">
+      <h3><span class="ico">🏙️</span>المدينة</h3>
+      <div class="kv">
+        <div><b>النشاط الرئيسي</b><p>الصناعة والتجارة والخدمات.</p></div>
+        <div><b>المميزات</b><p>مبانٍ عالية وشوارع وأسواق ومدارس ومستشفيات.</p></div>
+        <div><b>أهميتها</b><p>توفر فرص العمل والخدمات.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Geographic classification -->
+<section>
+  <span class="tag">التصنيف الجغرافي للمدن المصرية</span>
+  <div class="row" style="grid-template-columns:1fr 1fr 1fr 1fr; gap:2.2mm; margin-top:2mm">
+    <div class="clay zone nile">
+      <h3><span class="ico" style="width:7mm;height:7mm;font-size:3.8mm">🏞️</span>المدن النيلية <span class="cities">القاهرة · أسوان</span></h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>تجمع السكان حول الماء والزراعة.</p></div>
+        <div><b>المميزات</b><p>أرض خصبة وطرق نهرية.</p></div>
+        <div><b>أهميتها</b><p>مصدر الماء والغذاء.</p></div>
+      </div>
+    </div>
+    <div class="clay zone coast">
+      <h3><span class="ico" style="width:7mm;height:7mm;font-size:3.8mm">⚓</span>المدن الساحلية <span class="cities">الإسكندرية · بورسعيد · الغردقة · شرم الشيخ</span></h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>تجارة بحرية وصيد وسياحة.</p></div>
+        <div><b>المميزات</b><p>موانئ وشواطئ ومنارات.</p></div>
+        <div><b>أهميتها</b><p>تربط مصر بالعالم وتوفر العمل.</p></div>
+      </div>
+    </div>
+    <div class="clay zone desert">
+      <h3><span class="ico" style="width:7mm;height:7mm;font-size:3.8mm">🏜️</span>المدن الصحراوية <span class="cities">الخارجة (الوادي الجديد)</span></h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>استغلال الواحات والموارد.</p></div>
+        <div><b>المميزات</b><p>عيون ماء ونخيل وبساتين.</p></div>
+        <div><b>أهميتها</b><p>توفر الماء والتمور.</p></div>
+      </div>
+    </div>
+    <div class="clay zone delta">
+      <h3><span class="ico" style="width:7mm;height:7mm;font-size:3.8mm">🌴</span>مدن الدلتا <span class="cities">المنصورة · طنطا · الزقازيق</span></h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>زراعة كثيفة.</p></div>
+        <div><b>المميزات</b><p>أرض خصبة وشبكة ترع.</p></div>
+        <div><b>أهميتها</b><p>تنتج جزءًا كبيرًا من غذاء مصر.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Land use -->
+<section class="land">
+  <span class="tag">استخدامات الأراضي في مصر</span>
+  <div class="land-grid" style="margin-top:2mm">
+    <div class="clay">
+      <h3><span class="ico">🥬</span>المناطق الزراعية</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>إنتاج المحاصيل الغذائية.</p></div>
+        <div><b>المميزات</b><p>حقول وقنوات ري، بالقرى وأطراف المدن.</p></div>
+        <div><b>أهميتها</b><p>توفر الغذاء وفرص العمل.</p></div>
+      </div>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🏭</span>المناطق الصناعية</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>تصنيع المنتجات وإنتاج السلع.</p></div>
+        <div><b>المميزات</b><p>مصانع ومداخن ومخازن، بعيدة عن البيوت.</p></div>
+        <div><b>أهميتها</b><p>توفر السلع والعمل، وتبعد التلوث عن السكان.</p></div>
+      </div>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🏘️</span>المناطق السكنية</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>بناء المنازل وتوفير الخدمات.</p></div>
+        <div><b>المميزات</b><p>منازل ومدارس وعيادات ومحلات.</p></div>
+        <div><b>أهميتها</b><p>مكان آمن ومريح للسكان.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="land-row2">
+    <div class="clay">
+      <h3><span class="ico">🎡</span>المناطق الترفيهية</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>الراحة واللعب والتنزه.</p></div>
+        <div><b>المميزات</b><p>حدائق، وملاعب، وألعاب، وأماكن للنزهة.</p></div>
+        <div><b>أهميتها</b><p>تحسن الصحة وتقوي الروابط الأسرية.</p></div>
+      </div>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🏖️</span>المناطق السياحية</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>جذب الزوار من مصر والعالم.</p></div>
+        <div><b>المميزات</b><p>شواطئ، وفنادق، وأماكن للغوص والشعاب المرجانية.</p></div>
+        <div><b>أهميتها</b><p>توفر دخلاً وفرص عمل، وتعرّف العالم بمصر.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Landmarks -->
+<section>
+  <span class="tag">معالم أثرية وسياحية بالقاهرة</span>
+  <div class="lm" style="margin-top:2mm">
+    <div class="clay">
+      <h3><span class="ico">⛪</span>الكنيسة المعلقة</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>مكان للعبادة وشاهد على التاريخ القبطي.</p></div>
+        <div><b>المميزات</b><p>بُنيت فوق بوابة حصن بابليون الروماني.</p></div>
+        <div><b>أهميتها</b><p>تحفظ تاريخ القاهرة وتنوع حضاراتها.</p></div>
+      </div>
+    </div>
+    <div class="clay">
+      <h3><span class="ico">🕌</span>جامع عمرو بن العاص</h3>
+      <div class="kv">
+        <div><b>الغرض</b><p>مكان للعبادة وشاهد على تاريخ مصر الإسلامي.</p></div>
+        <div><b>المميزات</b><p>أول جامع أُقيم في مصر وفي أفريقيا.</p></div>
+        <div><b>أهميتها</b><p>تعرّفنا ببداية الحضارة الإسلامية في مصر.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>دليل مراجعة للدراسات الاجتماعية · الصف الرابع الابتدائي</p>
+</footer>
+
+</body>
+</html>

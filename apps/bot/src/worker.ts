@@ -1,5 +1,5 @@
 import { redisKey } from '@hex-aim/core';
-import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter } from '@hex-aim/adapters';
+import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter, configureTelegramMedia, toStoredMediaRef } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
 import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
@@ -30,6 +30,8 @@ export interface Env {
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+    // The bot token is used in memory only; it is never written to storage, queues or logs.
+    configureTelegramMedia(env.TELEGRAM_BOT_TOKEN);
     const url = new URL(request.url);
 
     // Bind Worker Secrets & Env into SettingsManager
@@ -413,19 +415,20 @@ export default {
           const fileSize = hasPhoto ? photos[photos.length - 1].file_size : doc.file_size;
           const fileName = hasDoc ? doc.file_name : `telegram_photo_${fileUniqueId}.jpg`;
 
-          // Resolve real Telegram CDN URL if token is present
-          let resolvedImageUrl = `https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN || 'mock'}/${fileId}.jpg`;
+          // Store a token-free reference. The Telegram path is looked up now when possible,
+          // otherwise the file id is kept and resolved later, when an image is fetched.
+          let resolvedImageUrl = `tg-file://${fileId}`;
           if (env.TELEGRAM_BOT_TOKEN) {
             try {
-              const fileRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getFile?file_id=${fileId}`);
+              const fileRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
               if (fileRes.ok) {
                 const fileData = await fileRes.json() as any;
                 if (fileData?.result?.file_path) {
-                  resolvedImageUrl = `https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${fileData.result.file_path}`;
+                  resolvedImageUrl = toStoredMediaRef(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${fileData.result.file_path}`);
                 }
               }
             } catch (err) {
-              console.warn('[Worker] Telegram getFile warning:', err);
+              console.warn('[Worker] Telegram getFile warning: lookup failed, file id kept for later resolution');
             }
           }
 
@@ -528,10 +531,10 @@ export default {
 
                 const largeBatchThreshold = settings.get<number>('intake.batch.large_batch_threshold', 18);
                 const chunkSize = settings.get<number>('intake.batch.chunk_size', 12);
-                const defaultSchool = settings.get<string>('curriculum.default_school', 'asten-college');
-                const defaultSubject = settings.get<string>('curriculum.default_subject', 'english');
-                const defaultYearGroup = settings.get<string>('curriculum.default_year_group', 'Y4');
-                const defaultTermWeek = settings.get<number>('curriculum.default_term_week', 3);
+                const defaultSchool = settings.get<string>('curriculum.default_school');
+                const defaultSubject = settings.get<string>('curriculum.default_subject');
+                const defaultYearGroup = settings.get<string>('curriculum.default_year_group');
+                const defaultTermWeek = settings.get<number>('curriculum.default_term_week');
 
                 if (batchImages.length > largeBatchThreshold) {
                   await sendAndTrack(chatId,

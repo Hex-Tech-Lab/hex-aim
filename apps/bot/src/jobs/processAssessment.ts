@@ -17,6 +17,7 @@ import type {
   CognitiveGap,
   Student
 } from '@hex-aim/types';
+import { recordHandwritingSamples, startAttribution } from '../handlers/attribution.js';
 
 export interface ProcessAssessmentPayload {
   studentId?: string;
@@ -54,8 +55,8 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   const student = await storage.getStudent(options.studentId) || {
     id: options.studentId,
     name: options.studentId.charAt(0).toUpperCase() + options.studentId.slice(1),
-    schoolId: options.schoolId || settings.get<string>('curriculum.default_school', 'asten-college'),
-    yearGroup: settings.get<string>('curriculum.default_year_group', 'Y4'),
+    schoolId: options.schoolId || settings.get<string>('curriculum.default_school'),
+    yearGroup: settings.get<string>('curriculum.default_year_group'),
     curriculumTrack: 'british' as const,
     neuroProfile: {
       hasAdhdTraits: true,
@@ -65,8 +66,8 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
     },
   } as Student;
 
-  const subjectId = (options.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
-  const week = options.termWeek || settings.get<number>('curriculum.default_term_week', 8);
+  const subjectId = (options.subjectId || settings.get<string>('curriculum.default_subject')).toLowerCase();
+  const week = options.termWeek || settings.get<number>('curriculum.default_term_week');
   const guardian = options.guardianId ? await storage.getGuardian(options.guardianId) : null;
 
   const existingGaps = await storage.getStudentGaps(options.studentId);
@@ -124,9 +125,9 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   const messaging = MessagingFactory.getMessaging();
   const settings = SettingsManager.getInstance();
 
-  const defaultSchool = settings.get<string>('curriculum.default_school', 'asten-college');
-  const defaultYearGroup = settings.get<string>('curriculum.default_year_group', 'Y4');
-  const defaultTermWeek = settings.get<number>('curriculum.default_term_week', 8);
+  const defaultSchool = settings.get<string>('curriculum.default_school');
+  const defaultYearGroup = settings.get<string>('curriculum.default_year_group');
+  const defaultTermWeek = settings.get<number>('curriculum.default_term_week');
 
   const schoolId = payload.schoolId || defaultSchool;
 
@@ -148,7 +149,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     resolvedStudentId = payload.studentId.toLowerCase();
   }
 
-  const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
+  const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject')).toLowerCase();
   const resolvedWeek = (typeof extraction.detectedWeek === 'number' && extraction.detectedWeek > 0)
     ? extraction.detectedWeek
     : (payload.termWeek || defaultTermWeek);
@@ -460,73 +461,116 @@ Return strict JSON matching this schema:
     }
   }
 
-  // Fallback partition: if AI partition did not assign images, do NOT blindly slice 50/50.
-  // Treat entire batch as belonging to the primary detected student rather than guessing.
-  if (laraImages.length === 0 && mayaImages.length === 0) {
-    laraImages = payload.imageUrls;
-    laraStatus = 'Full Intake (Single Batch)';
+  const settings = SettingsManager.getInstance();
+  const batchSubject = (detectedBatchSubject || settings.get<string>('curriculum.default_subject')).toLowerCase();
+  const batchWeek = detectedBatchWeek || settings.get<number>('curriculum.default_term_week');
+  const yearGroup = settings.get<string>('curriculum.default_year_group');
+  const storage = StorageFactory.getStorage();
+
+  const matched: Record<string, string[]> = {};
+  if (laraImages.length > 0) matched.lara = laraImages;
+  if (mayaImages.length > 0) matched.maya = mayaImages;
+
+  // Attributed pages are stamped into each child's handwriting library now.
+  for (const [childId, refs] of Object.entries(matched)) {
+    await recordHandwritingSamples(storage, childId, refs, yearGroup);
   }
 
-  const batchSettings = SettingsManager.getInstance();
-  const defaultSubject = batchSettings.get<string>('curriculum.default_subject', 'science');
-  const defaultWeek = batchSettings.get<number>('curriculum.default_term_week', 8);
+  // Pages the split could not place are never guessed. The parent places each one, one at a time.
+  const unclear = payload.imageUrls.filter(url => !laraImages.includes(url) && !mayaImages.includes(url));
+  if (unclear.length > 0) {
+    await startAttribution(storage, messaging, {
+      chatId: payload.chatId,
+      guardianId: payload.guardianId,
+      schoolId: payload.schoolId,
+      subjectId: batchSubject,
+      termWeek: batchWeek,
+      yearGroup,
+      laraStatus,
+      mayaStatus,
+      matched,
+      refs: unclear,
+      answers: unclear.map(() => null),
+    });
+    return;
+  }
 
-  const batchSubject = (detectedBatchSubject || defaultSubject).toLowerCase();
-  const batchWeek = detectedBatchWeek || defaultWeek;
+  await deliverBatch({
+    chatId: payload.chatId,
+    guardianId: payload.guardianId,
+    subject: batchSubject,
+    week: batchWeek,
+    totalPhotos: totalCount,
+    matched,
+    statuses: { lara: laraStatus, maya: mayaStatus },
+  });
+}
 
-  // 2. Deliver exactly ONE consolidated monospace intake table
+export interface BatchDelivery {
+  chatId: string;
+  guardianId: string;
+  subject: string;
+  week: number;
+  totalPhotos: number;
+  matched: Record<string, string[]>;
+  statuses: { lara: string; maya: string };
+}
+
+/** Delivers one intake table, then one assessment per child, from pages already placed on a child. */
+export async function deliverBatch(d: BatchDelivery): Promise<void> {
+  const messaging = MessagingFactory.getMessaging();
+  const laraImages = d.matched.lara ?? [];
+  const mayaImages = d.matched.maya ?? [];
+
   if (messaging.sendBatchIntakeSummary) {
     const studentsSummary = [];
     if (laraImages.length > 0) {
       studentsSummary.push({
         name: 'Lara',
-        subject: batchSubject,
-        week: batchWeek,
+        subject: d.subject,
+        week: d.week,
         pageCount: laraImages.length,
         isPractice: true,
-        statusDescription: laraStatus,
+        statusDescription: d.statuses.lara,
       });
     }
     if (mayaImages.length > 0) {
       studentsSummary.push({
         name: 'Maya',
-        subject: batchSubject,
-        week: batchWeek,
+        subject: d.subject,
+        week: d.week,
         pageCount: mayaImages.length,
         isPractice: true,
-        statusDescription: mayaStatus,
+        statusDescription: d.statuses.maya,
       });
     }
-
-    await messaging.sendBatchIntakeSummary(payload.chatId, {
-      totalPhotos: totalCount,
+    await messaging.sendBatchIntakeSummary(d.chatId, {
+      totalPhotos: d.totalPhotos,
       students: studentsSummary,
     });
   }
 
-  // 3. Deliver Lara's Printable Sprint Pack & Parent Guide
   if (laraImages.length > 0) {
     await processAssessmentJob({
-      chatId: payload.chatId,
-      guardianId: payload.guardianId,
+      chatId: d.chatId,
+      guardianId: d.guardianId,
       imageUrls: laraImages,
       studentId: 'lara',
-      subjectId: batchSubject,
-      termWeek: batchWeek,
+      subjectId: d.subject,
+      termWeek: d.week,
       skipMenu: mayaImages.length > 0, // only show menu after Maya
     });
   }
 
-  // 4. Deliver Maya's Printable Sprint Pack & Parent Guide
   if (mayaImages.length > 0) {
     await processAssessmentJob({
-      chatId: payload.chatId,
-      guardianId: payload.guardianId,
+      chatId: d.chatId,
+      guardianId: d.guardianId,
       imageUrls: mayaImages,
       studentId: 'maya',
-      subjectId: batchSubject,
-      termWeek: batchWeek,
-      skipMenu: false, // show menu at conclusion of entire batch!
+      subjectId: d.subject,
+      termWeek: d.week,
+      skipMenu: false, // show menu at conclusion of entire batch
     });
   }
 }

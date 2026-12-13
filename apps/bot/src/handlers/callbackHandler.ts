@@ -1,13 +1,50 @@
 import type { IStoragePort, IMessagingPort } from '@hex-aim/types';
-import { renderSubjectOverview, topErrors } from '@hex-aim/core';
+import { copy, publicUrl, type Lang } from '@hex-aim/core';
+import { buildProgressView } from './progressView.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage, type SessionContext } from './sessionHandler.js';
-import { processAssessmentJob } from '../jobs/processAssessment.js';
+import { answerAttribution, assignedByChild, sendPagePrompt } from './attribution.js';
+import { processAssessmentJob, deliverBatch } from '../jobs/processAssessment.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from '../keyboards.js';
 
 export interface CallbackHandlerContext extends SessionContext {
   storage: IStoragePort;
   messaging: IMessagingPort;
   telegramBotToken?: string;
+}
+
+/** A parent's tap on a child button for an unclear intake page. */
+async function handleAttributionCallback(
+  callbackData: string,
+  chatId: string,
+  ctx: CallbackHandlerContext
+): Promise<Response> {
+  const { storage, messaging, sendAndTrack } = ctx;
+  const outcome = await answerAttribution(storage, chatId, callbackData);
+  const lang: Lang = (await getChatLanguage(storage, chatId)) === 'ar' ? 'ar' : 'en';
+
+  if (outcome.kind === 'already') {
+    await sendAndTrack(chatId, copy('ui.attribution.already', lang));
+  } else if (outcome.kind === 'recorded') {
+    await sendPagePrompt(messaging, chatId, outcome.state, lang);
+  } else if (outcome.kind === 'complete') {
+    const matched = assignedByChild(outcome.state);
+    const totalPages = Object.values(matched).reduce((n, refs) => n + refs.length, 0);
+    await sendAndTrack(chatId, copy('ui.attribution.done', lang, { total: String(totalPages) }));
+    await deliverBatch({
+      chatId,
+      guardianId: outcome.state.guardianId,
+      subject: outcome.state.subjectId,
+      week: outcome.state.termWeek,
+      totalPhotos: totalPages,
+      matched,
+      statuses: { lara: outcome.state.laraStatus, maya: outcome.state.mayaStatus },
+    });
+  }
+  // 'ignored' (no open batch) and 'invalid' (malformed or unknown child) change nothing.
+
+  return new Response(JSON.stringify({ ok: true, action: 'attribution', outcome: outcome.kind }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 export async function handleCallbackQuery(
@@ -30,6 +67,10 @@ export async function handleCallbackQuery(
     });
   }
 
+  // 0. Parent placement of unclear intake pages (one page at a time)
+  if (callbackData.startsWith('attr:')) {
+    return handleAttributionCallback(callbackData, cbChatId, ctx);
+  }
   // 1. Session and Chat Management
   if (callbackData === 'clear_chat') {
     await purgeAndResetSession(cbChatId, callbackQuery.message?.message_id, ctx);
@@ -66,120 +107,27 @@ export async function handleCallbackQuery(
   }
   // 2. Sprint & Guide Deep-Link Previews
   else if (callbackData === 'view_sprint_lara') {
-    await sendAndTrack(cbChatId, `📄 <b>Lara's Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
+    await sendAndTrack(cbChatId, `📄 <b>Lara's Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
   } else if (callbackData === 'view_sprint_maya') {
-    await sendAndTrack(cbChatId, `📄 <b>Maya's Latest Sprint Pack:</b>\n🔗 https://aim.getvintel.com/sprint/preview`);
+    await sendAndTrack(cbChatId, `📄 <b>Maya's Latest Sprint Pack:</b>\n🔗 ${publicUrl('/sprint/preview')}`);
   } else if (callbackData === 'view_guide_lara') {
-    await sendAndTrack(cbChatId, `🧭 <b>Lara's Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
+    await sendAndTrack(cbChatId, `🧭 <b>Lara's Parent Socratic Guide:</b>\n🔗 ${publicUrl('/guide/preview')}`);
   } else if (callbackData === 'view_guide_maya') {
-    await sendAndTrack(cbChatId, `🧭 <b>Maya's Parent Socratic Guide:</b>\n🔗 https://aim.getvintel.com/guide/preview`);
+    await sendAndTrack(cbChatId, `🧭 <b>Maya's Parent Socratic Guide:</b>\n🔗 ${publicUrl('/guide/preview')}`);
   }
   // 2.5 On-Demand Student Mastery & Progress Snapshot Card
   else if (callbackData.startsWith('view_progress:')) {
     const [, studentId] = callbackData.split(':');
-    const isAll = studentId?.toLowerCase() === 'all';
     const lang = await getChatLanguage(storage, cbChatId);
-    const isAr = lang === 'ar';
-
-    const snapshot = (await storage.getLmsProgress?.()) ?? null;
-    const laraSubs = await storage.getStudentAssessments('lara');
-    const mayaSubs = await storage.getStudentAssessments('maya');
-    if (isAll) {
-      const table = renderSubjectOverview(snapshot, laraSubs, mayaSubs, lang);
-      const updated = snapshot ? ` • ${snapshot.updated}` : '';
-      const comparativeCard = isAr
-        ? `📊 <b>ملخص التميز الأكاديمي الشامل • جميع الأطفال</b>${updated}\n` +
-          `👨‍👧‍👧 <i>نظرة عائلية: لارا ومايا (الصف الرابع الابتدائي)</i>\n` +
-          `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
-          `💡 <i>اضغط على اسم الطفل لعرض السجل التشخيصي المفصل:</i>`
-        : `📊 <b>Comparative Academic Snapshot • All Children</b>${updated}\n` +
-          `👨‍👧‍👧 <i>Family Overview: Lara & Maya (Year 4)</i>\n\n` +
-          `<pre>\n${table}\n</pre>\n\n` +
-          `💡 <i>Tap a child below to view individual diagnostic ledger:</i>`;
-
-      const comparativeKeyboard = {
-        inline_keyboard: isAr ? [
-          [
-            { text: '👧 بطاقة لارا التشخيصية', callback_data: 'view_progress:lara' },
-            { text: '👧 بطاقة مايا التشخيصية', callback_data: 'view_progress:maya' },
-          ],
-          [
-            { text: '📱 لوحة تحكم AIM', web_app: { url: 'https://aim.getvintel.com' } },
-            { text: '🌐 English 🇬🇧', callback_data: 'set_lang:en' },
-          ],
-          [
-            { text: '↩️ العودة للقائمة', callback_data: 'open_main_menu' }
-          ]
-        ] : [
-          [
-            { text: '👧 Lara Diagnostic Card', callback_data: 'view_progress:lara' },
-            { text: '👧 Maya Diagnostic Card', callback_data: 'view_progress:maya' },
-          ],
-          [
-            { text: '📱 Open AIM Console', web_app: { url: 'https://aim.getvintel.com' } },
-            { text: '🌐 العربية 🇪🇬', callback_data: 'set_lang:ar' },
-          ],
-          [
-            { text: '↩️ Back to Menu', callback_data: 'open_main_menu' }
-          ]
-        ]
-      };
-
-      await sendAndTrack(cbChatId, comparativeCard, undefined, comparativeKeyboard);
-      return new Response(JSON.stringify({ ok: true, action: 'progress_all_rendered' }), {
-        headers: { 'Content-Type': 'application/json' },
-      });
+    const view = await buildProgressView(storage, studentId, lang === 'ar' ? 'ar' : 'en');
+    if (!view) {
+      await sendAndTrack(cbChatId, lang === 'ar' ? 'لا توجد بطاقة لهذا الطفل.' : 'No card for this child.');
+    } else {
+      await sendAndTrack(cbChatId, view.text, undefined, view.keyboard);
     }
-
-    const isMaya = studentId?.toLowerCase() === 'maya';
-    const studentName = isMaya ? 'Maya' : 'Lara';
-
-    const table = renderSubjectOverview(snapshot, laraSubs, mayaSubs, lang);
-    const childSubs = isMaya ? mayaSubs : laraSubs;
-    const errors = topErrors(childSubs, 3);
-    const errorLines = errors.length
-      ? errors.map((e) => `🟠 <code>${e.code}</code> (<code>${e.errorClass}</code>) — ${e.count}x`).join('\n')
-      : (isAr ? 'لا توجد أخطاء مسجلة بعد.' : 'No recorded errors yet.');
-    const progressCard = isAr
-      ? `📊 <b>ملخص الإتقان الأكاديمي لـ ${isMaya ? 'مايا' : 'لارا'} (الصف الرابع الابتدائي)</b>\n` +
-        `🏫 <i>مدرسة أستن كوليدج • المنهاج البريطاني</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
-        `⚠️ <b>أكثر الأخطاء تكرارًا:</b>\n${errorLines}`
-      : `📊 <b>${studentName}'s Academic Mastery Snapshot (Year 4)</b>\n` +
-        `🏫 <i>Asten College • British Primary Curriculum</i>\n\n` +
-        `<pre>\n${table}\n</pre>\n\n` +
-        `⚠️ <b>Most frequent errors:</b>\n${errorLines}`;
-
-    const actionKeyboard = {
-      inline_keyboard: isAr ? [
-        [
-          { text: `🚀 توليد تمرين ${isMaya ? 'مايا' : 'لارا'} الآن`, callback_data: `gen_sprint:${studentId}:science:8` }
-        ],
-        [
-          { text: '🧭 دليل الوالدين السقراطي', callback_data: `view_guide_${studentId}` },
-          { text: '📱 لوحة تحكم AIM', web_app: { url: 'https://aim.getvintel.com' } }
-        ],
-        [
-          { text: '🌐 English 🇬🇧', callback_data: 'set_lang:en' },
-          { text: '↩️ خطوة للخلف', callback_data: 'open_main_menu' }
-        ]
-      ] : [
-        [
-          { text: `🚀 Generate ${studentName}'s Sprint Now`, callback_data: `gen_sprint:${studentId}:science:8` }
-        ],
-        [
-          { text: '🧭 Parent Socratic Guide', callback_data: `view_guide_${studentId}` },
-          { text: '📱 Open AIM Console', web_app: { url: 'https://aim.getvintel.com' } }
-        ],
-        [
-          { text: '🌐 العربية 🇪🇬', callback_data: 'set_lang:ar' },
-          { text: '↩️ Return 1 Step Back', callback_data: 'open_main_menu' }
-        ]
-      ]
-    };
-
-    await sendAndTrack(cbChatId, progressCard, undefined, actionKeyboard);
+    return new Response(JSON.stringify({ ok: true, action: 'progress_rendered' }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
   // 3. ADR-003 Stage 2: On-Demand Sprint Generation Trigger
   else if (callbackData.startsWith('gen_sprint:')) {
