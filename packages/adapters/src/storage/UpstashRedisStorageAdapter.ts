@@ -209,6 +209,10 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
     await this.redis.set(this.k(`seen_files:${guardianId}:${hash}`), metadata, { ex: 86400 });
   }
 
+  public async forgetFileHash(guardianId: string, hash: string): Promise<void> {
+    await this.redis.del(this.k(`seen_files:${guardianId}:${hash}`));
+  }
+
   public async getSeenFileMetadata(
     guardianId: string,
     hash: string

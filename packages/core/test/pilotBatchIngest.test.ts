@@ -60,6 +60,7 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
       async hasSeenFileHash(guardianId: string, hash: string) { return seenFilesMap.has(`${guardianId}:${hash}`); },
       async recordFileHash(guardianId: string, hash: string, meta: any) { seenFilesMap.set(`${guardianId}:${hash}`, meta); },
       async getSeenFileMetadata(guardianId: string, hash: string) { return seenFilesMap.get(`${guardianId}:${hash}`) || null; },
+      async forgetFileHash(guardianId: string, hash: string) { seenFilesMap.delete(`${guardianId}:${hash}`); },
       async saveCanonicalMaster(master: CanonicalAssessmentMaster) { mastersMap.set(master.id, master); },
       async getCanonicalMaster(id: string) { return mastersMap.get(id) || null; },
       async findCanonicalMaster(schoolId: string, yearGroup: string, subjectId: string, termWeek: number) {
@@ -172,5 +173,12 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     expect(report.results[0]?.status).toBe('rejected_unattributed');
     expect(studentsMap.has('lara')).toBe(false);
     expect(submissionsMap.size).toBe(0);
+
+    // The rejected file is not left behind as "seen": a re-run reads it again instead of skipping it.
+    const rerun = await PilotBatchIngestor.processBatch([
+      { filename: 'unnamed.jpg', fileSizeBytes: 100, hash: 'hash_unnamed_1', url: 'https://cdn.example.com/unnamed.jpg' },
+    ], { guardianId: 'guardian_dad', storage: mockStorage, vision: blankVision, settings });
+    expect(rerun.results[0]?.status).toBe('rejected_unattributed');
+    expect(rerun.duplicatesSkipped).toBe(0);
   });
 });

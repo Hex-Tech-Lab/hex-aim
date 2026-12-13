@@ -318,6 +318,8 @@ export interface IStoragePort {
   hasSeenFileHash(guardianId: string, hash: string): Promise<boolean>;
   recordFileHash(guardianId: string, hash: string, metadata: { filename?: string; sprintId?: string; timestamp: string }, ttlSeconds?: number): Promise<void>;
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
+  /** Forgets a recorded upload, so the same file can be sent again (used when a page is rejected for resend). */
+  forgetFileHash?(guardianId: string, hash: string): Promise<void>;
 
   // Multi-Image Album / Batch Buffer Methods
   addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void>;

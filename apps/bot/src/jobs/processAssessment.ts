@@ -7,6 +7,7 @@ import {
 } from '@hex-aim/adapters';
 import {
   CanonicalDeduplicator,
+  IntakeDeduplicator,
   AdaptiveSprintCompiler,
   SocraticGuideCompiler,
   PdfPackCompiler,
@@ -71,6 +72,30 @@ export async function rejectUnreadableChild(
 }
 
 /**
+ * The intake gate records each upload before the job runs, so a page rejected for resend would be
+ * stopped as a duplicate (and could add a strike) when the family sends the same file again.
+ * Forget those uploads first. A failure here is logged and never blocks the resend message.
+ */
+export async function releaseRejectedUploads(
+  storage: { forgetFileHash?(guardianId: string, hash: string): Promise<void> },
+  guardianId: string | undefined,
+  fileUniqueIds: Array<string | undefined>,
+): Promise<number> {
+  if (!guardianId || !storage.forgetFileHash) return 0;
+  let released = 0;
+  for (const id of fileUniqueIds) {
+    if (!id || !id.trim()) continue;
+    try {
+      await storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id));
+      released += 1;
+    } catch (err) {
+      console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
+    }
+  }
+  return released;
+}
+
+/**
  * Turns the vision adapter's detected name into a student id, or null when no child can be named.
  * Whitespace-only names and the adapters' synthesised placeholders ("Student-<studentId>", including
  * "Student-auto") are not readings of the page, so they do not count as a detected name.
@@ -94,6 +119,8 @@ export interface ProcessAssessmentPayload {
   guardianId?: string;
   chatId: string;
   imageUrls: string[];
+  /** Telegram file_unique_id of each image, in imageUrls order; lets a rejected page be resent. */
+  fileUniqueIds?: string[];
   subjectId?: string;
   yearGroup?: string;
   termWeek?: number;
@@ -207,6 +234,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   const classifiedStudentId = classifyDetectedName(extraction.detectedStudentName, payload.studentId);
 
   if (classifiedStudentId === null) {
+    await releaseRejectedUploads(storage, payload.guardianId, payload.fileUniqueIds ?? []);
     await rejectUnreadableChild(messaging, payload.chatId, payload.imageUrls.length);
     return { status: 'unassigned' };
   }
@@ -417,6 +445,8 @@ export async function processBatchAssessmentJob(payload: {
   chatId: string;
   guardianId: string;
   imageUrls: string[];
+  /** Telegram file_unique_id of each image, in imageUrls order. */
+  fileUniqueIds?: string[];
   schoolId?: string;
 }): Promise<void> {
   const messaging = MessagingFactory.getMessaging();
@@ -615,6 +645,8 @@ Return strict JSON matching this schema:
 
   // 5. Reject pages with no attributable child: one resend message for the whole batch, no record written.
   if (unassignedImages.length > 0) {
+    const fileIdByUrl = new Map(payload.imageUrls.map((url, i) => [url, payload.fileUniqueIds?.[i]] as const));
+    await releaseRejectedUploads(StorageFactory.getStorage(), payload.guardianId, unassignedImages.map((url) => fileIdByUrl.get(url)));
     try {
       await rejectUnreadableChild(messaging, payload.chatId, unassignedImages.length, unassignedReason);
     } catch (rejectErr) {

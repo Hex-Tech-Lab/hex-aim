@@ -519,10 +519,12 @@ export default {
                 }
 
                 let batchImages: string[] = [resolvedImageUrl];
+                let batchFileIds: string[] = [fileUniqueId];
                 if (storage.getIntakeBatchItems) {
                   const items = await storage.getIntakeBatchItems(activeBatchKey);
                   if (items && items.length > 0) {
                     batchImages = items.map(it => it.url);
+                    batchFileIds = items.map(it => it.fileUniqueId);
                   }
                 }
 
@@ -553,6 +555,7 @@ export default {
                       chatId,
                       guardianId,
                       imageUrls: chunk,
+                      fileUniqueIds: batchFileIds.slice(i, i + chunkSize),
                       schoolId: defaultSchool,
                       chunkIndex: Math.floor(i / chunkSize) + 1,
                       totalChunks,
@@ -563,6 +566,7 @@ export default {
                     chatId,
                     guardianId,
                     imageUrls: batchImages,
+                    fileUniqueIds: batchFileIds,
                     schoolId: defaultSchool,
                   });
                 } else {
@@ -571,6 +575,7 @@ export default {
                     guardianId,
                     chatId,
                     imageUrls: batchImages,
+                    fileUniqueIds: batchFileIds,
                     subjectId: defaultSubject,
                     yearGroup: defaultYearGroup,
                     termWeek: defaultTermWeek,

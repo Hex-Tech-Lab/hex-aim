@@ -116,6 +116,11 @@ export class PilotBatchIngestor {
         // No default child: a page whose name could not be read is reported, never filed under Lara.
         const detectedName = (extraction.detectedStudentName ?? '').trim().toLowerCase();
         if (!detectedName || detectedName === 'student-unknown') {
+          // The duplicate gate recorded this file above; forget it so a re-run or resend is read again.
+          await storage.forgetFileHash?.(
+            guardianId,
+            IntakeDeduplicator.computeFingerprint(file.hash, file.filename, file.fileSizeBytes),
+          );
           report.results.push({
             filename: file.filename,
             hash: file.hash,
