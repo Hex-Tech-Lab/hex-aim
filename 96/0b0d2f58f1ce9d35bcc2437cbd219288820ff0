@@ -1,0 +1,222 @@
+docs/reports/BOT_UPLOAD_WIRING_AUDIT_2026-12-12.md
+  s_99ed77941625bd::t_4a531724b26a84 1-150
+apps/bot/src/worker.ts
+  s_99ed77941625bd::t_453651e9102cb8 2,33-34,418-420,423,427,431
+  s_99ed77941625bd::t_65ee4d3b92b4bf 534-537
+docs/agent_ledger.jsonl
+  s_99ed77941625bd::t_f10513c834e427 55
+  s_99ed77941625bd::t_6ac27eea56d2c8 58
+  s_99ed77941625bd::t_7a5812c7a58171 67
+  s_99ed77941625bd::t_f9090dab538333 48
+  s_99ed77941625bd::t_6d5b5e021ec2c0 44
+  s_99ed77941625bd::t_932ceda60cf074 72
+  s_99ed77941625bd::t_cb4a730fbcc5cb 69
+  s_99ed77941625bd::t_92503ecc0d77eb 73
+  s_99ed77941625bd::t_baeea0b740a6f2 46
+  s_99ed77941625bd::t_a3096242056439 61
+  s_99ed77941625bd::t_088f8daaeb05e0 71
+  s_99ed77941625bd::t_9a06f844eebc05 59
+  s_99ed77941625bd::t_1fd0fa511f0f04 66
+  s_99ed77941625bd::t_31cdea75c4466b 51
+  s_99ed77941625bd::t_0939a0e7c83bd6 53
+  s_99ed77941625bd::t_33b2fd4b3783bf 50
+  s_99ed77941625bd::t_49d0315672d11d 65
+  s_99ed77941625bd::t_a6da3d2eec68bc 47
+  s_99ed77941625bd::t_c9e7c811666f4a 49
+  s_99ed77941625bd::t_12e2a8f54cd5a5 56
+  s_99ed77941625bd::t_1acd03ce89e7e0 57
+  s_99ed77941625bd::t_c663f17af50314 60
+  s_99ed77941625bd::t_3dfe798056ebac 63
+  s_99ed77941625bd::t_9c6c2be66fe62b 70
+  s_99ed77941625bd::t_12eca2bf1d9ee9 43
+  s_99ed77941625bd::t_8898cfe44d1caa 64
+  s_99ed77941625bd::t_3e8f7e2b776df4 52
+  s_99ed77941625bd::t_09a2191dd60078 54
+  s_99ed77941625bd::t_72e26fdcce93d0 62
+  s_99ed77941625bd::t_f001f48ead02ae 68
+  s_99ed77941625bd::t_9a7aa32c40f18c 45
+apps/bot/src/jobs/processAssessment.ts
+  s_99ed77941625bd::t_ff7402f7cdbf15 20
+  s_99ed77941625bd::t_65ee4d3b92b4bf 58-59,69-70,128-130,152
+  s_99ed77941625bd::t_bfa769aeff60be 495
+  s_99ed77941625bd::t_52c421bb458cdb 464-476,479-494,498-523,530-531,534,540-541,544,547-548,555-556,559-560,567-568,571-573
+  s_99ed77941625bd::t_d358f17b901fb8 496
+packages/adapters/src/storage/UpstashRedisStorageAdapter.ts
+  s_99ed77941625bd::t_bfa769aeff60be 42,45,51-54
+  s_99ed77941625bd::t_39033643a23693 14-16
+  s_99ed77941625bd::t_3b562a69ac09e4 41,43-44,46-50,55-70
+  s_99ed77941625bd::t_12a5218daf4aa2 71
+scripts/higgsfield/clay_artwork.ts
+  s_99ed77941625bd::t_cb4a730fbcc5cb 40
+  s_99ed77941625bd::t_6715979813a2d2 1-39,41-72
+scripts/lms/lms_keepalive.py
+  s_99ed77941625bd::t_73545c8fcccf9b 1-54
+packages/adapters/src/vision/GeminiVisionAdapter.ts
+  s_99ed77941625bd::t_ad2a63b7d414da 70-71
+  s_99ed77941625bd::t_8aefc9310e38dc 1-3,5
+  s_99ed77941625bd::t_55074c792ef368 6,75
+scripts/print/a4_fill.py
+  s_99ed77941625bd::t_6fa1bbbe6b1298 1-104
+scripts/higgsfield/seedance_sunset.ts
+  s_99ed77941625bd::t_5a0bad0d25128a 1-74
+packages/core/src/codes/lmsCode.ts
+  s_99ed77941625bd::t_50a42a2607a61a 1-9,11-16,18-47,59-80
+  s_99ed77941625bd::t_69011f281b8ba0 10,17,48-58
+scripts/lms/lms_sync.py
+  s_99ed77941625bd::t_3e80da7ada6765 48-49,51-55,57-60
+  s_99ed77941625bd::t_bd10d40fd12da9 44,147-161,188-190
+  s_99ed77941625bd::t_447275c700f09c 80-81,91-92,106-108
+  s_99ed77941625bd::t_1acd03ce89e7e0 40
+  s_99ed77941625bd::t_6746e7266d9248 1-22,24-37,41-43,45-47,50,56,61-79,82-87,104,113-135,146,166-187,191-203
+  s_99ed77941625bd::t_0980d6bbfc26a2 93-101
+  s_99ed77941625bd::t_eeeb76d340f20e 102-103,105,109-112
+  s_99ed77941625bd::t_7af9f54edd6b31 23,38
+  s_99ed77941625bd::t_72e26fdcce93d0 88-90
+  s_99ed77941625bd::t_549d82e90adb6a 39,136-145,162-165
+packages/core/src/handwriting/phase.ts
+  s_99ed77941625bd::t_3c42eb5be363f1 1-20
+packages/core/test/handwritingPhase.test.ts
+  s_99ed77941625bd::t_028ee7b013a2d0 1-23
+docs/decisions/ADR-qstash-signature.md
+  s_99ed77941625bd::t_57d2de3b43b4b0 1-36
+docs/decisions/pr/PR1-ack-route.md
+  s_99ed77941625bd::t_eb62a7cfa4d813 1-17
+apps/bot/test/attribution.test.ts
+  s_99ed77941625bd::t_680937df1aa171 1-132
+scripts/higgsfield/poster_city_development.ts
+  s_99ed77941625bd::t_a7a6941230a045 1-61
+docs/for_sharing/clay_infographic_prompt.md
+  s_99ed77941625bd::t_676931f2484a53 1-29
+docs/reports/BOT_UPLOAD_WIRING_AUDIT_2026-12-12.html
+  s_99ed77941625bd::t_3210db677625cd 1-63
+package.json
+  s_99ed77941625bd::t_379cb67c45299a 15
+docs/for_sharing/How_does_our_city_clay_A4_v1_cards.html
+  s_99ed77941625bd::t_5dc0a571db1963 1-298
+scripts/print/memorise_sheet.py
+  s_99ed77941625bd::t_1dbfd399d73118 19-26,223,275
+  s_99ed77941625bd::t_b422a50ac66d3e 1-3,7-15,17-18,29-54,57-78,80-106,108-118,121-124,127-142,144-179,181,186-197,199-202,227,231-234,282,284-288,290-291,299-303
+  s_99ed77941625bd::t_7730822a4c52e9 180,182-185
+  s_99ed77941625bd::t_77e428e728fdc9 211-213
+  s_99ed77941625bd::t_a4dd412fe4762c 56,143
+  s_99ed77941625bd::t_a348f60da11354 79,107
+  s_99ed77941625bd::t_11852563d00e44 27
+  s_99ed77941625bd::t_df9d559132f8d8 120,125-126,216-222,228-230,235-274,276-281,283,289,292-298
+  s_99ed77941625bd::t_1af41d212c617e 4-6,16,28,55,119,198,203-210,214-215,224-226
+scripts/print/exercise_sheet.py
+  s_99ed77941625bd::t_5419147b2dea6d 1,3-4,13-21,32,34-41,43-51,53,55-61,104,106-113,115,117-118,120-127,130-133,135,138-140,144-146,148-150,154-156,158-163,165,169,172,176,180,183,192,195,198,203,210-217,224-227
+  s_99ed77941625bd::t_64d4ec1e45fc1a 2,5-12,31,33,42,52,54,62-71,73-74,76-77,79-80,84,86-90,92-93,96,103,105,114,116,119,128-129,134,136-137,142-143,147,157,166-168,170-171,173,175,177-179,181-182,184,186-191,193-194,196-197,199-200,204-209,218-223
+  s_99ed77941625bd::t_14b7ba2a2f3f3d 72,81,85,95,97
+  s_99ed77941625bd::t_397d11e0a0f857 75,78,82-83,91,98,141,151
+  s_99ed77941625bd::t_ea7f70a1aad124 94,99-102,174,185
+  s_99ed77941625bd::t_b435ef510c483b 152-153,201-202
+  s_99ed77941625bd::t_1dbfd399d73118 22-29,164
+  s_99ed77941625bd::t_11852563d00e44 30
+packages/adapters/src/media/telegramMedia.test.ts
+  s_99ed77941625bd::t_ed931f0cb838e2 1-58
+scripts/print/render_a4_html.py
+  s_99ed77941625bd::t_e650cbbbd2174a 1-54
+docs/handover/HANDOFF_WIP_2026-12-13.md
+  s_99ed77941625bd::t_05af1bf2c7dd20 1-46
+docs/reports/CHECKLIST_2026-11-12.html
+  s_99ed77941625bd::t_12eca2bf1d9ee9 31,34,37,44
+scripts/print/lesson_sheet.py
+  s_99ed77941625bd::t_d7a59b3009cd84 167-216,219-220,222-223,225-226,228,233-239,241-245,247-278,296-297,300-301,303
+  s_99ed77941625bd::t_a97ec8bf5c8b05 91,95,98-106,108,113-114,121,125-126,130-142
+  s_99ed77941625bd::t_e6fd0b309378b6 1-20,22-90,92-94,96-97,107,109-112,115-120,122-124,127-129,143-166,279-287,289,292-293,295,302,304-307
+  s_99ed77941625bd::t_f5756b1d73b53b 217,221,224,246,288,290-291,294,298-299
+  s_99ed77941625bd::t_11852563d00e44 21
+  s_99ed77941625bd::t_7123e531498c4d 218,227,240
+  s_99ed77941625bd::t_2b9c006c19e8ee 229-232
+packages/adapters/src/index.ts
+  s_99ed77941625bd::t_ad2a63b7d414da 24
+packages/core/test/subjectOverview.test.ts
+  s_99ed77941625bd::t_2d1b8f0805dd16 57-61,78,92,103,111
+apps/bot/src/handlers/progressView.ts
+  s_99ed77941625bd::t_153f02a2d3e543 89-90
+  s_99ed77941625bd::t_bea15bc01af8b5 1-88,91-111
+packages/core/src/index.ts
+  s_99ed77941625bd::t_b4947915576955 35
+  s_99ed77941625bd::t_b0f846cffab1b0 33
+  s_99ed77941625bd::t_2200089f4f67e2 37
+apps/bot/test/worker.test.ts
+  s_99ed77941625bd::t_3a320abd7cb9b4 4,8-10
+packages/core/src/progress/subjectOverview.ts
+  s_99ed77941625bd::t_153f02a2d3e543 68
+  s_99ed77941625bd::t_b0f846cffab1b0 2-3,12-18,20-23,42-43,45,66,69-70,74,77-78,87-88,92-95,97-120,122-123,125,127,131-132,134
+docs/decisions/pr/PR3-attribution.md
+  s_99ed77941625bd::t_a16b209021d259 1-15
+packages/adapters/src/messaging/TelegramMessagingAdapter.ts
+  s_99ed77941625bd::t_a9433ada75803c 193-215
+packages/core/test/lmsCode.test.ts
+  s_99ed77941625bd::t_50a42a2607a61a 1-14,20-44
+  s_99ed77941625bd::t_69011f281b8ba0 15-19
+apps/bot/src/handlers/callbackHandler.ts
+  s_99ed77941625bd::t_b0e5e1a5f037ac 3,110,112,114,116,122-126,128-130
+  s_99ed77941625bd::t_3d640b4f2f1f01 70-73
+  s_99ed77941625bd::t_a211a9e9164a61 2,5-6,15-47
+  s_99ed77941625bd::t_e4732b5937b43b 48-49
+docs/for_sharing/poster_prompt_city_development.md
+  s_99ed77941625bd::t_9b93aa21cea35d 1-9
+packages/adapters/src/vision/OpenRouterVisionAdapter.ts
+  s_99ed77941625bd::t_ad2a63b7d414da 7,62-65,80
+docs/for_sharing/LESSON_SUMMARY_how_our_city_developed.md
+  s_99ed77941625bd::t_cf16c5c6110775 1-65
+packages/core/src/progress/copy.ts
+  s_99ed77941625bd::t_bea15bc01af8b5 55-57,59-60
+  s_99ed77941625bd::t_153f02a2d3e543 17,38,46-47,53,58
+  s_99ed77941625bd::t_4fb8b576102662 1-16,18-37,39-45,48-52,54
+docs/for_sharing/How_does_our_city_clay_A4.html
+  s_99ed77941625bd::t_54d37814572042 1-4,6-15,19,24-28,31-33,36,42,47,52,64,100-102,105,107-108,110-111,116,120,124-126,135,238,247-249
+  s_99ed77941625bd::t_2a51e410c3adb9 5,16-18,20-23,29-30,34-35,37-41,43-46,48-51,53-63,65-99,103-104,106,109,112-115,117-119,121-123,127-134,136-237,239-246
+apps/bot/src/handlers/attribution.ts
+  s_99ed77941625bd::t_204b1fe7e749c8 1-164
+packages/core/src/settings/SettingsManager.ts
+  s_99ed77941625bd::t_131fe192166f1c 74-85,88-97,104-115
+  s_99ed77941625bd::t_153f02a2d3e543 86-87
+  s_99ed77941625bd::t_eb7101ec1970c9 98-103
+packages/types/src/index.ts
+  s_99ed77941625bd::t_750dd4671651cb 370-375
+  s_99ed77941625bd::t_49518e5e2afb79 287-312,315-323
+  s_99ed77941625bd::t_b7c7d78b66aee3 313-314
+  s_99ed77941625bd::t_6b7c122cdbbb58 448-449
+docs/decisions/ADR-prod-release-settle.md
+  s_99ed77941625bd::t_0d2b1498cd3b33 1-46
+docs/decisions/pr/PR2-qstash-signature.md
+  s_99ed77941625bd::t_eb62a7cfa4d813 1-15
+packages/adapters/src/media/telegramMedia.ts
+  s_99ed77941625bd::t_6b16ed50cff9a2 1-73
+docs/decisions/ADR-attribution-unclear-pages.md
+  s_99ed77941625bd::t_9dd201e1864056 1-61
+  s_99ed77941625bd::t_ca2a0424126345 62-71
+pnpm-lock.yaml
+  s_99ed77941625bd::t_bc3b19af8b7b7f 11-13,622-625,967-970,986-991,999-1002,1035-1038,1062-1065,1073-1076,1080-1087,1091-1098,1139-1151,1157-1159,1168-1175,1182-1201,1217-1228,1294-1297,1818-1825,2061-2066,2077-2088,2093-2097,2140-2143,2156-2157,2163-2168,2171-2174,2177-2187,2284-2295,2299-2300,2305-2322,2330-2348,2364-2371,2432-2433
+docs/templates/UNIVERSAL_DNA.md
+  s_8a889b1c81b73d::t_76dccd7214729f 1,26-27
+docs/decisions/ADR-sentry-wiring-2026-12-13.md
+  s_99ed77941625bd::t_cf3c5f79d17a86 1-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "960b0d2f58f1ce9d35bcc2437cbd219288820ff0",
+  "prompts": {},
+  "sessions": {
+    "s_8a889b1c81b73d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bfde08b-57a1-41f1-9ef1-ab1e90d8067d",
+        "model": "unknown"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    },
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
