@@ -77,7 +77,8 @@ export async function rejectUnreadableChild(
  */
 export function classifyDetectedName(detectedName: string | undefined, payloadStudentId: string | undefined): string | null {
   const lower = (detectedName ?? '').trim().toLowerCase();
-  const placeholder = payloadStudentId ? `student-${payloadStudentId.trim().toLowerCase()}` : null;
+  // The job falls back to 'auto' when no studentId is sent, so "Student-auto" is a placeholder then too.
+  const placeholder = `student-${payloadStudentId?.trim().toLowerCase() || 'auto'}`;
   if (lower && lower !== placeholder) {
     if (lower.includes('maya')) return 'maya';
     if (lower.includes('lara')) return 'lara';
@@ -508,7 +509,8 @@ Return strict JSON matching this schema:
         if (res.ok) {
           const d = await res.json() as any;
           const parsed = JSON.parse(d?.choices?.[0]?.message?.content || '{}');
-          partitionRan = true;
+          // Only a response with the expected page arrays counts as a partition that ran.
+          partitionRan = Array.isArray(parsed.laraPageIndices) || Array.isArray(parsed.mayaPageIndices);
           if (Array.isArray(parsed.laraPageIndices) && parsed.laraPageIndices.length > 0) {
             laraImages = parsed.laraPageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
           }
@@ -534,7 +536,9 @@ Return strict JSON matching this schema:
   const unassignedImages = payload.imageUrls.filter(url => !laraImages.includes(url) && !mayaImages.includes(url));
   // A single page skips the partition, so its rejection reason is the unreadable name.
   const unassignedReason: UnassignedReason =
-    totalCount >= 2 && !partitionRan ? 'partition_unavailable' : 'name_unreadable';
+    totalCount >= 2 && (!partitionRan || (laraImages.length === 0 && mayaImages.length === 0))
+      ? 'partition_unavailable'
+      : 'name_unreadable';
 
   const batchSettings = SettingsManager.getInstance();
   const defaultSubject = batchSettings.get<string>('curriculum.default_subject', 'science');

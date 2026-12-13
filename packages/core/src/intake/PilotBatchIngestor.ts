@@ -26,7 +26,7 @@ export interface IngestionResultItem {
   score?: string;
   canonicalMasterId?: string;
   isNewMaster?: boolean;
-  status: 'ingested' | 'skipped_duplicate' | 'failed';
+  status: 'ingested' | 'skipped_duplicate' | 'rejected_unattributed' | 'failed';
   error?: string;
 }
 
@@ -113,7 +113,19 @@ export class PilotBatchIngestor {
           yearGroup: defaultYearGroup,
         });
 
-        const studentId = (extraction.detectedStudentName || 'lara').toLowerCase();
+        // No default child: a page whose name could not be read is reported, never filed under Lara.
+        const detectedName = (extraction.detectedStudentName ?? '').trim().toLowerCase();
+        if (!detectedName || detectedName === 'student-unknown') {
+          report.results.push({
+            filename: file.filename,
+            hash: file.hash,
+            isDuplicate: false,
+            status: 'rejected_unattributed',
+            error: 'No child name could be read on this page. Nothing was recorded.',
+          });
+          continue;
+        }
+        const studentId = detectedName;
         const subjectId = (extraction.detectedSubject || defaultSubject).toLowerCase();
         const termWeek = extraction.detectedWeek || defaultWeek;
         const yearGroup = extraction.detectedYearGroup || defaultYearGroup;

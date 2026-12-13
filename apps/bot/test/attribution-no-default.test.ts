@@ -43,6 +43,27 @@ function expectResendInstruction(text: unknown) {
   expect(String(text)).toMatch(/name clearly visible/i);
 }
 
+async function runPartition(partition: Record<string, unknown>) {
+  const { SettingsManager } = await import('@hex-aim/core');
+  const settings = SettingsManager.getInstance();
+  settings.set('ai.openrouter.api_key', 'test-key-placeholder');
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+    if (String(input).includes('example.com')) return new Response('not an image', { status: 404 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(partition) } }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+  try {
+    await processBatchAssessmentJob({
+      chatId: CHAT_ID,
+      guardianId: 'g1',
+      imageUrls: [IMAGE, 'https://example.com/page-2.jpg'],
+    });
+  } finally {
+    settings.set('ai.openrouter.api_key', undefined);
+  }
+}
+
 describe('attribution: no default child', () => {
   let storage: InMemoryStorageAdapter;
   let messaging: ReturnType<typeof fakeMessaging>;
@@ -151,6 +172,8 @@ describe('attribution: no default child', () => {
     expect(classifyDetectedName('Student-lara', 'lara')).toBe('lara');
     expect(classifyDetectedName('Student-xyz', 'xyz')).toBe('xyz');
     expect(classifyDetectedName('Student-auto', 'auto')).toBeNull();
+    expect(classifyDetectedName('Student-auto', undefined)).toBeNull();
+    expect(classifyDetectedName('Student-Auto', '  ')).toBeNull();
     expect(classifyDetectedName('  ', undefined)).toBeNull();
     expect(classifyDetectedName(undefined, 'auto')).toBeNull();
     expect(classifyDetectedName('Maya B', 'auto')).toBe('maya');
@@ -212,5 +235,20 @@ describe('attribution: no default child', () => {
 
     expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, UNREADABLE_CHILD_RESEND_MESSAGE);
     expect(messaging.sendMessage.mock.calls.filter(c => c[1] === UNREADABLE_CHILD_RESEND_MESSAGE)).toHaveLength(1);
+  });
+
+  it('a partition reply without page arrays counts as unavailable, not as an unreadable name', async () => {
+    await runPartition({});
+    expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
+    expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, BATCH_UNSORTED_RESEND_MESSAGE);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('partition_unavailable'));
+  });
+
+  it('a partition that assigns no page in a multi-page batch counts as unavailable', async () => {
+    await runPartition({ laraPageIndices: [], mayaPageIndices: [] });
+    expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
+    expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, BATCH_UNSORTED_RESEND_MESSAGE);
+    expect(await storage.getStudentAssessments('lara')).toEqual([]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('partition_unavailable'));
   });
 });

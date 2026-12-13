@@ -67,6 +67,8 @@ async function main() {
       console.log(`     Canonical Master: ${r.canonicalMasterId} (New: ${r.isNewMaster})`);
     } else if (r.status === 'skipped_duplicate') {
       console.log(`  ⏱️ [SKIPPED DUP] ${r.filename} (Hash: ${r.hash.slice(0, 12)}...)`);
+    } else if (r.status === 'rejected_unattributed') {
+      console.log(`  ⚠️ [NO NAME] ${r.filename} — ${r.error}`);
     } else {
       console.log(`  ❌ [FAILED] ${r.filename} — ${r.error}`);
     }
