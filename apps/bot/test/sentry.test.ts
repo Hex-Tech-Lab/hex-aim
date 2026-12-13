@@ -52,6 +52,26 @@ describe('Sentry reporting for aim-bot-worker', () => {
     expect(sentryOptions({ SENTRY_DSN: TEST_DSN }).enabled).toBe(true);
   });
 
+  it('says once that reporting is off when the DSN is missing', async () => {
+    vi.resetModules();
+    const fresh = await import('../src/sentry');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fresh.sentryOptions({});
+    fresh.sentryOptions({});
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('SENTRY_DSN is not set');
+    warn.mockClear();
+    fresh.sentryOptions({ SENTRY_DSN: TEST_DSN });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('tags each event with the deployed version and traces every request', () => {
+    const opts = sentryOptions({ SENTRY_DSN: TEST_DSN, CF_VERSION_METADATA: { id: 'v-123' } });
+    expect(opts.release).toBe('v-123');
+    expect(opts.tracesSampleRate).toBe(1.0);
+    expect(sentryOptions({ SENTRY_DSN: TEST_DSN }).release).toBeUndefined();
+  });
+
   it('sends no request bodies, headers, cookies, query strings or user data', () => {
     const dc = sentryOptions({ SENTRY_DSN: TEST_DSN }).dataCollection!;
     expect(dc.httpBodies).toEqual([]);

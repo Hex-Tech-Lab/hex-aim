@@ -31,6 +31,7 @@ export interface Env {
   DUB_DOMAIN?: string;
   SENTRY_DSN?: string;
   SENTRY_ENVIRONMENT?: string;
+  CF_VERSION_METADATA?: { id?: string };
 }
 
 const handler = {
@@ -593,15 +594,22 @@ const handler = {
                 // Guaranteed lock release: ensures subsequent batches are never deadlocked
                 const redisStorage = storage as any;
                 if (redisStorage.redis) {
-                  await redisStorage.redis.del(redisKey(`seen_files:intake_active_seen:${chatId}`)).catch(() => {});
+                  await redisStorage.redis.del(redisKey(`seen_files:intake_active_seen:${chatId}`)).catch((lockErr: unknown) => {
+                    console.warn('[Worker] Batch lock release failed:', lockErr);
+                  });
                 }
               }
             };
 
+            // The batch's own catch can still throw (its Telegram reply may fail): log that too,
+            // so it is reported, and never leave the run unawaited outside a Worker.
+            const batchRun = runUnifiedBatch().catch((runErr: unknown) => {
+              console.error('[Worker] Batch run failed after its own error handling:', runErr);
+            });
             if (_ctx && typeof _ctx.waitUntil === 'function') {
-              _ctx.waitUntil(runUnifiedBatch());
+              _ctx.waitUntil(batchRun);
             } else {
-              runUnifiedBatch();
+              await batchRun;
             }
 
             return new Response(JSON.stringify({ ok: true, queued: true, batchLeader: true, messageId: jobId }), {
