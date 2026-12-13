@@ -9,6 +9,8 @@ import {
   processAssessmentJob,
   processBatchAssessmentJob,
   UNREADABLE_CHILD_RESEND_MESSAGE,
+  BATCH_UNSORTED_RESEND_MESSAGE,
+  classifyDetectedName,
 } from '../src/jobs/processAssessment.js';
 
 const CHAT_ID = 'test-chat-attrib';
@@ -30,7 +32,15 @@ function fakeVision(detectedStudentName?: string) {
 function fakeMessaging() {
   return {
     sendMessage: vi.fn(async () => undefined),
+    sendBatchIntakeSummary: vi.fn(async () => undefined),
   };
+}
+
+// The family copy is checked on its own words, not against the implementation constant,
+// so a change that drops the resend instruction fails here.
+function expectResendInstruction(text: unknown) {
+  expect(String(text)).toMatch(/nothing was recorded/i);
+  expect(String(text)).toMatch(/name clearly visible/i);
 }
 
 describe('attribution: no default child', () => {
@@ -109,5 +119,98 @@ describe('attribution: no default child', () => {
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('UnreadableChildError'));
     expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
     expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, UNREADABLE_CHILD_RESEND_MESSAGE);
+  });
+
+  it('the resend copy tells the family nothing was recorded and to resend with the name visible', () => {
+    expectResendInstruction(UNREADABLE_CHILD_RESEND_MESSAGE);
+    expectResendInstruction(BATCH_UNSORTED_RESEND_MESSAGE);
+  });
+
+  it('a whitespace-only name is not a name: rejected, nothing recorded', async () => {
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision('   ') as any);
+
+    const result = await processAssessmentJob({ chatId: CHAT_ID, imageUrls: [IMAGE] });
+
+    expect(result.status).toBe('unassigned');
+    expect(await storage.getStudentAssessments('')).toEqual([]);
+    expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
+    expectResendInstruction(messaging.sendMessage.mock.calls[0]?.[1]);
+  });
+
+  it('the adapter placeholder "Student-auto" is not a name: rejected, no synthetic student', async () => {
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision('Student-auto') as any);
+
+    const result = await processAssessmentJob({ chatId: CHAT_ID, imageUrls: [IMAGE], studentId: 'auto' });
+
+    expect(result.status).toBe('unassigned');
+    expect(await storage.getStudentAssessments('student-auto')).toEqual([]);
+    expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('classifyDetectedName ignores placeholders and blanks, and keeps explicit student ids', () => {
+    expect(classifyDetectedName('Student-lara', 'lara')).toBe('lara');
+    expect(classifyDetectedName('Student-xyz', 'xyz')).toBe('xyz');
+    expect(classifyDetectedName('Student-auto', 'auto')).toBeNull();
+    expect(classifyDetectedName('  ', undefined)).toBeNull();
+    expect(classifyDetectedName(undefined, 'auto')).toBeNull();
+    expect(classifyDetectedName('Maya B', 'auto')).toBe('maya');
+    expect(classifyDetectedName('Omar Ali', undefined)).toBe('omar_ali');
+  });
+
+  it('the rejection log carries no chat id', async () => {
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+
+    await processAssessmentJob({ chatId: CHAT_ID, imageUrls: [IMAGE] });
+
+    const logged = errorSpy.mock.calls.map(args => args.join(' ')).join('\n');
+    expect(logged).toContain('UnreadableChildError');
+    expect(logged).not.toContain(CHAT_ID);
+  });
+
+  it('a multi-page batch the partition could not sort: one "could not sort" message, no summary, nothing recorded', async () => {
+    // No OpenRouter key in tests, so the partition is unavailable for a batch of three.
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+
+    await processBatchAssessmentJob({
+      chatId: CHAT_ID,
+      guardianId: 'g1',
+      imageUrls: [IMAGE, 'https://example.com/page-2.jpg', 'https://example.com/page-3.jpg'],
+    });
+
+    expect(messaging.sendBatchIntakeSummary).not.toHaveBeenCalled();
+    expect(messaging.sendMessage).toHaveBeenCalledTimes(1);
+    expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, BATCH_UNSORTED_RESEND_MESSAGE);
+    expect(await storage.getStudentAssessments('lara')).toEqual([]);
+    expect(await storage.getStudentAssessments('maya')).toEqual([]);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('partition_unavailable'));
+  });
+
+  it('a delivery failure for the assigned pages still sends the resend request for the unassigned page, then rethrows', async () => {
+    const { SettingsManager } = await import('@hex-aim/core');
+    const settings = SettingsManager.getInstance();
+    settings.set('ai.openrouter.api_key', 'test-key-placeholder');
+    // Partition: page 0 is Lara's, page 1 is nobody's.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+      if (String(input).includes('example.com')) return new Response('not an image', { status: 404 });
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ laraPageIndices: [0], mayaPageIndices: [], detectedSubject: 'science', detectedWeek: 3 }) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue({
+      extractAssessment: vi.fn(async () => { throw new Error('vision down'); }),
+    } as any);
+
+    try {
+      await expect(processBatchAssessmentJob({
+        chatId: CHAT_ID,
+        guardianId: 'g1',
+        imageUrls: [IMAGE, 'https://example.com/page-2.jpg'],
+      })).rejects.toThrow('vision down');
+    } finally {
+      settings.set('ai.openrouter.api_key', undefined);
+    }
+
+    expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, UNREADABLE_CHILD_RESEND_MESSAGE);
+    expect(messaging.sendMessage.mock.calls.filter(c => c[1] === UNREADABLE_CHILD_RESEND_MESSAGE)).toHaveLength(1);
   });
 });
