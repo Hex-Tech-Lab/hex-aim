@@ -73,6 +73,10 @@ export const DEFAULT_AIM_REGISTRY: Record<string, unknown> = {
   // QStash replay guard: how long a delivery claim (keyed on Upstash-Message-Id) is kept.
   // Must outlast the QStash retry window. 86400 s matches intake.dedup.ttl_seconds. Override with QSTASH_REPLAY_TTL_SECONDS.
   'qstash.replay.ttl_seconds': 86400,
+  // Lease on a delivery that is still running. A crash leaves the claim 'pending'; once this lease ends a
+  // QStash retry may run the job again. Must be longer than one job run and shorter than the retry window
+  // (default 3 retries at about 12 s, 2.5 min and 30 min). Override with QSTASH_REPLAY_PENDING_TTL_SECONDS.
+  'qstash.replay.pending_ttl_seconds': 600,
 
   // Curriculum & Term Defaults
   'curriculum.default_school': 'asten-college',

@@ -112,7 +112,15 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   return { sprintId: sprint.id, guideId: guide.id };
 }
 
-export async function processAssessmentJob(payload: ProcessAssessmentPayload): Promise<{
+/**
+ * Optional hooks for the caller. onSideEffectsStart runs once, just before the job's first write or message,
+ * so a caller can tell a failure that changed nothing (safe to retry) from one that left partial results.
+ */
+export interface ProcessAssessmentHooks {
+  onSideEffectsStart?: () => void;
+}
+
+export async function processAssessmentJob(payload: ProcessAssessmentPayload, hooks?: ProcessAssessmentHooks): Promise<{
   sprintId?: string;
   guideId?: string;
   studentId: string;
@@ -207,6 +215,9 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
       sourceImageUrls: payload.imageUrls,
     }
   );
+
+  // Everything above only reads. From here on the job writes and sends, so a retry would repeat it.
+  hooks?.onSideEffectsStart?.();
 
   if (isNewMaster && storage.saveCanonicalMaster) {
     await storage.saveCanonicalMaster(master);

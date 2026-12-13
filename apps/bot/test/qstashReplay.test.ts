@@ -53,6 +53,74 @@ describe('QStash replay guard on /jobs/process-assessment', () => {
 
   afterEach(() => {
     settings.set('qstash.replay.ttl_seconds', DEFAULT_AIM_REGISTRY['qstash.replay.ttl_seconds']);
+    settings.set('qstash.replay.pending_ttl_seconds', DEFAULT_AIM_REGISTRY['qstash.replay.pending_ttl_seconds']);
+    vi.useRealTimers();
+  });
+
+  it('a job that fails after its first write or message is not retried: 489 with Upstash-NonRetryable-Error, and a later delivery is a duplicate', async () => {
+    processJobMock.mockImplementationOnce(async (_payload: unknown, hooks?: { onSideEffectsStart?: () => void }) => {
+      hooks?.onSideEffectsStart?.();
+      throw new Error('simulated failure after the scorecard was sent');
+    });
+
+    const failed = await worker.fetch(deliver('msg_partial'), QSTASH_ENV, {} as any);
+    expect(failed.status).toBe(489);
+    expect(failed.headers.get('Upstash-NonRetryable-Error')).toBe('true');
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+
+    const again = await worker.fetch(deliver('msg_partial'), QSTASH_ENV, {} as any);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ ok: true, duplicate: true });
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a job that fails before any write still returns 500, so QStash retries it', async () => {
+    processJobMock.mockImplementationOnce(async () => {
+      throw new Error('simulated vision failure');
+    });
+    const failed = await worker.fetch(deliver('msg_before_writes'), QSTASH_ENV, {} as any);
+    expect(failed.status).toBe(500);
+    expect(failed.headers.get('Upstash-NonRetryable-Error')).toBeNull();
+  });
+
+  it('the in-flight claim is a short lease: after a crash, a retry inside QStash\'s window runs the job instead of getting 409 until the message is lost', async () => {
+    const pendingTtl = DEFAULT_AIM_REGISTRY['qstash.replay.pending_ttl_seconds'] as number;
+    // Default QStash schedule with 3 retries: about 12 s, 2 min 28 s and 30 min 8 s after the failure.
+    const thirdRetryAfterSeconds = 12 + 148 + 1808;
+    expect(pendingTtl).toBeLessThan(thirdRetryAfterSeconds);
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T10:00:00Z'));
+    // The first attempt claimed the message and then the isolate died: no release, no done mark.
+    await StorageFactory.getStorage().claimQStashDelivery('msg_crashed', pendingTtl);
+
+    const early = await worker.fetch(deliver('msg_crashed'), QSTASH_ENV, {} as any);
+    expect(early.status).toBe(409);
+    expect(processJobMock).not.toHaveBeenCalled();
+
+    vi.setSystemTime(new Date(Date.parse('2026-12-13T10:00:00Z') + thirdRetryAfterSeconds * 1000));
+    const late = await worker.fetch(deliver('msg_crashed'), QSTASH_ENV, {} as any);
+    expect(late.status).toBe(200);
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a finished delivery stays done for the full replay TTL, past the lease', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T10:00:00Z'));
+    const first = await worker.fetch(deliver('msg_done_ttl'), QSTASH_ENV, {} as any);
+    expect(first.status).toBe(200);
+
+    vi.setSystemTime(new Date(Date.parse('2026-12-13T10:00:00Z') + 2 * 3600 * 1000));
+    const dup = await worker.fetch(deliver('msg_done_ttl'), QSTASH_ENV, {} as any);
+    expect(await dup.json()).toEqual({ ok: true, duplicate: true });
+    expect(processJobMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pending lease longer than the replay TTL fails loudly with 500 and does not process', async () => {
+    settings.set('qstash.replay.pending_ttl_seconds', 90000);
+    const res = await worker.fetch(deliver('msg_bad_lease'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(500);
+    expect(processJobMock).not.toHaveBeenCalled();
   });
 
   it('processes a new message once; a second delivery with the same Upstash-Message-Id is a duplicate and is not re-run', async () => {
