@@ -674,7 +674,12 @@ export default {
         }
 
         // The TTL comes only from the settings registry. A missing or invalid value fails loudly.
-        const replayTtlSeconds = settings.get<number>('qstash.replay.ttl_seconds');
+        // SettingsManager falls back to the default when an env value is not a number, so the raw
+        // QSTASH_REPLAY_TTL_SECONDS is checked here too: a typo must not silently become 86400.
+        const rawReplayTtl = process.env.QSTASH_REPLAY_TTL_SECONDS;
+        const replayTtlSeconds = rawReplayTtl !== undefined && !/^\d+$/.test(rawReplayTtl.trim())
+          ? Number.NaN
+          : settings.get<number>('qstash.replay.ttl_seconds');
         if (typeof replayTtlSeconds !== 'number' || !Number.isInteger(replayTtlSeconds) || replayTtlSeconds <= 0) {
           console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.ttl_seconds must be a positive integer, got ${String(replayTtlSeconds)}; 500 Internal Server Error`);
           return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {

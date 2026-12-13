@@ -31,6 +31,8 @@ vi.mock('@upstash/qstash', () => ({
 describe('Apps/Bot Worker & Intake Pipeline', () => {
   beforeEach(() => {
     StorageFactory.reset();
+    // Ask for the in-memory store by name: only then are its replay-guard claims trusted by the job route.
+    StorageFactory.getStorage('memory');
     QueueFactory.reset();
     MessagingFactory.reset();
     VisionFactory.reset();

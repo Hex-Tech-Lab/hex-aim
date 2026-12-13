@@ -20,6 +20,7 @@ vi.mock('../src/jobs/processAssessment.js', async (importOriginal) => ({
 import worker from '../src/worker.js';
 import { verifyQStashRequest } from '../src/qstashSignature.js';
 import { SettingsManager } from '@hex-aim/core';
+import { StorageFactory } from '@hex-aim/adapters';
 
 // The verifier fails closed without a destination URL (AIM_WORKER_URL has no default). Set it for this suite.
 SettingsManager.getInstance().set('AIM_WORKER_URL', 'https://test.invalid/api/jobs/process-assessment');
@@ -95,6 +96,9 @@ describe('POST /jobs/process-assessment signature gate', () => {
   beforeEach(() => {
     verifyMock.mockReset();
     processJobMock.mockClear();
+    // The replay guard trusts only an in-memory store asked for by name; the silent fallback answers 503.
+    StorageFactory.reset();
+    StorageFactory.getStorage('memory');
   });
 
   it('valid signature passes, verifies against the registry destination URL, and runs the job', async () => {

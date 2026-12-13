@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import worker from '../src/worker.js';
-import { StorageFactory } from '@hex-aim/adapters';
+import { StorageFactory, InMemoryStorageAdapter } from '@hex-aim/adapters';
 import { SettingsManager, DEFAULT_AIM_REGISTRY } from '@hex-aim/core';
 
 // Replay guard on /jobs/process-assessment. The SDK Receiver is mocked so only this signature verifies.
@@ -115,5 +115,52 @@ describe('QStash replay guard on /jobs/process-assessment', () => {
     const res = await worker.fetch(deliver('msg_no_ttl'), QSTASH_ENV, {} as any);
     expect(res.status).toBe(500);
     expect(processJobMock).not.toHaveBeenCalled();
+  });
+
+  it('a non-numeric QSTASH_REPLAY_TTL_SECONDS fails loudly with 500 instead of falling back to the default', async () => {
+    settings.set('qstash.replay.ttl_seconds', undefined);
+    const previous = process.env.QSTASH_REPLAY_TTL_SECONDS;
+    process.env.QSTASH_REPLAY_TTL_SECONDS = 'abc';
+    try {
+      const res = await worker.fetch(deliver('msg_bad_ttl'), QSTASH_ENV, {} as any);
+      expect(res.status).toBe(500);
+      expect(processJobMock).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.QSTASH_REPLAY_TTL_SECONDS;
+      else process.env.QSTASH_REPLAY_TTL_SECONDS = previous;
+    }
+  });
+
+  it('the silent in-memory fallback (Redis not configured) is not trusted: 503, job not processed', async () => {
+    StorageFactory.reset();
+    const fallback = StorageFactory.getStorage();
+    if (fallback instanceof InMemoryStorageAdapter) {
+      expect(fallback.atomicClaims).toBe(false);
+      const res = await worker.fetch(deliver('msg_fallback'), QSTASH_ENV, {} as any);
+      expect(res.status).toBe(503);
+      expect(processJobMock).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe('InMemoryStorageAdapter QStash claims', () => {
+  it('is not atomic unless asked, and sweeps expired claims', async () => {
+    expect(new InMemoryStorageAdapter().atomicClaims).toBe(false);
+    const store = new InMemoryStorageAdapter({ atomicClaims: true });
+    expect(store.atomicClaims).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-13T00:00:00Z'));
+      await store.claimQStashDelivery('old_a', 1);
+      await store.completeQStashDelivery('old_a', 1);
+      await store.claimQStashDelivery('old_b', 1);
+      vi.setSystemTime(new Date('2026-12-13T00:00:05Z'));
+      await store.claimQStashDelivery('new_c', 60);
+      const deliveries = (store as unknown as { qstashDeliveries: Map<string, unknown> }).qstashDeliveries;
+      expect([...deliveries.keys()]).toEqual(['new_c']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
