@@ -1,4 +1,6 @@
+import * as Sentry from '@sentry/cloudflare';
 import { redisKey } from '@hex-aim/core';
+import { sentryOptions } from './sentry.js';
 import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
 import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
@@ -27,9 +29,11 @@ export interface Env {
   OPENROUTER_VISION_MODEL?: string;
   DUB_API_KEY?: string;
   DUB_DOMAIN?: string;
+  SENTRY_DSN?: string;
+  SENTRY_ENVIRONMENT?: string;
 }
 
-export default {
+const handler = {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
@@ -94,6 +98,7 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err: any) {
+        console.error('[Worker] Acknowledge route error:', err);
         return new Response(JSON.stringify({ ok: false, error: err?.message || String(err) }), {
           status: 500,
           headers: { 'Content-Type': 'application/json' },
@@ -646,4 +651,7 @@ export default {
 
     return new Response('Not Found', { status: 404 });
   },
-};
+} satisfies ExportedHandler<Env>;
+
+// Every uncaught error in fetch, and every console.warn/error from a caught failure, goes to Sentry.
+export default Sentry.withSentry((env: Env) => sentryOptions(env), handler);
