@@ -126,3 +126,28 @@ describe('worker.scheduled', () => {
     expect(calls.map((c) => c.url)).toEqual(['https://bot-db.example.io']);
   });
 });
+
+describe('keep-alive safety', () => {
+  it('pairs the URL and token from one source, and skips a URL that is not https', () => {
+    const mixed = keepAliveTargets({ UPSTASH_REDIS_REST_URL: 'https://a.example.io', KV_REST_API_URL: 'https://b.example.io', KV_REST_API_TOKEN: 'kv' });
+    expect(mixed.targets).toEqual([{ name: 'bot', url: 'https://b.example.io', token: 'kv' }]);
+
+    const plain = keepAliveTargets({ UPSTASH_REDIS_REST_URL: 'http://a.example.io', UPSTASH_REDIS_REST_TOKEN: 't' });
+    expect(plain.targets).toEqual([]);
+    expect(plain.problems[0]).toContain('not https');
+  });
+
+  it('never shows a target name that could hold a URL or token', () => {
+    const { targets } = keepAliveTargets({
+      KEEPALIVE_REDIS_TARGETS: JSON.stringify([{ name: 'https://x.example.io?token=abc', url: 'https://x.example.io', token: 't' }]),
+    });
+    expect(targets[0]?.name).toBe('target 1');
+  });
+
+  it('throws when the alert cannot be sent, so the failed run is reported to Sentry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(runKeepAlive({ UPSTASH_REDIS_REST_URL: 'https://a.example.io', UPSTASH_REDIS_REST_TOKEN: 't' }, {
+      fetch: (async () => new Response('down', { status: 503 })) as typeof fetch,
+    })).rejects.toThrow('alert could not be sent');
+  });
+});

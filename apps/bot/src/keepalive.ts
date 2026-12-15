@@ -55,17 +55,34 @@ function clean(v: string | undefined): string {
   return (v ?? '').trim();
 }
 
+/** A name shown in logs and alerts: plain words only, so a pasted URL or token can't end up there. */
+const SAFE_NAME = /^[A-Za-z0-9 _.-]{1,40}$/;
+/** Telegram rejects messages over 4096 characters. */
+export const ALERT_MAX_CHARS = 3500;
+
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 /** Builds the list of databases to keep awake, and notes anything misconfigured. */
 export function keepAliveTargets(env: KeepAliveEnv): { targets: RedisTarget[]; problems: string[] } {
   const targets: RedisTarget[] = [];
   const problems: string[] = [];
 
-  const botUrl = clean(env.UPSTASH_REDIS_REST_URL) || clean(env.KV_REST_API_URL);
-  const botToken = clean(env.UPSTASH_REDIS_REST_TOKEN) || clean(env.KV_REST_API_TOKEN);
-  if (botUrl && botToken) {
-    targets.push({ name: 'bot', url: botUrl, token: botToken });
-  } else {
+  // Take the URL and token as one pair, never one from each, so they always belong to the same database.
+  const upstash = { url: clean(env.UPSTASH_REDIS_REST_URL), token: clean(env.UPSTASH_REDIS_REST_TOKEN) };
+  const kv = { url: clean(env.KV_REST_API_URL), token: clean(env.KV_REST_API_TOKEN) };
+  const bot = upstash.url && upstash.token ? upstash : kv.url && kv.token ? kv : null;
+  if (!bot) {
     problems.push("the bot's own Redis URL or token is not set");
+  } else if (!isHttps(bot.url)) {
+    problems.push("the bot's own Redis URL is not https, so it was not pinged");
+  } else {
+    targets.push({ name: 'bot', url: bot.url, token: bot.token });
   }
 
   const raw = clean(env.KEEPALIVE_REDIS_TARGETS);
@@ -81,11 +98,15 @@ export function keepAliveTargets(env: KeepAliveEnv): { targets: RedisTarget[]; p
     } else {
       parsed.forEach((entry, i) => {
         const e = (entry ?? {}) as Record<string, unknown>;
-        const name = typeof e.name === 'string' && e.name.trim() ? e.name.trim() : `target ${i + 1}`;
+        const name = typeof e.name === 'string' && SAFE_NAME.test(e.name.trim()) ? e.name.trim() : `target ${i + 1}`;
         const url = typeof e.url === 'string' ? e.url.trim() : '';
         const token = typeof e.token === 'string' ? e.token.trim() : '';
         if (!url || !token) {
           problems.push(`${name} in KEEPALIVE_REDIS_TARGETS has no url or token`);
+          return;
+        }
+        if (!isHttps(url)) {
+          problems.push(`${name} in KEEPALIVE_REDIS_TARGETS is not https, so it was not pinged`);
           return;
         }
         if (targets.some((t) => t.url === url)) return;
@@ -168,7 +189,13 @@ export async function runKeepAlive(env: KeepAliveEnv, deps: KeepAliveDeps = {}):
       ...problems.map((p) => `• ${p}`),
       'A free Upstash database is archived after about 30 idle days, so fix this before then.',
     ];
-    alerted = await sendOpsAlert(env, lines.join('\n'), deps);
+    let text = lines.join('\n');
+    if (text.length > ALERT_MAX_CHARS) text = `${text.slice(0, ALERT_MAX_CHARS)}\n… (more in the Worker log)`;
+    alerted = await sendOpsAlert(env, text, deps);
+    if (!alerted) {
+      // Throwing reports the run to Sentry (the scheduled handler is wrapped), so a lost alert is still seen.
+      throw new Error(`Redis keep-alive found ${failed.length + problems.length} problem(s) and the Telegram alert could not be sent`);
+    }
   }
   return { results, problems, alerted };
 }
