@@ -1,0 +1,22 @@
+apps/bot/test/sentry.test.ts
+  s_99ed77941625bd::t_cd63bfe156e4db 135-156
+apps/bot/src/sentry.ts
+  s_99ed77941625bd::t_7330e9b7c3f744 151-153
+  s_99ed77941625bd::t_cf2aeddee97529 64-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ddacc24329081f49cb6b1d6f728c4ed279981fc5",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
