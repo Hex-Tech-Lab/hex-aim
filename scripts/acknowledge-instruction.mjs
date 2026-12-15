@@ -27,7 +27,8 @@ async function main() {
   const taskNumber = process.argv[2] || 'TASK-20A';
   const action = process.argv[3] || 'Completed & Live in Production';
   const summary = process.argv[4] || 'Delivered side-by-side all-kids comparative progress card in Telegram and established AGY session acknowledgement loop.';
-  const chatId = process.argv[5] || process.env.AGY_ACK_CHAT_ID || '';
+  // AGY_ACK_CHAT_ID may list several allowed chats, comma-separated; the first is the default.
+  const chatId = (process.argv[5] || (process.env.AGY_ACK_CHAT_ID || '').split(',')[0] || '').trim();
   // The secret and the chat come from the environment. Nothing is hard-coded, and the secret is never printed.
   const secret = process.env.AGY_ACK_SECRET || '';
   if (!secret || !chatId) {

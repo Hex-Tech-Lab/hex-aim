@@ -19,7 +19,7 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
   AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
-  AGY_ACK_CHAT_ID?: string; // default chat for acknowledgements when the request names none; unset means 400 Bad Request
+  AGY_ACK_CHAT_ID?: string; // chats acknowledgements may go to, comma-separated; the first is the default. Unset means none are allowed
   QSTASH_TOKEN?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
@@ -33,6 +33,32 @@ export interface Env {
 
 /** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
 export const AGY_ACK_SECRET_HEADER = 'x-agy-ack-secret';
+
+/** Chats the acknowledgement route may post to (AGY_ACK_CHAT_ID, comma-separated). Least privilege: a leaked secret can't reach other chats. */
+export function allowedAckChats(raw: string | undefined): string[] {
+  return (raw ?? '').split(',').map((c) => c.trim()).filter(Boolean);
+}
+
+/** At most one rejected-acknowledgement log line per minute per isolate, with a count of the ones held back. */
+export const ACK_REJECT_LOG_INTERVAL_MS = 60_000;
+let ackRejectLastLoggedAt = -Infinity;
+let ackRejectsSuppressed = 0;
+export function logAckRejection(reason: string, now: number = Date.now()): boolean {
+  if (now - ackRejectLastLoggedAt < ACK_REJECT_LOG_INTERVAL_MS) {
+    ackRejectsSuppressed += 1;
+    return false;
+  }
+  const held = ackRejectsSuppressed;
+  ackRejectLastLoggedAt = now;
+  ackRejectsSuppressed = 0;
+  console.error(`[Worker] AGY acknowledgement rejected: ${reason}${held ? ` (${held} more rejected in the last minute, not logged)` : ''}`);
+  return true;
+}
+/** Test hook: forget the log limiter's state. */
+export function resetAckRejectionLog(): void {
+  ackRejectLastLoggedAt = -Infinity;
+  ackRejectsSuppressed = 0;
+}
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -82,16 +108,23 @@ export default {
     // API endpoint for AGY session to acknowledge instructions or send system receipts
     if (url.pathname === '/api/telegram/acknowledge' && request.method === 'POST') {
       if (!isValidSharedSecret(request.headers.get(AGY_ACK_SECRET_HEADER), env.AGY_ACK_SECRET)) {
-        console.error(`[Worker] AGY acknowledgement rejected: ${AGY_ACK_SECRET_HEADER} header missing or wrong, or AGY_ACK_SECRET is not set (401 Unauthorized, fail closed)`);
+        logAckRejection(`${AGY_ACK_SECRET_HEADER} header missing or wrong, or AGY_ACK_SECRET is not set (401 Unauthorized, fail closed)`);
         return new Response(JSON.stringify({ ok: false, error: '401 Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
       }
       try {
         const body = await request.json() as any;
         const { chatId: requestedChatId, taskNumber, summary, action = 'In Progress' } = body ?? {};
-        const chatId = requestedChatId || env.AGY_ACK_CHAT_ID;
+        const allowedChats = allowedAckChats(env.AGY_ACK_CHAT_ID);
+        const chatId = requestedChatId !== undefined && requestedChatId !== null && String(requestedChatId).trim() !== ''
+          ? String(requestedChatId).trim()
+          : allowedChats[0];
         if (!chatId) {
-          console.error('[Worker] AGY acknowledgement rejected: no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
+          logAckRejection('no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
           return new Response(JSON.stringify({ ok: false, error: '400 Bad Request' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (!allowedChats.includes(chatId)) {
+          logAckRejection('the requested chat is not in AGY_ACK_CHAT_ID (403 Forbidden)');
+          return new Response(JSON.stringify({ ok: false, error: '403 Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
         }
         const messaging = env.TELEGRAM_BOT_TOKEN 
           ? new TelegramMessagingAdapter({ botToken: env.TELEGRAM_BOT_TOKEN }) 
