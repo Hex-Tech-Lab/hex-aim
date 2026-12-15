@@ -198,7 +198,7 @@ export class InMemoryStorageAdapter implements IStoragePort {
     return entry;
   }
 
-  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<QStashDeliveryClaim> {
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<QStashDeliveryClaim> {
     this.sweepExpiredDeliveries(Date.now());
     const existing = this.liveDelivery(messageId);
     if (existing) return { claimed: false, state: existing.state };
@@ -206,20 +206,19 @@ export class InMemoryStorageAdapter implements IStoragePort {
     return { claimed: true };
   }
 
-  /** With an owner, acts only while that attempt still holds a live pending claim. */
-  private holdsDelivery(messageId: string, owner?: string): boolean {
-    if (owner === undefined) return true;
+  /** True only while that attempt still holds a live pending claim. */
+  private holdsDelivery(messageId: string, owner: string): boolean {
     const entry = this.qstashDeliveries.get(messageId);
     return !!entry && entry.expiresAt > Date.now() && entry.state === 'pending' && entry.owner === owner;
   }
 
-  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<boolean> {
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<boolean> {
     if (!this.holdsDelivery(messageId, owner)) return false;
     this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
     return true;
   }
 
-  public async releaseQStashDelivery(messageId: string, owner?: string): Promise<boolean> {
+  public async releaseQStashDelivery(messageId: string, owner: string): Promise<boolean> {
     if (!this.holdsDelivery(messageId, owner)) return false;
     this.qstashDeliveries.delete(messageId);
     return true;

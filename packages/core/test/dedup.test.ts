@@ -46,11 +46,12 @@ class MockStorage implements IStoragePort {
     this.qstashDeliveries.set(messageId, 'pending');
     return { claimed: true };
   }
-  async completeQStashDelivery(messageId: string): Promise<void> {
+  async completeQStashDelivery(messageId: string): Promise<boolean> {
     this.qstashDeliveries.set(messageId, 'done');
+    return true;
   }
-  async releaseQStashDelivery(messageId: string): Promise<void> {
-    this.qstashDeliveries.delete(messageId);
+  async releaseQStashDelivery(messageId: string): Promise<boolean> {
+    return this.qstashDeliveries.delete(messageId);
   }
 }
 

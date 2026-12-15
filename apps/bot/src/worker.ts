@@ -39,6 +39,18 @@ export const AGY_ACK_SECRET_HEADER = 'x-agy-ack-secret';
 
 /** Shortest lease on an in-flight QStash claim; a shorter one could expire while the job still awaits I/O. */
 export const QSTASH_MIN_PENDING_TTL_SECONDS = 60;
+/**
+ * Longest lease. With QStash's default 3 retries (about 12 s, 2.5 min and 30 min after the first try, so the last
+ * one lands about 33 min in), a crashed attempt's lease must end before the last retry, or every retry gets 409.
+ */
+export const QSTASH_MAX_PENDING_TTL_SECONDS = 1800;
+
+/** A raw override from the Worker binding or process.env: undefined if unset, NaN if not a whole number. */
+function rawSecondsOverride(env: Record<string, unknown>, name: string): number | undefined {
+  const raw = typeof env[name] === 'string' ? (env[name] as string) : process.env[name];
+  if (raw === undefined) return undefined;
+  return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
+}
 
 /** Chats the acknowledgement route may post to (AGY_ACK_CHAT_ID, comma-separated). Least privilege: a leaked secret can't reach other chats. */
 export function allowedAckChats(raw: string | undefined): string[] {
@@ -717,10 +729,8 @@ export default {
         // The TTL comes only from the settings registry. A missing or invalid value fails loudly.
         // SettingsManager falls back to the default when an env value is not a number, so the raw
         // QSTASH_REPLAY_TTL_SECONDS is checked here too: a typo must not silently become 86400.
-        const rawReplayTtl = process.env.QSTASH_REPLAY_TTL_SECONDS;
-        const replayTtlSeconds = rawReplayTtl !== undefined && !/^\d+$/.test(rawReplayTtl.trim())
-          ? Number.NaN
-          : settings.get<number>('qstash.replay.ttl_seconds');
+        const replayTtlSeconds = rawSecondsOverride(env as unknown as Record<string, unknown>, 'QSTASH_REPLAY_TTL_SECONDS')
+          ?? settings.get<number>('qstash.replay.ttl_seconds');
         if (typeof replayTtlSeconds !== 'number' || !Number.isInteger(replayTtlSeconds) || replayTtlSeconds <= 0) {
           console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.ttl_seconds must be a positive integer, got ${String(replayTtlSeconds)}; 500 Internal Server Error`);
           return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
@@ -731,12 +741,10 @@ export default {
 
         // Lease on a delivery still in flight. A crash leaves the claim pending, so this must end inside QStash's
         // retry window, or every retry gets 409 and the job is lost. Same strict check as the TTL above.
-        const rawPendingTtl = process.env.QSTASH_REPLAY_PENDING_TTL_SECONDS;
-        const pendingTtlSeconds = rawPendingTtl !== undefined && !/^\d+$/.test(rawPendingTtl.trim())
-          ? Number.NaN
-          : settings.get<number>('qstash.replay.pending_ttl_seconds');
-        if (typeof pendingTtlSeconds !== 'number' || !Number.isInteger(pendingTtlSeconds) || pendingTtlSeconds < QSTASH_MIN_PENDING_TTL_SECONDS || pendingTtlSeconds > replayTtlSeconds) {
-          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.pending_ttl_seconds must be a whole number from ${QSTASH_MIN_PENDING_TTL_SECONDS} up to qstash.replay.ttl_seconds, got ${String(pendingTtlSeconds)}; 500 Internal Server Error`);
+        const pendingTtlSeconds = rawSecondsOverride(env as unknown as Record<string, unknown>, 'QSTASH_REPLAY_PENDING_TTL_SECONDS')
+          ?? settings.get<number>('qstash.replay.pending_ttl_seconds');
+        if (typeof pendingTtlSeconds !== 'number' || !Number.isInteger(pendingTtlSeconds) || pendingTtlSeconds < QSTASH_MIN_PENDING_TTL_SECONDS || pendingTtlSeconds > Math.min(QSTASH_MAX_PENDING_TTL_SECONDS, replayTtlSeconds)) {
+          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.pending_ttl_seconds must be a whole number from ${QSTASH_MIN_PENDING_TTL_SECONDS} to ${QSTASH_MAX_PENDING_TTL_SECONDS}, and no more than qstash.replay.ttl_seconds; got ${String(pendingTtlSeconds)}; 500 Internal Server Error`);
           return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },

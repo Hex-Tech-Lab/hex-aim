@@ -113,8 +113,9 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
 }
 
 /**
- * Optional hooks for the caller. onSideEffectsStart runs once, just before the job's first write or message,
- * so a caller can tell a failure that changed nothing (safe to retry) from one that left partial results.
+ * Optional hooks for the caller. onSideEffectsStart runs once, after the job's idempotent writes (canonical master
+ * and the assessment record, both safe to repeat) and before the first write or message that a retry would repeat.
+ * A caller can then tell a failure that is safe to retry from one that left partial results.
  */
 export interface ProcessAssessmentHooks {
   onSideEffectsStart?: () => void;
@@ -216,9 +217,6 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload, ho
     }
   );
 
-  // Everything above only reads. From here on the job writes and sends, so a retry would repeat it.
-  hooks?.onSideEffectsStart?.();
-
   if (isNewMaster && storage.saveCanonicalMaster) {
     await storage.saveCanonicalMaster(master);
     console.log(`[processAssessment] Registered new Canonical Master: ${master.id} with ${master.schemaQuestions.length} question schemas`);
@@ -227,6 +225,10 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload, ho
   }
 
   await storage.saveAssessment(submission);
+
+  // Everything above only reads or makes idempotent writes (keyed overwrites; a repeated assessment is merged),
+  // so a failure up to here is safe to retry. From here on the job appends and sends, so a retry would repeat it.
+  hooks?.onSideEffectsStart?.();
 
   // 4. Update Cognitive Gap Ledger
   let targetGaps: CognitiveGap[] = [];

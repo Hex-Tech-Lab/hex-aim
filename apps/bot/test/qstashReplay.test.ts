@@ -273,13 +273,27 @@ describe('QStash claim ownership and minimum lease', () => {
     expect(await store.claimQStashDelivery('m1', 600, 'C')).toEqual({ claimed: false, state: 'done' });
   });
 
-  it('in memory: the owner can release its own claim, and calls without an owner still work', async () => {
+  it('in memory: the owner can release its own claim, after which a new attempt can claim and finish it', async () => {
     const store = new InMemoryStorageAdapter();
     await store.claimQStashDelivery('m2', 600, 'A');
     expect(await store.releaseQStashDelivery('m2', 'A')).toBe(true);
-    expect(await store.claimQStashDelivery('m2', 600)).toEqual({ claimed: true });
-    expect(await store.completeQStashDelivery('m2', 86400)).toBe(true);
-    expect(await store.claimQStashDelivery('m2', 600)).toEqual({ claimed: false, state: 'done' });
+    expect(await store.claimQStashDelivery('m2', 600, 'B')).toEqual({ claimed: true });
+    expect(await store.completeQStashDelivery('m2', 86400, 'B')).toBe(true);
+    expect(await store.claimQStashDelivery('m2', 600, 'C')).toEqual({ claimed: false, state: 'done' });
+  });
+
+  it('a pending lease past the last QStash retry (over 1800 s) fails with 500 and does not process', async () => {
+    settings.set('qstash.replay.pending_ttl_seconds', 3600);
+    const res = await worker.fetch(deliver('msg_long_lease'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(500);
+    expect(processJobMock).not.toHaveBeenCalled();
+  });
+
+  it('reads the lease override from the Worker binding, not only process.env', async () => {
+    const res = await worker.fetch(deliver('msg_binding_lease'), { ...QSTASH_ENV, QSTASH_REPLAY_PENDING_TTL_SECONDS: '30' }, {} as any);
+    expect(res.status).toBe(500);
+    const ok = await worker.fetch(deliver('msg_binding_lease_ok'), { ...QSTASH_ENV, QSTASH_REPLAY_PENDING_TTL_SECONDS: '900' }, {} as any);
+    expect(ok.status).toBe(200);
   });
 
   it('Redis: claim stores the owner, and complete and release are compare-and-set scripts on that value', async () => {
