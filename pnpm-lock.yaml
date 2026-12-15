@@ -23,6 +23,9 @@ importers:
       '@hex-aim/types':
         specifier: workspace:*
         version: link:../../packages/types
+      '@upstash/qstash':
+        specifier: ^2.11.0
+        version: 2.12.1
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20241022.0

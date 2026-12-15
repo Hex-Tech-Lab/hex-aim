@@ -38,6 +38,21 @@ class MockStorage implements IStoragePort {
   async getSeenFileMetadata(guardianId: string, hash: string): Promise<any> {
     return this.seenFiles.get(`${guardianId}:${hash}`) || null;
   }
+  readonly atomicClaims = true;
+  private qstashDeliveries = new Map<string, 'pending' | 'done'>();
+  async claimQStashDelivery(messageId: string): Promise<{ claimed: true } | { claimed: false; state: 'pending' | 'done' }> {
+    const existing = this.qstashDeliveries.get(messageId);
+    if (existing) return { claimed: false, state: existing };
+    this.qstashDeliveries.set(messageId, 'pending');
+    return { claimed: true };
+  }
+  async completeQStashDelivery(messageId: string): Promise<boolean> {
+    this.qstashDeliveries.set(messageId, 'done');
+    return true;
+  }
+  async releaseQStashDelivery(messageId: string): Promise<boolean> {
+    return this.qstashDeliveries.delete(messageId);
+  }
 }
 
 describe('IntakeDeduplicator', () => {
