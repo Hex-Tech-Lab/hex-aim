@@ -590,12 +590,16 @@ const handler = {
                 }
 
                 let batchImages: string[] = [resolvedImageUrl];
+                let batchFileIds: string[] = [fileUniqueId];
                 if (storage.getIntakeBatchItems) {
                   const items = await storage.getIntakeBatchItems(activeBatchKey);
                   if (items && items.length > 0) {
                     batchImages = items.map(it => it.url);
+                    batchFileIds = items.map(it => it.fileUniqueId);
                   }
                 }
+                // Taken after the batch snapshot: every page in it was recorded by the intake gate before now.
+                const uploadsRecordedBefore = new Date().toISOString();
 
                 if (storage.clearIntakeBatch) {
                   await storage.clearIntakeBatch(activeBatchKey);
@@ -624,6 +628,8 @@ const handler = {
                       chatId,
                       guardianId,
                       imageUrls: chunk,
+                      fileUniqueIds: batchFileIds.slice(i, i + chunkSize),
+                      uploadsRecordedBefore,
                       schoolId: defaultSchool,
                       chunkIndex: Math.floor(i / chunkSize) + 1,
                       totalChunks,
@@ -634,6 +640,8 @@ const handler = {
                     chatId,
                     guardianId,
                     imageUrls: batchImages,
+                    fileUniqueIds: batchFileIds,
+                    uploadsRecordedBefore,
                     schoolId: defaultSchool,
                   });
                 } else {
@@ -642,6 +650,8 @@ const handler = {
                     guardianId,
                     chatId,
                     imageUrls: batchImages,
+                    fileUniqueIds: batchFileIds,
+                    uploadsRecordedBefore,
                     subjectId: defaultSubject,
                     yearGroup: defaultYearGroup,
                     termWeek: defaultTermWeek,

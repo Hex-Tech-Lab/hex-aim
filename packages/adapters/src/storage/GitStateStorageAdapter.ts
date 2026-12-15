@@ -176,6 +176,20 @@ export class GitStateStorageAdapter implements IStoragePort {
     return this.readJson<{ filename?: string; sprintId?: string; timestamp: string }>('seen_files', `${guardianId}_${hash}`);
   }
 
+  /** Same contract as the Redis adapter. Not atomic across instances, like the rest of the git-state fallback. */
+  public async forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> {
+    const id = `${guardianId}_${hash}`;
+    const meta = this.readJson<{ timestamp: string }>('seen_files', id);
+    if (!meta) return false;
+    if (recordedNotAfter && !(meta.timestamp <= recordedNotAfter)) return false;
+    try {
+      fs.unlinkSync(this.filePath('seen_files', id));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // QStash replay guard. The git-state fallback has no atomic set-if-not-exists, so the claim is
   // process-local (same instance only). Expiry follows the TTL passed in, as in the Redis adapter.
   /** Not atomic across instances. The job route returns 503 Service Unavailable instead of processing. */

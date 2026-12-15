@@ -164,6 +164,14 @@ export class InMemoryStorageAdapter implements IStoragePort {
     this.seenFiles.set(`${guardianId}:${hash}`, { ...metadata });
   }
 
+  public async forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> {
+    const key = `${guardianId}:${hash}`;
+    const meta = this.seenFiles.get(key);
+    if (!meta) return false;
+    if (recordedNotAfter && !(meta.timestamp <= recordedNotAfter)) return false;
+    return this.seenFiles.delete(key);
+  }
+
   public async getSeenFileMetadata(
     guardianId: string,
     hash: string
