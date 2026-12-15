@@ -284,6 +284,9 @@ export interface LmsSnapshot {
   records: LmsRecord[];
 }
 
+/** Result of claiming a QStash delivery. 'pending' = first attempt in flight; 'done' = first attempt succeeded. */
+export type QStashDeliveryClaim = { claimed: true } | { claimed: false; state: 'pending' | 'done' };
+
 export interface IStoragePort {
   getStudent(id: string): Promise<Student | null>;
   saveStudent(student: Student): Promise<void>;
@@ -318,6 +321,14 @@ export interface IStoragePort {
   hasSeenFileHash(guardianId: string, hash: string): Promise<boolean>;
   recordFileHash(guardianId: string, hash: string, metadata: { filename?: string; sprintId?: string; timestamp: string }, ttlSeconds?: number): Promise<void>;
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
+
+  // QStash replay guard. Keyed on the Upstash-Message-Id header (same id on every retry of one message).
+  // claim is atomic (set-if-not-exists with TTL); complete marks success; release frees the claim after a failure.
+  // atomicClaims is true only when claims are atomic and shared by every instance. The job route refuses to run without it.
+  readonly atomicClaims: boolean;
+  claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim>;
+  completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void>;
+  releaseQStashDelivery(messageId: string): Promise<void>;
 
   // Multi-Image Album / Batch Buffer Methods
   addIntakeBatchItem?(batchId: string, item: { url: string; fileUniqueId: string; messageId?: number }): Promise<void>;

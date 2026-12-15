@@ -3,6 +3,7 @@ import { dedupeAssessments } from '@hex-aim/core';
 import type {
   LmsSnapshot,
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -199,6 +200,30 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
       { nx: true, ex: ttlSeconds }
     );
     return res !== null;
+  }
+
+  /**
+   * QStash replay guard. SET ... NX EX claims the Upstash-Message-Id atomically (same pattern as
+   * recordFileHashAtomic). When the claim already exists, reads its state so the caller can tell a
+   * finished delivery (duplicate) from one still in flight.
+   */
+  /** Redis SET NX is atomic and shared by every instance. */
+  public readonly atomicClaims = true;
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    const res = await this.redis.set(key, 'pending', { nx: true, ex: ttlSeconds });
+    if (res !== null) return { claimed: true };
+    const state = await this.redis.get<string>(key);
+    return { claimed: false, state: state === 'done' ? 'done' : 'pending' };
+  }
+
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void> {
+    await this.redis.set(this.k(`qstash_delivery:${messageId}`), 'done', { ex: ttlSeconds });
+  }
+
+  public async releaseQStashDelivery(messageId: string): Promise<void> {
+    await this.redis.del(this.k(`qstash_delivery:${messageId}`));
   }
 
   public async recordFileHash(

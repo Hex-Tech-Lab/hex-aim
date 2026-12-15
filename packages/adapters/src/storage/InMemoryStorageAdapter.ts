@@ -1,5 +1,6 @@
 import type {
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -167,6 +168,50 @@ export class InMemoryStorageAdapter implements IStoragePort {
     hash: string
   ): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null> {
     return this.seenFiles.get(`${guardianId}:${hash}`) || null;
+  }
+
+  // QStash replay guard (process-local; mirrors the Redis NX + EX semantics, including expiry).
+  // Atomic within one process only: a Worker runs many isolates, so these claims are not shared.
+  // atomicClaims is therefore false unless the caller opts in (StorageFactory does so only when the
+  // in-memory store was asked for by name, as tests and local dev do). The silent fallback used when
+  // Redis is not configured stays false, so the job route answers 503 instead of trusting local claims.
+  public readonly atomicClaims: boolean;
+  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number }>();
+
+  constructor(options: { atomicClaims?: boolean } = {}) {
+    this.atomicClaims = options.atomicClaims === true;
+  }
+
+  /** Drops every expired delivery claim, so finished message ids do not accumulate for the life of the process. */
+  private sweepExpiredDeliveries(now: number): void {
+    for (const [id, entry] of this.qstashDeliveries) {
+      if (entry.expiresAt <= now) this.qstashDeliveries.delete(id);
+    }
+  }
+
+  private liveDelivery(messageId: string): { state: 'pending' | 'done'; expiresAt: number } | undefined {
+    const entry = this.qstashDeliveries.get(messageId);
+    if (entry && entry.expiresAt <= Date.now()) {
+      this.qstashDeliveries.delete(messageId);
+      return undefined;
+    }
+    return entry;
+  }
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
+    this.sweepExpiredDeliveries(Date.now());
+    const existing = this.liveDelivery(messageId);
+    if (existing) return { claimed: false, state: existing.state };
+    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000 });
+    return { claimed: true };
+  }
+
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void> {
+    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+  }
+
+  public async releaseQStashDelivery(messageId: string): Promise<void> {
+    this.qstashDeliveries.delete(messageId);
   }
 
   private intakeBatches = new Map<string, Array<{ url: string; fileUniqueId: string; messageId?: number }>>();
