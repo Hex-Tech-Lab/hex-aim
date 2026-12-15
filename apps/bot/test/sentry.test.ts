@@ -132,6 +132,28 @@ describe('Sentry reporting for aim-bot-worker', () => {
     expect(scrubLogText(' [Maya_B] page 2')).toBe('[redacted]');
   });
 
+  it('scrubs the bot token and query from streamed spans, which beforeSendTransaction never sees', () => {
+    const options = sentryOptions({ SENTRY_DSN: TEST_DSN });
+    expect(options.traceLifecycle).toBe('stream');
+    const span = options.beforeSendSpan!({
+      trace_id: '1'.repeat(32),
+      span_id: '2'.repeat(16),
+      name: 'POST https://api.telegram.org/bot123456:AAH-secret_X/sendMessage',
+      start_timestamp: 1,
+      end_timestamp: 2,
+      status: 'ok',
+      is_segment: false,
+      attributes: {
+        'url.full': 'https://api.telegram.org/bot123456:AAH-secret_X/sendMessage?chat_id=42',
+        'url.query': 'chat_id=42',
+      },
+    });
+    expect(String(span.attributes['url.full'])).not.toContain('AAH-secret');
+    expect(String(span.attributes['url.full'])).toContain('/sendMessage');
+    expect(span.attributes['url.query']).toBeUndefined();
+    expect(span.name).not.toContain('AAH-secret');
+  });
+
   it('does not trace public health checks', () => {
     const sampler = sentryOptions({ SENTRY_DSN: TEST_DSN }).tracesSampler!;
     expect(sampler({ name: 'GET /health' } as any)).toBe(0);

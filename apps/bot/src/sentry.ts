@@ -61,6 +61,18 @@ export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | n
   return { ...crumb, data, message: crumb.message === undefined ? undefined : String(scrubUrl(crumb.message)) };
 }
 
+type StreamedSpan = Parameters<NonNullable<Sentry.CloudflareOptions['beforeSendSpan']>>[0];
+
+/**
+ * Streamed spans (the SDK default, traceLifecycle 'stream') never pass through beforeSendTransaction,
+ * so each span's URL attributes and name are scrubbed here instead.
+ */
+export function scrubStreamedSpan(span: StreamedSpan): StreamedSpan {
+  scrubUrlFields(span.attributes as AnyRecord | undefined);
+  span.name = String(scrubUrl(span.name));
+  return span;
+}
+
 /** Applied to every error, message and transaction event before it is sent. */
 export function scrubEvent<E extends Sentry.Event>(event: E): E {
   const consoleArgs = (event.extra as AnyRecord | undefined)?.arguments;
@@ -136,6 +148,9 @@ export function sentryOptions(env: SentryEnv): Sentry.CloudflareOptions {
     beforeSend: (event) => scrubEvent(event),
     beforeSendTransaction: (event) => scrubEvent(event),
     beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb),
+    // Pinned to streamed spans, the SDK default, so beforeSendSpan below is the span scrubber that runs.
+    traceLifecycle: 'stream',
+    beforeSendSpan: scrubStreamedSpan,
     // Full tracing, as the ADR proposes: the bot's traffic is low, and a trace links each error to its request.
     // Health checks are public and carry nothing worth tracing, so they are not traced.
     tracesSampler: (ctx) => (/\/health\b/.test(ctx.name ?? '') ? 0 : 1.0),
