@@ -1,4 +1,6 @@
+import * as Sentry from '@sentry/cloudflare';
 import { redisKey } from '@hex-aim/core';
+import { sentryOptions } from './sentry.js';
 import { MessagingFactory, QueueFactory, StorageFactory, TelegramMessagingAdapter } from '@hex-aim/adapters';
 import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
 import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessmentPayload } from './jobs/processAssessment.js';
@@ -32,6 +34,9 @@ export interface Env {
   OPENROUTER_VISION_MODEL?: string;
   DUB_API_KEY?: string;
   DUB_DOMAIN?: string;
+  SENTRY_DSN?: string;
+  SENTRY_ENVIRONMENT?: string;
+  CF_VERSION_METADATA?: { id?: string };
 }
 
 /** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
@@ -78,7 +83,7 @@ export function resetAckRejectionLog(): void {
   ackRejectsSuppressed = 0;
 }
 
-export default {
+const handler = {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
@@ -159,6 +164,7 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err: any) {
+        console.error('[Worker] Acknowledge route error:', err);
         return new Response(JSON.stringify({ ok: false, error: err?.message || String(err) }), {
           status: 500,
           headers: { 'Content-Type': 'application/json' },
@@ -663,15 +669,22 @@ export default {
                 // Guaranteed lock release: ensures subsequent batches are never deadlocked
                 const redisStorage = storage as any;
                 if (redisStorage.redis) {
-                  await redisStorage.redis.del(redisKey(`seen_files:intake_active_seen:${chatId}`)).catch(() => {});
+                  await redisStorage.redis.del(redisKey(`seen_files:intake_active_seen:${chatId}`)).catch((lockErr: unknown) => {
+                    console.warn('[Worker] Batch lock release failed:', lockErr);
+                  });
                 }
               }
             };
 
+            // The batch's own catch can still throw (its Telegram reply may fail): log that too,
+            // so it is reported, and never leave the run unawaited outside a Worker.
+            const batchRun = runUnifiedBatch().catch((runErr: unknown) => {
+              console.error('[Worker] Batch run failed after its own error handling:', runErr);
+            });
             if (_ctx && typeof _ctx.waitUntil === 'function') {
-              _ctx.waitUntil(runUnifiedBatch());
+              _ctx.waitUntil(batchRun);
             } else {
-              runUnifiedBatch();
+              await batchRun;
             }
 
             return new Response(JSON.stringify({ ok: true, queued: true, batchLeader: true, messageId: jobId }), {
@@ -841,4 +854,7 @@ export default {
 
     return new Response('Not Found', { status: 404 });
   },
-};
+} satisfies ExportedHandler<Env>;
+
+// Every uncaught error in fetch, and every console.warn/error from a caught failure, goes to Sentry.
+export default Sentry.withSentry((env: Env) => sentryOptions(env), handler);
