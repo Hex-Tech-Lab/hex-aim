@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import worker from '../src/worker.js';
-import { StorageFactory, InMemoryStorageAdapter } from '@hex-aim/adapters';
+import { StorageFactory, InMemoryStorageAdapter, UpstashRedisStorageAdapter } from '@hex-aim/adapters';
 import { SettingsManager, DEFAULT_AIM_REGISTRY } from '@hex-aim/core';
 
 // Replay guard on /jobs/process-assessment. The SDK Receiver is mocked so only this signature verifies.
@@ -230,5 +230,93 @@ describe('InMemoryStorageAdapter QStash claims', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('QStash claim ownership and minimum lease', () => {
+  const settings = SettingsManager.getInstance();
+
+  beforeEach(() => {
+    StorageFactory.reset();
+    StorageFactory.getStorage('memory');
+    settings.set('AIM_WORKER_URL', WORKER_URL);
+    processJobMock.mockReset();
+    processJobMock.mockResolvedValue({ sprintId: 'sprint_1', guideId: 'guide_1' });
+  });
+
+  afterEach(() => {
+    settings.set('qstash.replay.pending_ttl_seconds', DEFAULT_AIM_REGISTRY['qstash.replay.pending_ttl_seconds']);
+    vi.useRealTimers();
+  });
+
+  it('a pending lease shorter than 60 seconds fails loudly with 500 and does not process', async () => {
+    settings.set('qstash.replay.pending_ttl_seconds', 1);
+    const res = await worker.fetch(deliver('msg_short_lease'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(500);
+    expect(processJobMock).not.toHaveBeenCalled();
+  });
+
+  it('in memory: a slow attempt whose lease ended can neither mark done nor free the next attempt\'s claim', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    const store = new InMemoryStorageAdapter();
+    expect(await store.claimQStashDelivery('m1', 600, 'A')).toEqual({ claimed: true });
+
+    vi.setSystemTime(new Date(Date.parse('2026-12-15T10:00:00Z') + 601 * 1000));
+    expect(await store.claimQStashDelivery('m1', 600, 'B')).toEqual({ claimed: true });
+
+    expect(await store.completeQStashDelivery('m1', 86400, 'A')).toBe(false);
+    expect(await store.releaseQStashDelivery('m1', 'A')).toBe(false);
+    expect(await store.claimQStashDelivery('m1', 600, 'C')).toEqual({ claimed: false, state: 'pending' });
+
+    expect(await store.completeQStashDelivery('m1', 86400, 'B')).toBe(true);
+    expect(await store.claimQStashDelivery('m1', 600, 'C')).toEqual({ claimed: false, state: 'done' });
+  });
+
+  it('in memory: the owner can release its own claim, and calls without an owner still work', async () => {
+    const store = new InMemoryStorageAdapter();
+    await store.claimQStashDelivery('m2', 600, 'A');
+    expect(await store.releaseQStashDelivery('m2', 'A')).toBe(true);
+    expect(await store.claimQStashDelivery('m2', 600)).toEqual({ claimed: true });
+    expect(await store.completeQStashDelivery('m2', 86400)).toBe(true);
+    expect(await store.claimQStashDelivery('m2', 600)).toEqual({ claimed: false, state: 'done' });
+  });
+
+  it('Redis: claim stores the owner, and complete and release are compare-and-set scripts on that value', async () => {
+    const store = new UpstashRedisStorageAdapter({ url: 'https://redis.invalid', token: 't', prefix: 'p:' });
+    const fake = {
+      set: vi.fn().mockResolvedValue('OK'),
+      get: vi.fn(),
+      del: vi.fn(),
+      eval: vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(0),
+    };
+    (store as any).redis = fake;
+
+    expect(await store.claimQStashDelivery('m3', 600, 'A')).toEqual({ claimed: true });
+    expect(fake.set).toHaveBeenCalledWith('p:qstash_delivery:m3', 'pending:A', { nx: true, ex: 600 });
+
+    expect(await store.completeQStashDelivery('m3', 86400, 'A')).toBe(true);
+    const [completeScript, completeKeys, completeArgs] = fake.eval.mock.calls[0];
+    expect(completeScript).toContain("redis.call('GET', KEYS[1]) == ARGV[1]");
+    expect(completeScript).toContain("'done', 'EX', ARGV[2]");
+    expect(completeKeys).toEqual(['p:qstash_delivery:m3']);
+    expect(completeArgs).toEqual(['pending:A', '86400']);
+
+    expect(await store.releaseQStashDelivery('m3', 'A')).toBe(false);
+    const [releaseScript, , releaseArgs] = fake.eval.mock.calls[1];
+    expect(releaseScript).toContain("redis.call('DEL', KEYS[1])");
+    expect(releaseArgs).toEqual(['pending:A']);
+    expect(fake.del).not.toHaveBeenCalled();
+  });
+
+  it('the route passes one owner token to claim and complete', async () => {
+    const store = StorageFactory.getStorage('memory');
+    const claimSpy = vi.spyOn(store, 'claimQStashDelivery');
+    const completeSpy = vi.spyOn(store, 'completeQStashDelivery');
+    const res = await worker.fetch(deliver('msg_owner'), QSTASH_ENV, {} as any);
+    expect(res.status).toBe(200);
+    const owner = claimSpy.mock.calls[0][2];
+    expect(typeof owner).toBe('string');
+    expect(completeSpy.mock.calls[0][2]).toBe(owner);
   });
 });

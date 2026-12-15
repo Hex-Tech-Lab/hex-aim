@@ -37,6 +37,9 @@ export interface Env {
 /** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
 export const AGY_ACK_SECRET_HEADER = 'x-agy-ack-secret';
 
+/** Shortest lease on an in-flight QStash claim; a shorter one could expire while the job still awaits I/O. */
+export const QSTASH_MIN_PENDING_TTL_SECONDS = 60;
+
 /** Chats the acknowledgement route may post to (AGY_ACK_CHAT_ID, comma-separated). Least privilege: a leaked secret can't reach other chats. */
 export function allowedAckChats(raw: string | undefined): string[] {
   return (raw ?? '').split(',').map((c) => c.trim()).filter(Boolean);
@@ -680,6 +683,8 @@ export default {
       // Set by the job just before its first write or message. A failure after that point is not retried.
       let sideEffectsStarted = false;
       let replayTtlForCatch = 0;
+      // Ties the claim to this attempt, so a slow attempt can't mark done or free a later attempt's claim.
+      const claimOwner = crypto.randomUUID();
       try {
         // Verify the QStash signature over the raw body before any parsing. Fail closed.
         const rawBody = await request.text();
@@ -730,8 +735,8 @@ export default {
         const pendingTtlSeconds = rawPendingTtl !== undefined && !/^\d+$/.test(rawPendingTtl.trim())
           ? Number.NaN
           : settings.get<number>('qstash.replay.pending_ttl_seconds');
-        if (typeof pendingTtlSeconds !== 'number' || !Number.isInteger(pendingTtlSeconds) || pendingTtlSeconds <= 0 || pendingTtlSeconds > replayTtlSeconds) {
-          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.pending_ttl_seconds must be a positive integer no larger than qstash.replay.ttl_seconds, got ${String(pendingTtlSeconds)}; 500 Internal Server Error`);
+        if (typeof pendingTtlSeconds !== 'number' || !Number.isInteger(pendingTtlSeconds) || pendingTtlSeconds < QSTASH_MIN_PENDING_TTL_SECONDS || pendingTtlSeconds > replayTtlSeconds) {
+          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.pending_ttl_seconds must be a whole number from ${QSTASH_MIN_PENDING_TTL_SECONDS} up to qstash.replay.ttl_seconds, got ${String(pendingTtlSeconds)}; 500 Internal Server Error`);
           return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },
@@ -748,7 +753,7 @@ export default {
             headers: { 'Content-Type': 'application/json' },
           });
         }
-        const claim = await claimStorage.claimQStashDelivery(messageId, pendingTtlSeconds);
+        const claim = await claimStorage.claimQStashDelivery(messageId, pendingTtlSeconds, claimOwner);
         if (!claim.claimed) {
           if (claim.state === 'done') {
             console.warn(`[Worker] QStash duplicate delivery ${messageId} on /jobs/process-assessment: already processed, not re-run`);
@@ -774,7 +779,9 @@ export default {
 
         // The job has run. If marking it done fails, do not release the claim: a release would let a retry run it again.
         try {
-          await claimStorage.completeQStashDelivery(messageId, replayTtlSeconds);
+          if (!(await claimStorage.completeQStashDelivery(messageId, replayTtlSeconds, claimOwner))) {
+            console.warn(`[Worker] QStash delivery ${messageId}: this attempt's lease ended before it finished, so its claim was not marked done`);
+          }
         } catch (completeErr) {
           console.error(`[Worker] QStash replay guard could not mark ${messageId} done; later deliveries get 409 Conflict until its lease ends:`, completeErr);
         }
@@ -788,7 +795,7 @@ export default {
         // messages, so keep the claim as done and tell QStash not to retry: the message goes to the DLQ for review.
         if (claimedMessageId !== null && claimStorage !== null && sideEffectsStarted) {
           try {
-            await claimStorage.completeQStashDelivery(claimedMessageId, replayTtlForCatch);
+            await claimStorage.completeQStashDelivery(claimedMessageId, replayTtlForCatch, claimOwner);
           } catch (completeErr) {
             console.error(`[Worker] QStash replay guard could not close claim ${claimedMessageId} after a partial run; later deliveries get 409 Conflict until the lease ends:`, completeErr);
           }
@@ -801,7 +808,7 @@ export default {
         // Job failed before any write or message: release the claim so QStash's retry can run the job.
         if (claimedMessageId !== null && claimStorage !== null) {
           try {
-            await claimStorage.releaseQStashDelivery(claimedMessageId);
+            await claimStorage.releaseQStashDelivery(claimedMessageId, claimOwner);
           } catch (releaseErr) {
             console.error(`[Worker] QStash replay guard could not release claim ${claimedMessageId}; retries get 409 Conflict until its lease ends:`, releaseErr);
           }

@@ -179,21 +179,32 @@ export class GitStateStorageAdapter implements IStoragePort {
   // process-local (same instance only). Expiry follows the TTL passed in, as in the Redis adapter.
   /** Not atomic across instances. The job route returns 503 Service Unavailable instead of processing. */
   public readonly atomicClaims = false;
-  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number }>();
+  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number; owner?: string }>();
 
-  public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<QStashDeliveryClaim> {
     const existing = this.qstashDeliveries.get(messageId);
     if (existing && existing.expiresAt > Date.now()) return { claimed: false, state: existing.state };
-    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000 });
+    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000, owner });
     return { claimed: true };
   }
 
-  public async completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void> {
-    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+  /** With an owner, acts only while that attempt still holds a live pending claim. */
+  private holdsDelivery(messageId: string, owner?: string): boolean {
+    if (owner === undefined) return true;
+    const entry = this.qstashDeliveries.get(messageId);
+    return !!entry && entry.expiresAt > Date.now() && entry.state === 'pending' && entry.owner === owner;
   }
 
-  public async releaseQStashDelivery(messageId: string): Promise<void> {
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
+    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+    return true;
+  }
+
+  public async releaseQStashDelivery(messageId: string, owner?: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
     this.qstashDeliveries.delete(messageId);
+    return true;
   }
 
   // Wave 14: Multi-Guardian Family Unit Methods

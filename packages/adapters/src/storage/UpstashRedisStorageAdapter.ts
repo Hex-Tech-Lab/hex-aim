@@ -21,6 +21,16 @@ export interface UpstashRedisConfig {
   prefix?: string;
 }
 
+
+/** Claim value while an attempt is in flight: 'pending', or 'pending:<owner>' when the attempt has an owner token. */
+function pendingValue(owner?: string): string {
+  return owner === undefined ? 'pending' : `pending:${owner}`;
+}
+const COMPLETE_IF_OWNER =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], 'done', 'EX', ARGV[2]) return 1 end return 0";
+const RELEASE_IF_OWNER =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
+
 export class UpstashRedisStorageAdapter implements IStoragePort {
   private redis: Redis;
   private prefix: string;
@@ -210,20 +220,34 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
   /** Redis SET NX is atomic and shared by every instance. */
   public readonly atomicClaims = true;
 
-  public async claimQStashDelivery(messageId: string, ttlSeconds: number): Promise<QStashDeliveryClaim> {
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<QStashDeliveryClaim> {
     const key = this.k(`qstash_delivery:${messageId}`);
-    const res = await this.redis.set(key, 'pending', { nx: true, ex: ttlSeconds });
+    const res = await this.redis.set(key, pendingValue(owner), { nx: true, ex: ttlSeconds });
     if (res !== null) return { claimed: true };
     const state = await this.redis.get<string>(key);
     return { claimed: false, state: state === 'done' ? 'done' : 'pending' };
   }
 
-  public async completeQStashDelivery(messageId: string, ttlSeconds: number): Promise<void> {
-    await this.redis.set(this.k(`qstash_delivery:${messageId}`), 'done', { ex: ttlSeconds });
+  /** With an owner, a Lua compare-and-set: only the attempt that still holds the claim may mark it done. */
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner?: string): Promise<boolean> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    if (owner === undefined) {
+      await this.redis.set(key, 'done', { ex: ttlSeconds });
+      return true;
+    }
+    const n = await this.redis.eval<[string, string], number>(COMPLETE_IF_OWNER, [key], [pendingValue(owner), String(ttlSeconds)]);
+    return Number(n) === 1;
   }
 
-  public async releaseQStashDelivery(messageId: string): Promise<void> {
-    await this.redis.del(this.k(`qstash_delivery:${messageId}`));
+  /** With an owner, a Lua compare-and-delete: a slow attempt can't free a later attempt's claim. */
+  public async releaseQStashDelivery(messageId: string, owner?: string): Promise<boolean> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    if (owner === undefined) {
+      await this.redis.del(key);
+      return true;
+    }
+    const n = await this.redis.eval<[string], number>(RELEASE_IF_OWNER, [key], [pendingValue(owner)]);
+    return Number(n) === 1;
   }
 
   public async recordFileHash(
