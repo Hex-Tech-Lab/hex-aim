@@ -1,3 +1,4 @@
+import { dedupeAssessments } from '@hex-aim/core';
 import type {
   IStoragePort,
   QStashDeliveryClaim,
@@ -59,8 +60,8 @@ export class InMemoryStorageAdapter implements IStoragePort {
 
   public async saveAssessment(submission: AssessmentSubmission): Promise<void> {
     const list = this.assessments.get(submission.studentId) || [];
-    list.push({ ...submission });
-    this.assessments.set(submission.studentId, list);
+    // Same merge as the Redis adapter, so a retried job can't store the same test twice.
+    this.assessments.set(submission.studentId, dedupeAssessments([...list, { ...submission }]));
   }
 
   public async getStudentAssessments(studentId: string, subjectId?: string): Promise<AssessmentSubmission[]> {

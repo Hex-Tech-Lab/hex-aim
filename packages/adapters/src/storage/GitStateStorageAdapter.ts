@@ -1,3 +1,4 @@
+import { dedupeAssessments } from '@hex-aim/core';
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
@@ -94,8 +95,8 @@ export class GitStateStorageAdapter implements IStoragePort {
 
   public async saveAssessment(submission: AssessmentSubmission): Promise<void> {
     const existing = (await this.getStudentAssessments(submission.studentId)) || [];
-    existing.push(submission);
-    this.writeJson('assessments', submission.studentId, existing);
+    // Same merge as the Redis adapter, so a retried job can't store the same test twice.
+    this.writeJson('assessments', submission.studentId, dedupeAssessments([...existing, submission]));
   }
 
   public async getStudentAssessments(studentId: string, subjectId?: string): Promise<AssessmentSubmission[]> {

@@ -326,7 +326,8 @@ export interface IStoragePort {
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
 
   // QStash replay guard. Keyed on the Upstash-Message-Id header (same id on every retry of one message).
-  // claim is atomic (set-if-not-exists with TTL); complete marks success; release frees the claim after a failure.
+  // claim is atomic (set-if-not-exists with TTL); complete marks the claim done (success, or a partial run sent to the DLQ);
+  // release frees the claim after a failure that changed nothing.
   // owner ties the claim to one attempt: complete and release act only while that attempt still holds the claim,
   // and return false otherwise, so a slow attempt can't overwrite or free a later attempt's claim.
   // atomicClaims is true only when claims are atomic and shared by every instance. The job route refuses to run without it.
