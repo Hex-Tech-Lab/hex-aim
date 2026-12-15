@@ -77,8 +77,12 @@ export async function rejectUnreadableChild(
  * Forget those uploads first. A failure here is logged and never blocks the resend message.
  * uploadsRecordedBefore is when the batch was handed to this job: only records made at or before it are
  * forgotten, so a late or retried job can't erase the record of a resend that has since succeeded.
- * Payloads queued before this field existed fall back to the time the job runs.
+ * Payloads queued before this field existed carry no cutoff; nothing is forgotten for them, because the
+ * time a retry runs could be later than a resend and would erase it. Each forget is bounded by
+ * RELEASE_TIMEOUT_MS so a stalled store can't hold back the resend message.
  */
+export const RELEASE_TIMEOUT_MS = 5_000;
+
 export async function releaseRejectedUploads(
   storage: { forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> },
   guardianId: string | undefined,
@@ -86,14 +90,28 @@ export async function releaseRejectedUploads(
   uploadsRecordedBefore?: string,
 ): Promise<number> {
   if (!guardianId) return 0;
-  const cutoff = uploadsRecordedBefore ?? new Date().toISOString();
+  if (!uploadsRecordedBefore) {
+    if (fileUniqueIds.some((id) => id && id.trim())) {
+      console.warn('[UnreadableChildError] job has no upload cutoff (queued by an older version); rejected uploads stay recorded');
+    }
+    return 0;
+  }
   let released = 0;
   for (const id of fileUniqueIds) {
     if (!id || !id.trim()) continue;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      if (await storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), cutoff)) released += 1;
+      const forgotten = await Promise.race([
+        storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), uploadsRecordedBefore),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`no answer within ${RELEASE_TIMEOUT_MS} ms`)), RELEASE_TIMEOUT_MS);
+        }),
+      ]);
+      if (forgotten) released += 1;
     } catch (err) {
       console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   return released;

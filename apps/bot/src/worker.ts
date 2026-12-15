@@ -583,8 +583,6 @@ export default {
                   });
                 }
 
-                // Every page of this batch was recorded by the intake gate before this point.
-                const uploadsRecordedBefore = new Date().toISOString();
                 let batchImages: string[] = [resolvedImageUrl];
                 let batchFileIds: string[] = [fileUniqueId];
                 if (storage.getIntakeBatchItems) {
@@ -594,6 +592,8 @@ export default {
                     batchFileIds = items.map(it => it.fileUniqueId);
                   }
                 }
+                // Taken after the batch snapshot: every page in it was recorded by the intake gate before now.
+                const uploadsRecordedBefore = new Date().toISOString();
 
                 if (storage.clearIntakeBatch) {
                   await storage.clearIntakeBatch(activeBatchKey);
