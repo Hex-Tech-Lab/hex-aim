@@ -1,0 +1,21 @@
+apps/bot/test/keepalive.test.ts
+  s_99ed77941625bd::t_1671b12fa04abe 168-177
+apps/bot/src/keepalive.ts
+  s_99ed77941625bd::t_610d16547436d4 188-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9aaf8a1f376fb41e7d8d216ef326b0e3836e5c1f",
+  "prompts": {},
+  "sessions": {
+    "s_99ed77941625bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8aff6cbd-403b-4230-aada-715e0267b327",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "CCW <104952356+TechHypeXP@users.noreply.github.com>"
+    }
+  }
+}
