@@ -5,7 +5,8 @@ import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessment
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
-import { isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
+import { isValidSharedSecret, isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
+import { verifyQStashRequest, QSTASH_SIGNATURE_HEADER, QSTASH_MESSAGE_ID_HEADER } from './qstashSignature.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
@@ -18,7 +19,11 @@ export interface Env {
   VISION_PROVIDER?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
+  AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
+  AGY_ACK_CHAT_ID?: string; // chats acknowledgements may go to, comma-separated; the first is the default. Unset means none are allowed
   QSTASH_TOKEN?: string;
+  QSTASH_CURRENT_SIGNING_KEY?: string;
+  QSTASH_NEXT_SIGNING_KEY?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
@@ -27,6 +32,50 @@ export interface Env {
   OPENROUTER_VISION_MODEL?: string;
   DUB_API_KEY?: string;
   DUB_DOMAIN?: string;
+}
+
+/** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
+export const AGY_ACK_SECRET_HEADER = 'x-agy-ack-secret';
+
+/** Shortest lease on an in-flight QStash claim; a shorter one could expire while the job still awaits I/O. */
+export const QSTASH_MIN_PENDING_TTL_SECONDS = 60;
+/**
+ * Longest lease. With QStash's default 3 retries (about 12 s, 2.5 min and 30 min after the first try, so the last
+ * one lands about 33 min in), a crashed attempt's lease must end before the last retry, or every retry gets 409.
+ */
+export const QSTASH_MAX_PENDING_TTL_SECONDS = 1800;
+
+/** A raw override from the Worker binding or process.env: undefined if unset, NaN if not a whole number. */
+function rawSecondsOverride(env: Record<string, unknown>, name: string): number | undefined {
+  const raw = typeof env[name] === 'string' ? (env[name] as string) : process.env[name];
+  if (raw === undefined) return undefined;
+  return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
+}
+
+/** Chats the acknowledgement route may post to (AGY_ACK_CHAT_ID, comma-separated). Least privilege: a leaked secret can't reach other chats. */
+export function allowedAckChats(raw: string | undefined): string[] {
+  return (raw ?? '').split(',').map((c) => c.trim()).filter(Boolean);
+}
+
+/** At most one rejected-acknowledgement log line per minute per isolate, with a count of the ones held back. */
+export const ACK_REJECT_LOG_INTERVAL_MS = 60_000;
+let ackRejectLastLoggedAt = -Infinity;
+let ackRejectsSuppressed = 0;
+export function logAckRejection(reason: string, now: number = Date.now()): boolean {
+  if (now - ackRejectLastLoggedAt < ACK_REJECT_LOG_INTERVAL_MS) {
+    ackRejectsSuppressed += 1;
+    return false;
+  }
+  const held = ackRejectsSuppressed;
+  ackRejectLastLoggedAt = now;
+  ackRejectsSuppressed = 0;
+  console.error(`[Worker] AGY acknowledgement rejected: ${reason}${held ? ` (${held} more rejected in the last minute, not logged)` : ''}`);
+  return true;
+}
+/** Test hook: forget the log limiter's state. */
+export function resetAckRejectionLog(): void {
+  ackRejectLastLoggedAt = -Infinity;
+  ackRejectsSuppressed = 0;
 }
 
 export default {
@@ -76,9 +125,25 @@ export default {
 
     // API endpoint for AGY session to acknowledge instructions or send system receipts
     if (url.pathname === '/api/telegram/acknowledge' && request.method === 'POST') {
+      if (!isValidSharedSecret(request.headers.get(AGY_ACK_SECRET_HEADER), env.AGY_ACK_SECRET)) {
+        logAckRejection(`${AGY_ACK_SECRET_HEADER} header missing or wrong, or AGY_ACK_SECRET is not set (401 Unauthorized, fail closed)`);
+        return new Response(JSON.stringify({ ok: false, error: '401 Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+      }
       try {
         const body = await request.json() as any;
-        const { chatId = '5055012900', taskNumber, summary, action = 'In Progress' } = body;
+        const { chatId: requestedChatId, taskNumber, summary, action = 'In Progress' } = body ?? {};
+        const allowedChats = allowedAckChats(env.AGY_ACK_CHAT_ID);
+        const chatId = requestedChatId !== undefined && requestedChatId !== null && String(requestedChatId).trim() !== ''
+          ? String(requestedChatId).trim()
+          : allowedChats[0];
+        if (!chatId) {
+          logAckRejection('no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
+          return new Response(JSON.stringify({ ok: false, error: '400 Bad Request' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (!allowedChats.includes(chatId)) {
+          logAckRejection('the requested chat is not in AGY_ACK_CHAT_ID (403 Forbidden)');
+          return new Response(JSON.stringify({ ok: false, error: '403 Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
         const messaging = env.TELEGRAM_BOT_TOKEN 
           ? new TelegramMessagingAdapter({ botToken: env.TELEGRAM_BOT_TOKEN }) 
           : MessagingFactory.getMessaging();
@@ -629,18 +694,138 @@ export default {
 
     // QStash Callback Endpoint
     if (url.pathname === '/jobs/process-assessment' && request.method === 'POST') {
+      // Set once a claim is taken, so the catch block releases only a claim this request owns.
+      let claimedMessageId: string | null = null;
+      let claimStorage: ReturnType<typeof StorageFactory.getStorage> | null = null;
+      // Set by the job just before its first write or message. A failure after that point is not retried.
+      let sideEffectsStarted = false;
+      let replayTtlForCatch = 0;
+      // Ties the claim to this attempt, so a slow attempt can't mark done or free a later attempt's claim.
+      const claimOwner = crypto.randomUUID();
       try {
-        const body = await request.json() as any;
+        // Verify the QStash signature over the raw body before any parsing. Fail closed.
+        const rawBody = await request.text();
+        const verdict = await verifyQStashRequest({
+          body: rawBody,
+          signature: request.headers.get(QSTASH_SIGNATURE_HEADER),
+          currentSigningKey: env.QSTASH_CURRENT_SIGNING_KEY,
+          nextSigningKey: env.QSTASH_NEXT_SIGNING_KEY,
+          destinationUrl: settings.get<string>('AIM_WORKER_URL'),
+        });
+        if (!verdict.ok) {
+          console.error(`[Worker] QStash request rejected: ${verdict.status} ${verdict.reason} on /jobs/process-assessment`);
+          return new Response(JSON.stringify({ ok: false, error: verdict.error }), {
+            status: verdict.status,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // Replay guard. QStash sends one Upstash-Message-Id per message and retries reuse it.
+        // A missing id means the request did not come from QStash.
+        const messageId = request.headers.get(QSTASH_MESSAGE_ID_HEADER);
+        if (!messageId) {
+          console.error('[Worker] QStash request rejected: 400 Bad Request, Upstash-Message-Id header missing on /jobs/process-assessment');
+          return new Response(JSON.stringify({ ok: false, error: '400 Bad Request' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // The TTL comes only from the settings registry. A missing or invalid value fails loudly.
+        // SettingsManager falls back to the default when an env value is not a number, so the raw
+        // QSTASH_REPLAY_TTL_SECONDS is checked here too: a typo must not silently become 86400.
+        const replayTtlSeconds = rawSecondsOverride(env as unknown as Record<string, unknown>, 'QSTASH_REPLAY_TTL_SECONDS')
+          ?? settings.get<number>('qstash.replay.ttl_seconds');
+        if (typeof replayTtlSeconds !== 'number' || !Number.isInteger(replayTtlSeconds) || replayTtlSeconds <= 0) {
+          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.ttl_seconds must be a positive integer, got ${String(replayTtlSeconds)}; 500 Internal Server Error`);
+          return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        // Lease on a delivery still in flight. A crash leaves the claim pending, so this must end inside QStash's
+        // retry window, or every retry gets 409 and the job is lost. Same strict check as the TTL above.
+        const pendingTtlSeconds = rawSecondsOverride(env as unknown as Record<string, unknown>, 'QSTASH_REPLAY_PENDING_TTL_SECONDS')
+          ?? settings.get<number>('qstash.replay.pending_ttl_seconds');
+        if (typeof pendingTtlSeconds !== 'number' || !Number.isInteger(pendingTtlSeconds) || pendingTtlSeconds < QSTASH_MIN_PENDING_TTL_SECONDS || pendingTtlSeconds > Math.min(QSTASH_MAX_PENDING_TTL_SECONDS, replayTtlSeconds)) {
+          console.error(`[Worker] QStash replay guard misconfigured: qstash.replay.pending_ttl_seconds must be a whole number from ${QSTASH_MIN_PENDING_TTL_SECONDS} to ${QSTASH_MAX_PENDING_TTL_SECONDS}, and no more than qstash.replay.ttl_seconds; got ${String(pendingTtlSeconds)}; 500 Internal Server Error`);
+          return new Response(JSON.stringify({ ok: false, error: '500 Internal Server Error' }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        replayTtlForCatch = replayTtlSeconds;
+
+        claimStorage = StorageFactory.getStorage();
+        // A store whose claims are not atomic across instances cannot guard against replays. Refuse rather than process.
+        if (!claimStorage.atomicClaims) {
+          console.error(`[Worker] QStash replay guard unavailable: storage claims are not atomic across instances, job not processed for ${messageId}; 503 Service Unavailable`);
+          return new Response(JSON.stringify({ ok: false, error: '503 Service Unavailable' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        const claim = await claimStorage.claimQStashDelivery(messageId, pendingTtlSeconds, claimOwner);
+        if (!claim.claimed) {
+          if (claim.state === 'done') {
+            console.warn(`[Worker] QStash duplicate delivery ${messageId} on /jobs/process-assessment: already processed, not re-run`);
+            return new Response(JSON.stringify({ ok: true, duplicate: true }), {
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // First attempt still running. A 200 here would ack a delivery that has not succeeded, so refuse and let QStash retry.
+          console.warn(`[Worker] QStash delivery ${messageId} on /jobs/process-assessment: first attempt in flight, 409 Conflict, QStash will retry`);
+          return new Response(JSON.stringify({ ok: false, error: '409 Conflict' }), {
+            status: 409,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        claimedMessageId = messageId;
+
+        const body = JSON.parse(rawBody) as any;
         const payload: ProcessAssessmentPayload = body.payload || body;
         const result = await processAssessmentJob({
           autoCompileSprint: true,
           ...payload,
-        });
+        }, { onSideEffectsStart: () => { sideEffectsStarted = true; } });
+
+        // The job has run. If marking it done fails, do not release the claim: a release would let a retry run it again.
+        try {
+          if (!(await claimStorage.completeQStashDelivery(messageId, replayTtlSeconds, claimOwner))) {
+            console.warn(`[Worker] QStash delivery ${messageId}: this attempt's lease ended before it finished, so its claim was not marked done`);
+          }
+        } catch (completeErr) {
+          console.error(`[Worker] QStash replay guard could not mark ${messageId} done; later deliveries get 409 Conflict until its lease ends:`, completeErr);
+        }
+        claimedMessageId = null;
 
         return new Response(JSON.stringify({ ok: true, result }), {
           headers: { 'Content-Type': 'application/json' },
         });
       } catch (err) {
+        // The job failed after it had already written or sent something. A retry would repeat those writes and
+        // messages, so keep the claim as done and tell QStash not to retry: the message goes to the DLQ for review.
+        if (claimedMessageId !== null && claimStorage !== null && sideEffectsStarted) {
+          try {
+            await claimStorage.completeQStashDelivery(claimedMessageId, replayTtlForCatch, claimOwner);
+          } catch (completeErr) {
+            console.error(`[Worker] QStash replay guard could not close claim ${claimedMessageId} after a partial run; later deliveries get 409 Conflict until the lease ends:`, completeErr);
+          }
+          console.error(`[Worker] QStash job ${claimedMessageId} failed after partial writes or messages; not retried, sent to the DLQ for review:`, err);
+          return new Response(JSON.stringify({ ok: false, error: '489 Partial run, not retried' }), {
+            status: 489,
+            headers: { 'Content-Type': 'application/json', 'Upstash-NonRetryable-Error': 'true' },
+          });
+        }
+        // Job failed before any write or message: release the claim so QStash's retry can run the job.
+        if (claimedMessageId !== null && claimStorage !== null) {
+          try {
+            await claimStorage.releaseQStashDelivery(claimedMessageId, claimOwner);
+          } catch (releaseErr) {
+            console.error(`[Worker] QStash replay guard could not release claim ${claimedMessageId}; retries get 409 Conflict until its lease ends:`, releaseErr);
+          }
+        }
         console.error('[Worker] QStash assessment processing error:', err);
         return new Response(JSON.stringify({ ok: false, error: String(err) }), {
           status: 500,

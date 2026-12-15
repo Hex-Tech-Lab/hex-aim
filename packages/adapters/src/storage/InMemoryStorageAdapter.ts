@@ -1,5 +1,7 @@
+import { dedupeAssessments } from '@hex-aim/core';
 import type {
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -58,8 +60,8 @@ export class InMemoryStorageAdapter implements IStoragePort {
 
   public async saveAssessment(submission: AssessmentSubmission): Promise<void> {
     const list = this.assessments.get(submission.studentId) || [];
-    list.push({ ...submission });
-    this.assessments.set(submission.studentId, list);
+    // Same merge as the Redis adapter, so a retried job can't store the same test twice.
+    this.assessments.set(submission.studentId, dedupeAssessments([...list, { ...submission }]));
   }
 
   public async getStudentAssessments(studentId: string, subjectId?: string): Promise<AssessmentSubmission[]> {
@@ -171,6 +173,60 @@ export class InMemoryStorageAdapter implements IStoragePort {
     hash: string
   ): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null> {
     return this.seenFiles.get(`${guardianId}:${hash}`) || null;
+  }
+
+  // QStash replay guard (process-local; mirrors the Redis NX + EX semantics, including expiry).
+  // Atomic within one process only: a Worker runs many isolates, so these claims are not shared.
+  // atomicClaims is therefore false unless the caller opts in (StorageFactory does so only when the
+  // in-memory store was asked for by name, as tests and local dev do). The silent fallback used when
+  // Redis is not configured stays false, so the job route answers 503 instead of trusting local claims.
+  public readonly atomicClaims: boolean;
+  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number; owner?: string }>();
+
+  constructor(options: { atomicClaims?: boolean } = {}) {
+    this.atomicClaims = options.atomicClaims === true;
+  }
+
+  /** Drops every expired delivery claim, so finished message ids do not accumulate for the life of the process. */
+  private sweepExpiredDeliveries(now: number): void {
+    for (const [id, entry] of this.qstashDeliveries) {
+      if (entry.expiresAt <= now) this.qstashDeliveries.delete(id);
+    }
+  }
+
+  private liveDelivery(messageId: string): { state: 'pending' | 'done'; expiresAt: number; owner?: string } | undefined {
+    const entry = this.qstashDeliveries.get(messageId);
+    if (entry && entry.expiresAt <= Date.now()) {
+      this.qstashDeliveries.delete(messageId);
+      return undefined;
+    }
+    return entry;
+  }
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<QStashDeliveryClaim> {
+    this.sweepExpiredDeliveries(Date.now());
+    const existing = this.liveDelivery(messageId);
+    if (existing) return { claimed: false, state: existing.state };
+    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000, owner });
+    return { claimed: true };
+  }
+
+  /** True only while that attempt still holds a live pending claim. */
+  private holdsDelivery(messageId: string, owner: string): boolean {
+    const entry = this.qstashDeliveries.get(messageId);
+    return !!entry && entry.expiresAt > Date.now() && entry.state === 'pending' && entry.owner === owner;
+  }
+
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
+    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+    return true;
+  }
+
+  public async releaseQStashDelivery(messageId: string, owner: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
+    this.qstashDeliveries.delete(messageId);
+    return true;
   }
 
   private intakeBatches = new Map<string, Array<{ url: string; fileUniqueId: string; messageId?: number }>>();
