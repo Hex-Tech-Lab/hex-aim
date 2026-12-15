@@ -1,7 +1,9 @@
+import { dedupeAssessments } from '@hex-aim/core';
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -93,8 +95,8 @@ export class GitStateStorageAdapter implements IStoragePort {
 
   public async saveAssessment(submission: AssessmentSubmission): Promise<void> {
     const existing = (await this.getStudentAssessments(submission.studentId)) || [];
-    existing.push(submission);
-    this.writeJson('assessments', submission.studentId, existing);
+    // Same merge as the Redis adapter, so a retried job can't store the same test twice.
+    this.writeJson('assessments', submission.studentId, dedupeAssessments([...existing, submission]));
   }
 
   public async getStudentAssessments(studentId: string, subjectId?: string): Promise<AssessmentSubmission[]> {
@@ -172,6 +174,51 @@ export class GitStateStorageAdapter implements IStoragePort {
     hash: string
   ): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null> {
     return this.readJson<{ filename?: string; sprintId?: string; timestamp: string }>('seen_files', `${guardianId}_${hash}`);
+  }
+
+  /** Same contract as the Redis adapter. Not atomic across instances, like the rest of the git-state fallback. */
+  public async forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> {
+    const id = `${guardianId}_${hash}`;
+    const meta = this.readJson<{ timestamp: string }>('seen_files', id);
+    if (!meta) return false;
+    if (recordedNotAfter && !(meta.timestamp <= recordedNotAfter)) return false;
+    try {
+      fs.unlinkSync(this.filePath('seen_files', id));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // QStash replay guard. The git-state fallback has no atomic set-if-not-exists, so the claim is
+  // process-local (same instance only). Expiry follows the TTL passed in, as in the Redis adapter.
+  /** Not atomic across instances. The job route returns 503 Service Unavailable instead of processing. */
+  public readonly atomicClaims = false;
+  private qstashDeliveries = new Map<string, { state: 'pending' | 'done'; expiresAt: number; owner?: string }>();
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<QStashDeliveryClaim> {
+    const existing = this.qstashDeliveries.get(messageId);
+    if (existing && existing.expiresAt > Date.now()) return { claimed: false, state: existing.state };
+    this.qstashDeliveries.set(messageId, { state: 'pending', expiresAt: Date.now() + ttlSeconds * 1000, owner });
+    return { claimed: true };
+  }
+
+  /** True only while that attempt still holds a live pending claim. */
+  private holdsDelivery(messageId: string, owner: string): boolean {
+    const entry = this.qstashDeliveries.get(messageId);
+    return !!entry && entry.expiresAt > Date.now() && entry.state === 'pending' && entry.owner === owner;
+  }
+
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
+    this.qstashDeliveries.set(messageId, { state: 'done', expiresAt: Date.now() + ttlSeconds * 1000 });
+    return true;
+  }
+
+  public async releaseQStashDelivery(messageId: string, owner: string): Promise<boolean> {
+    if (!this.holdsDelivery(messageId, owner)) return false;
+    this.qstashDeliveries.delete(messageId);
+    return true;
   }
 
   // Wave 14: Multi-Guardian Family Unit Methods

@@ -12,6 +12,9 @@
   "triggers": {
     "crons": ["17 5 * * *"]
   },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
   "vars": {
     "STORAGE_PROVIDER": "upstash",
     "MESSAGING_PROVIDER": "telegram",

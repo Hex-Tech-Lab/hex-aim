@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import worker from '../src/worker.js';
-import { StorageFactory } from '@hex-aim/adapters';
+import { StorageFactory, VisionFactory } from '@hex-aim/adapters';
 import { SettingsManager } from '@hex-aim/core';
 const TEST_TG_SECRET = 'test-telegram-secret';
 const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
@@ -20,6 +20,17 @@ describe('Telegram Bot Intake Deduplication & Strike Pipeline', () => {
     settings.set('vision.provider', 'mock');
     settings.set('intake.dedup.enabled', true);
     settings.set('intake.dedup.strikeLimit', 3);
+
+    // The page is read as Lara's, so it is filed and stays recorded. (An unreadable page is forgotten for resend.)
+    vi.spyOn(VisionFactory, 'getVision').mockReturnValue({
+      extractAssessment: vi.fn(async () => ({
+        items: [], rawScore: 3, totalScore: 4, detectedStudentName: 'Lara', detectedSubject: 'math', detectedWeek: 3,
+      })),
+    } as any);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('permits initial quiz upload without strikes', async () => {

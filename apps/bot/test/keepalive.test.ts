@@ -115,7 +115,11 @@ describe('worker.scheduled', () => {
     const { fn, calls } = fakeFetch(() => json({ result: 'OK' }));
     vi.stubGlobal('fetch', fn);
     try {
-      await worker.scheduled({} as ScheduledController, { ...BOT } as never, {} as ExecutionContext);
+      // The export is wrapped by Sentry, which needs a context with waitUntil.
+      const pending: Promise<unknown>[] = [];
+      const ctx = { waitUntil: (p: Promise<unknown>) => { pending.push(p); }, passThroughOnException: () => undefined, props: {} };
+      await worker.scheduled!({ cron: '17 5 * * *', scheduledTime: Date.now(), noRetry: () => undefined } as ScheduledController, { ...BOT } as never, ctx as unknown as ExecutionContext);
+      await Promise.allSettled(pending);
     } finally {
       vi.unstubAllGlobals();
     }

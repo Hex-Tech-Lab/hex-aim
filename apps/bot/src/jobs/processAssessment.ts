@@ -7,6 +7,7 @@ import {
 } from '@hex-aim/adapters';
 import {
   CanonicalDeduplicator,
+  IntakeDeduplicator,
   AdaptiveSprintCompiler,
   SocraticGuideCompiler,
   PdfPackCompiler,
@@ -18,11 +19,139 @@ import type {
   Student
 } from '@hex-aim/types';
 
+/**
+ * Family message sent when a page's child cannot be identified. Single source for this copy:
+ * there is no copy table on master yet, so it lives here. Move it to the copy table with the
+ * attribution flow.
+ */
+export const UNREADABLE_CHILD_RESEND_MESSAGE =
+  "We could not read the child's name on this page, so nothing was recorded. Please resend the page with the name clearly visible.";
+
+/**
+ * Family message sent when a multi-page batch could not be sorted by child (the partition step was
+ * unavailable or failed). The names may be perfectly legible, so this copy does not blame the page.
+ */
+export const BATCH_UNSORTED_RESEND_MESSAGE =
+  "We could not sort these pages by child just now, so nothing was recorded. Please send each child's pages separately, with the name clearly visible.";
+
+/** Why a page or batch was not attributed. Logged; never shown to the family. */
+export type UnassignedReason = 'name_unreadable' | 'partition_unavailable';
+
+/**
+ * Result of processing one assessment.
+ * `unassigned` means the child's name could not be read and no studentId was given.
+ * Nothing was written to any child's record; the family was asked to resend.
+ */
+export type ProcessAssessmentResult =
+  | { status: 'unassigned' }
+  | {
+      status: 'assigned';
+      sprintId?: string;
+      guideId?: string;
+      studentId: string;
+      subjectId: string;
+      score: { raw: number; total: number; percentage: number };
+    };
+
+/**
+ * Rejects pages with no attributable child: logs the named reason and sends the family one resend
+ * message. Writes no record for any child. The log carries no chat or guardian identifier.
+ * A failed send propagates, so the caller (and QStash) can retry the delivery.
+ */
+export async function rejectUnreadableChild(
+  messaging: { sendMessage(chatId: string, text: string): Promise<unknown> },
+  chatId: string,
+  pageCount: number,
+  reason: UnassignedReason = 'name_unreadable'
+): Promise<void> {
+  console.error(`[UnreadableChildError] ${pageCount} page(s) rejected (${reason}): no child could be attributed and no studentId was given. Nothing recorded.`);
+  await messaging.sendMessage(
+    chatId,
+    reason === 'partition_unavailable' ? BATCH_UNSORTED_RESEND_MESSAGE : UNREADABLE_CHILD_RESEND_MESSAGE
+  );
+}
+
+/**
+ * The intake gate records each upload before the job runs, so a page rejected for resend would be
+ * stopped as a duplicate (and could add a strike) when the family sends the same file again.
+ * Forget those uploads first. A failure here is logged and never blocks the resend message.
+ * uploadsRecordedBefore is when the batch was handed to this job: only records made at or before it are
+ * forgotten, so a late or retried job can't erase the record of a resend that has since succeeded.
+ * Payloads queued before this field existed carry no cutoff; nothing is forgotten for them, because the
+ * time a retry runs could be later than a resend and would erase it. Each forget is bounded by
+ * RELEASE_TIMEOUT_MS so a stalled store can't hold back the resend message.
+ */
+export const RELEASE_TIMEOUT_MS = 5_000;
+
+export async function releaseRejectedUploads(
+  storage: { forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> },
+  guardianId: string | undefined,
+  fileUniqueIds: Array<string | undefined>,
+  uploadsRecordedBefore?: string,
+): Promise<number> {
+  if (!guardianId) return 0;
+  if (!uploadsRecordedBefore) {
+    if (fileUniqueIds.some((id) => id && id.trim())) {
+      console.warn('[UnreadableChildError] job has no upload cutoff (queued by an older version); rejected uploads stay recorded');
+    }
+    return 0;
+  }
+  // All pages are released together under one deadline, so a batch waits at most RELEASE_TIMEOUT_MS in total.
+  const ids = fileUniqueIds.filter((id): id is string => Boolean(id && id.trim()));
+  if (ids.length === 0) return 0;
+  const attempts = ids.map((id) =>
+    storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), uploadsRecordedBefore).then(
+      (forgotten) => forgotten,
+      (err) => {
+        console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
+        return false;
+      },
+    ),
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), RELEASE_TIMEOUT_MS);
+  });
+  try {
+    const outcome = await Promise.race([Promise.all(attempts), deadline]);
+    if (outcome === 'timeout') {
+      console.warn(`[UnreadableChildError] releasing rejected uploads got no answer within ${RELEASE_TIMEOUT_MS} ms; sending the resend message anyway`);
+      return 0;
+    }
+    return outcome.filter(Boolean).length;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Turns the vision adapter's detected name into a student id, or null when no child can be named.
+ * Whitespace-only names and the adapters' synthesised placeholders ("Student-<studentId>", including
+ * "Student-auto") are not readings of the page, so they do not count as a detected name.
+ */
+export function classifyDetectedName(detectedName: string | undefined, payloadStudentId: string | undefined): string | null {
+  const lower = (detectedName ?? '').trim().toLowerCase();
+  // The job falls back to 'auto' when no studentId is sent, so "Student-auto" is a placeholder then too.
+  const placeholder = `student-${payloadStudentId?.trim().toLowerCase() || 'auto'}`;
+  if (lower && lower !== placeholder) {
+    if (lower.includes('maya')) return 'maya';
+    if (lower.includes('lara')) return 'lara';
+    return lower.replace(/\s+/g, '_');
+  }
+  const explicit = payloadStudentId?.trim().toLowerCase();
+  if (explicit && explicit !== 'auto') return explicit;
+  return null;
+}
+
 export interface ProcessAssessmentPayload {
   studentId?: string;
   guardianId?: string;
   chatId: string;
   imageUrls: string[];
+  /** Telegram file_unique_id of each image, in imageUrls order; lets a rejected page be resent. */
+  fileUniqueIds?: string[];
+  /** ISO time the batch was handed over; a rejection forgets only upload records made at or before it. */
+  uploadsRecordedBefore?: string;
   subjectId?: string;
   yearGroup?: string;
   termWeek?: number;
@@ -112,13 +241,16 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   return { sprintId: sprint.id, guideId: guide.id };
 }
 
-export async function processAssessmentJob(payload: ProcessAssessmentPayload): Promise<{
-  sprintId?: string;
-  guideId?: string;
-  studentId: string;
-  subjectId: string;
-  score: { raw: number; total: number; percentage: number };
-}> {
+/**
+ * Optional hooks for the caller. onSideEffectsStart runs once, after the job's idempotent writes (canonical master
+ * and the assessment record, both safe to repeat) and before the first write or message that a retry would repeat.
+ * A caller can then tell a failure that is safe to retry from one that left partial results.
+ */
+export interface ProcessAssessmentHooks {
+  onSideEffectsStart?: () => void;
+}
+
+export async function processAssessmentJob(payload: ProcessAssessmentPayload, hooks?: ProcessAssessmentHooks): Promise<ProcessAssessmentResult> {
   const storage = StorageFactory.getStorage();
   const vision = VisionFactory.getVision();
   const messaging = MessagingFactory.getMessaging();
@@ -137,16 +269,16 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     yearGroup: payload.yearGroup || defaultYearGroup,
   });
 
-  // 2. Dynamic Classification via SSOT Taxonomy
-  let resolvedStudentId = 'lara';
-  if (extraction.detectedStudentName) {
-    const lower = extraction.detectedStudentName.toLowerCase();
-    if (lower.includes('maya')) resolvedStudentId = 'maya';
-    else if (lower.includes('lara')) resolvedStudentId = 'lara';
-    else resolvedStudentId = lower.trim().replace(/\s+/g, '_');
-  } else if (payload.studentId && payload.studentId !== 'auto') {
-    resolvedStudentId = payload.studentId.toLowerCase();
+  // 2. Dynamic Classification via SSOT Taxonomy.
+  // No default child: an unreadable name with no studentId is held as unassigned, never written to Lara.
+  const classifiedStudentId = classifyDetectedName(extraction.detectedStudentName, payload.studentId);
+
+  if (classifiedStudentId === null) {
+    await releaseRejectedUploads(storage, payload.guardianId, payload.fileUniqueIds ?? [], payload.uploadsRecordedBefore);
+    await rejectUnreadableChild(messaging, payload.chatId, payload.imageUrls.length);
+    return { status: 'unassigned' };
   }
+  const resolvedStudentId: string = classifiedStudentId;
 
   const resolvedSubjectId = (extraction.detectedSubject || payload.subjectId || settings.get<string>('curriculum.default_subject', 'science')).toLowerCase();
   const resolvedWeek = (typeof extraction.detectedWeek === 'number' && extraction.detectedWeek > 0)
@@ -216,6 +348,10 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   }
 
   await storage.saveAssessment(submission);
+
+  // Everything above only reads or makes idempotent writes (keyed overwrites; a repeated assessment is merged),
+  // so a failure up to here is safe to retry. From here on the job appends and sends, so a retry would repeat it.
+  hooks?.onSideEffectsStart?.();
 
   // 4. Update Cognitive Gap Ledger
   let targetGaps: CognitiveGap[] = [];
@@ -314,6 +450,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
     await messaging.sendMessage(payload.chatId, scorecardText, undefined, inlineKeyboard);
 
     return {
+      status: 'assigned',
       studentId: resolvedStudentId,
       subjectId: resolvedSubjectId,
       score: {
@@ -335,6 +472,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   });
 
   return {
+    status: 'assigned',
     sprintId: compiled.sprintId,
     guideId: compiled.guideId,
     studentId: resolvedStudentId,
@@ -351,6 +489,10 @@ export async function processBatchAssessmentJob(payload: {
   chatId: string;
   guardianId: string;
   imageUrls: string[];
+  /** Telegram file_unique_id of each image, in imageUrls order. */
+  fileUniqueIds?: string[];
+  /** ISO time the batch was handed over; see ProcessAssessmentPayload. */
+  uploadsRecordedBefore?: string;
   schoolId?: string;
 }): Promise<void> {
   const messaging = MessagingFactory.getMessaging();
@@ -362,6 +504,9 @@ export async function processBatchAssessmentJob(payload: {
   let mayaStatus = 'Fully Attempted';
   let detectedBatchSubject: string | undefined = undefined;
   let detectedBatchWeek: number | undefined = undefined;
+  // True only when the partition step ran and returned a parsed answer. Otherwise unassigned pages
+  // are reported as "could not sort", not as "name unreadable", because the names may be legible.
+  let partitionRan = false;
 
   // 1. Run AI Partitioning if multiple images are present
   if (totalCount >= 2) {
@@ -440,6 +585,8 @@ Return strict JSON matching this schema:
         if (res.ok) {
           const d = await res.json() as any;
           const parsed = JSON.parse(d?.choices?.[0]?.message?.content || '{}');
+          // Only a response with the expected page arrays counts as a partition that ran.
+          partitionRan = Array.isArray(parsed.laraPageIndices) || Array.isArray(parsed.mayaPageIndices);
           if (Array.isArray(parsed.laraPageIndices) && parsed.laraPageIndices.length > 0) {
             laraImages = parsed.laraPageIndices.map((idx: number) => payload.imageUrls[idx]).filter(Boolean);
           }
@@ -460,12 +607,14 @@ Return strict JSON matching this schema:
     }
   }
 
-  // Fallback partition: if AI partition did not assign images, do NOT blindly slice 50/50.
-  // Treat entire batch as belonging to the primary detected student rather than guessing.
-  if (laraImages.length === 0 && mayaImages.length === 0) {
-    laraImages = payload.imageUrls;
-    laraStatus = 'Full Intake (Single Batch)';
-  }
+  // No default child. Pages the partition did not assign (including the whole batch when the
+  // partition is empty or unavailable) are held as unassigned; they are never sent to Lara.
+  const unassignedImages = payload.imageUrls.filter(url => !laraImages.includes(url) && !mayaImages.includes(url));
+  // A single page skips the partition, so its rejection reason is the unreadable name.
+  const unassignedReason: UnassignedReason =
+    totalCount >= 2 && (!partitionRan || (laraImages.length === 0 && mayaImages.length === 0))
+      ? 'partition_unavailable'
+      : 'name_unreadable';
 
   const batchSettings = SettingsManager.getInstance();
   const defaultSubject = batchSettings.get<string>('curriculum.default_subject', 'science');
@@ -474,59 +623,89 @@ Return strict JSON matching this schema:
   const batchSubject = (detectedBatchSubject || defaultSubject).toLowerCase();
   const batchWeek = detectedBatchWeek || defaultWeek;
 
-  // 2. Deliver exactly ONE consolidated monospace intake table
-  if (messaging.sendBatchIntakeSummary) {
-    const studentsSummary = [];
+  // Steps 2-4 deliver the assigned pages. An error there must not cost the family the resend request
+  // for the unassigned pages, so it is held until step 5 has run, then rethrown.
+  let deliveryError: unknown = null;
+  try {
+    // 2. Deliver exactly ONE consolidated monospace intake table
+    if (messaging.sendBatchIntakeSummary) {
+      const studentsSummary = [];
+      if (laraImages.length > 0) {
+        studentsSummary.push({
+          name: 'Lara',
+          subject: batchSubject,
+          week: batchWeek,
+          pageCount: laraImages.length,
+          isPractice: true,
+          statusDescription: laraStatus,
+        });
+      }
+      if (mayaImages.length > 0) {
+        studentsSummary.push({
+          name: 'Maya',
+          subject: batchSubject,
+          week: batchWeek,
+          pageCount: mayaImages.length,
+          isPractice: true,
+          statusDescription: mayaStatus,
+        });
+      }
+
+      // No assigned child means nothing was verified: skip the summary so the family gets only the resend message.
+      if (studentsSummary.length > 0) {
+        await messaging.sendBatchIntakeSummary(payload.chatId, {
+          totalPhotos: totalCount,
+          students: studentsSummary,
+        });
+      }
+    }
+
+    // 3. Deliver Lara's Printable Sprint Pack & Parent Guide
     if (laraImages.length > 0) {
-      studentsSummary.push({
-        name: 'Lara',
-        subject: batchSubject,
-        week: batchWeek,
-        pageCount: laraImages.length,
-        isPractice: true,
-        statusDescription: laraStatus,
+      await processAssessmentJob({
+        chatId: payload.chatId,
+        guardianId: payload.guardianId,
+        imageUrls: laraImages,
+        studentId: 'lara',
+        subjectId: batchSubject,
+        termWeek: batchWeek,
+        skipMenu: mayaImages.length > 0, // only show menu after Maya
       });
     }
+
+    // 4. Deliver Maya's Printable Sprint Pack & Parent Guide
     if (mayaImages.length > 0) {
-      studentsSummary.push({
-        name: 'Maya',
-        subject: batchSubject,
-        week: batchWeek,
-        pageCount: mayaImages.length,
-        isPractice: true,
-        statusDescription: mayaStatus,
+      await processAssessmentJob({
+        chatId: payload.chatId,
+        guardianId: payload.guardianId,
+        imageUrls: mayaImages,
+        studentId: 'maya',
+        subjectId: batchSubject,
+        termWeek: batchWeek,
+        skipMenu: false, // show menu at conclusion of entire batch!
       });
     }
-
-    await messaging.sendBatchIntakeSummary(payload.chatId, {
-      totalPhotos: totalCount,
-      students: studentsSummary,
-    });
+  } catch (err) {
+    deliveryError = err;
   }
 
-  // 3. Deliver Lara's Printable Sprint Pack & Parent Guide
-  if (laraImages.length > 0) {
-    await processAssessmentJob({
-      chatId: payload.chatId,
-      guardianId: payload.guardianId,
-      imageUrls: laraImages,
-      studentId: 'lara',
-      subjectId: batchSubject,
-      termWeek: batchWeek,
-      skipMenu: mayaImages.length > 0, // only show menu after Maya
-    });
+  // 5. Reject pages with no attributable child: one resend message for the whole batch, no record written.
+  if (unassignedImages.length > 0) {
+    const fileIdByUrl = new Map(payload.imageUrls.map((url, i) => [url, payload.fileUniqueIds?.[i]] as const));
+    await releaseRejectedUploads(
+      StorageFactory.getStorage(),
+      payload.guardianId,
+      unassignedImages.map((url) => fileIdByUrl.get(url)),
+      payload.uploadsRecordedBefore,
+    );
+    try {
+      await rejectUnreadableChild(messaging, payload.chatId, unassignedImages.length, unassignedReason);
+    } catch (rejectErr) {
+      if (deliveryError === null) throw rejectErr;
+      // Both failed: the delivery error is rethrown below; keep this one in the log.
+      console.error('[UnreadableChildError] resend request could not be sent after a delivery failure:', rejectErr);
+    }
   }
 
-  // 4. Deliver Maya's Printable Sprint Pack & Parent Guide
-  if (mayaImages.length > 0) {
-    await processAssessmentJob({
-      chatId: payload.chatId,
-      guardianId: payload.guardianId,
-      imageUrls: mayaImages,
-      studentId: 'maya',
-      subjectId: batchSubject,
-      termWeek: batchWeek,
-      skipMenu: false, // show menu at conclusion of entire batch!
-    });
-  }
+  if (deliveryError !== null) throw deliveryError;
 }

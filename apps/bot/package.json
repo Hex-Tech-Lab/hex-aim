@@ -12,9 +12,11 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@hex-aim/types": "workspace:*",
+    "@hex-aim/adapters": "workspace:*",
     "@hex-aim/core": "workspace:*",
-    "@hex-aim/adapters": "workspace:*"
+    "@hex-aim/types": "workspace:*",
+    "@sentry/cloudflare": "^11.27.0",
+    "@upstash/qstash": "^2.11.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241022.0",
