@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import worker from '../src/worker.js';
+import worker, { logAckRejection, resetAckRejectionLog } from '../src/worker.js';
 import { StorageFactory, QueueFactory, MessagingFactory, VisionFactory, MockMessagingAdapter } from '@hex-aim/adapters';
 import { SettingsManager } from '@hex-aim/core';
 
@@ -9,7 +9,7 @@ const TEST_TG_SECRET = 'test-telegram-secret';
 const TEST_ENV = { TELEGRAM_SECRET_TOKEN: TEST_TG_SECRET } as any;
 // Fixture secret for the AGY acknowledgement route, never a real secret. The route stays closed without it.
 const TEST_AGY_ACK_SECRET = 'test-agy-ack-secret-not-real';
-const ACK_ENV = { ...TEST_ENV, AGY_ACK_SECRET: TEST_AGY_ACK_SECRET } as any;
+const ACK_ENV = { ...TEST_ENV, AGY_ACK_SECRET: TEST_AGY_ACK_SECRET, AGY_ACK_CHAT_ID: '987654' } as any;
 
 // /jobs/process-assessment now requires a QStash signature. The SDK Receiver is mocked: only this
 // placeholder signature verifies. Signature rejection itself is covered in qstashSignature.test.ts.
@@ -466,7 +466,7 @@ describe('AGY acknowledgement authentication and chat routing (fail closed)', ()
   it('returns 400 with no chat in the request and AGY_ACK_CHAT_ID unset, and sends nothing', async () => {
     const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
     const before = messaging.sentMessages.length;
-    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), ACK_ENV, {} as any);
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), { ...ACK_ENV, AGY_ACK_CHAT_ID: undefined } as any, {} as any);
     expect(res.status).toBe(400);
     expect(messaging.sentMessages.length).toBe(before);
   });
@@ -476,5 +476,41 @@ describe('AGY acknowledgement authentication and chat routing (fail closed)', ()
     const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), { ...ACK_ENV, AGY_ACK_CHAT_ID: '111222' } as any, {} as any);
     expect(res.status).toBe(200);
     expect(messaging.sentMessages[messaging.sentMessages.length - 1]?.chatId).toBe('111222');
+  });
+
+  it('refuses a chat that is not in AGY_ACK_CHAT_ID with 403 and sends nothing', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const before = messaging.sentMessages.length;
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }, { chatId: '555000', taskNumber: 'TASK-X', action: 'Completed', summary: 'x' }), ACK_ENV, {} as any);
+    expect(res.status).toBe(403);
+    expect(messaging.sentMessages.length).toBe(before);
+  });
+
+  it('refuses every requested chat when AGY_ACK_CHAT_ID is unset', async () => {
+    const res = await worker.fetch(ackRequest({ ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET }), { ...ACK_ENV, AGY_ACK_CHAT_ID: undefined } as any, {} as any);
+    expect(res.status).toBe(403);
+  });
+
+  it('accepts any chat in a comma-separated AGY_ACK_CHAT_ID, and defaults to the first', async () => {
+    const messaging = MessagingFactory.getMessaging('mock') as MockMessagingAdapter;
+    const env = { ...ACK_ENV, AGY_ACK_CHAT_ID: ' 111222 , 333444 ' } as any;
+    const secret = { ...JSON_HEADERS, 'X-AGY-Ack-Secret': TEST_AGY_ACK_SECRET };
+    expect((await worker.fetch(ackRequest(secret, { chatId: '333444', taskNumber: 'T', action: 'Done', summary: 'x' }), env, {} as any)).status).toBe(200);
+    expect(messaging.sentMessages[messaging.sentMessages.length - 1]?.chatId).toBe('333444');
+    expect((await worker.fetch(ackRequest(secret, { taskNumber: 'T', action: 'Done', summary: 'x' }), env, {} as any)).status).toBe(200);
+    expect(messaging.sentMessages[messaging.sentMessages.length - 1]?.chatId).toBe('111222');
+  });
+
+  it('logs at most one rejected acknowledgement a minute, then reports how many were held back', () => {
+    resetAckRejectionLog();
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(logAckRejection('r', 0)).toBe(true);
+    expect(logAckRejection('r', 1_000)).toBe(false);
+    expect(logAckRejection('r', 59_999)).toBe(false);
+    expect(logAckRejection('r', 60_000)).toBe(true);
+    expect(err).toHaveBeenCalledTimes(2);
+    expect(String(err.mock.calls[1]?.[0])).toContain('2 more rejected');
+    err.mockRestore();
+    resetAckRejectionLog();
   });
 });
