@@ -159,4 +159,18 @@ describe('Wave 13: Pilot Batch Ingestion & Cohort Intake Processing', () => {
     const mayaGaps = await mockStorage.getStudentGaps('maya');
     expect(mayaGaps.length).toBe(0);
   });
+
+  it('rejects a page whose child name cannot be read, and never files it under Lara', async () => {
+    const blankVision: IVisionExtractionPort = {
+      extractAssessment: vi.fn(async () => ({ items: [], rawScore: 1, totalScore: 2, detectedStudentName: undefined })) as any,
+    };
+    const report = await PilotBatchIngestor.processBatch([
+      { filename: 'unnamed.jpg', fileSizeBytes: 100, hash: 'hash_unnamed_1', url: 'https://cdn.example.com/unnamed.jpg' },
+    ], { guardianId: 'guardian_dad', storage: mockStorage, vision: blankVision, settings });
+
+    expect(report.processedCount).toBe(0);
+    expect(report.results[0]?.status).toBe('rejected_unattributed');
+    expect(studentsMap.has('lara')).toBe(false);
+    expect(submissionsMap.size).toBe(0);
+  });
 });
