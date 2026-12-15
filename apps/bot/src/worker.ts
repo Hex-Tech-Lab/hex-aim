@@ -7,6 +7,7 @@ import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguag
 import { handleDiagRoutes } from './handlers/diagHandler.js';
 import { isValidSharedSecret, isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
+import { runKeepAlive, type KeepAliveEnv } from './keepalive.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
 import { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR } from './keyboards.js';
@@ -61,6 +62,11 @@ export function resetAckRejectionLog(): void {
 }
 
 export default {
+  /** Daily cron (wrangler.jsonc triggers.crons): keeps every Redis awake and alerts when one stops answering. */
+  async scheduled(_controller: ScheduledController, env: Env & KeepAliveEnv, _ctx: ExecutionContext): Promise<void> {
+    await runKeepAlive(env);
+  },
+
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 

@@ -8,6 +8,10 @@
     "nodejs_compat"
   ],
   "workers_dev": true,
+  // Daily Redis keep-alive and alert (src/keepalive.ts): 05:17 UTC, 07:17 Cairo.
+  "triggers": {
+    "crons": ["17 5 * * *"]
+  },
   "vars": {
     "STORAGE_PROVIDER": "upstash",
     "MESSAGING_PROVIDER": "telegram",
