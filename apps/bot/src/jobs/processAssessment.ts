@@ -96,25 +96,32 @@ export async function releaseRejectedUploads(
     }
     return 0;
   }
-  let released = 0;
-  for (const id of fileUniqueIds) {
-    if (!id || !id.trim()) continue;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const forgotten = await Promise.race([
-        storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), uploadsRecordedBefore),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`no answer within ${RELEASE_TIMEOUT_MS} ms`)), RELEASE_TIMEOUT_MS);
-        }),
-      ]);
-      if (forgotten) released += 1;
-    } catch (err) {
-      console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
-    } finally {
-      if (timer) clearTimeout(timer);
+  // All pages are released together under one deadline, so a batch waits at most RELEASE_TIMEOUT_MS in total.
+  const ids = fileUniqueIds.filter((id): id is string => Boolean(id && id.trim()));
+  if (ids.length === 0) return 0;
+  const attempts = ids.map((id) =>
+    storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), uploadsRecordedBefore).then(
+      (forgotten) => forgotten,
+      (err) => {
+        console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
+        return false;
+      },
+    ),
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), RELEASE_TIMEOUT_MS);
+  });
+  try {
+    const outcome = await Promise.race([Promise.all(attempts), deadline]);
+    if (outcome === 'timeout') {
+      console.warn(`[UnreadableChildError] releasing rejected uploads got no answer within ${RELEASE_TIMEOUT_MS} ms; sending the resend message anyway`);
+      return 0;
     }
+    return outcome.filter(Boolean).length;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return released;
 }
 
 /**
