@@ -11,7 +11,18 @@ export interface SentryEnv {
 let warnedMissingDsn = false;
 
 const REDACTED = '[redacted]';
-const LOG_TAG = /^\s*(\[[A-Za-z0-9_.-]{1,40}\])/;
+const LOG_TAG = /^\s*\[([A-Za-z0-9_.-]{1,40})\]/;
+/**
+ * Log tags the code itself writes. Only these survive scrubbing: a leading bracketed word could be a
+ * child's name (an error message such as "[Lara] ..."), so any other tag is redacted with the rest.
+ */
+export const KNOWN_LOG_TAGS: ReadonlySet<string> = new Set([
+  'Worker', 'Sentry', 'KeepAlive', 'UnreadableChildError', 'processAssessment', 'processBatchAssessmentJob',
+  'handleCallbackQuery', 'purgeAndResetSession', 'getChatLanguage', 'setChatLanguage', 'VoiceHandler',
+  'TelegramMessagingAdapter', 'WhatsAppMessagingAdapter', 'OpenRouterVisionAdapter', 'GeminiVisionAdapter',
+  'DirectExecutionQueueAdapter', 'WarmBrowserPool', 'PdfPackCompiler', 'CanonicalTemplateGenerator',
+  'MessagingFactory', 'VisionFactory', 'StorageFactory', 'QueueFactory', 'AudioFactory', 'PilotBatchIngestor',
+]);
 const BOT_TOKEN_IN_PATH = /\/bot[^/?#\s]+/g;
 
 /**
@@ -21,8 +32,8 @@ const BOT_TOKEN_IN_PATH = /\/bot[^/?#\s]+/g;
  */
 export function scrubLogText(text: unknown): string {
   if (typeof text !== 'string') return REDACTED;
-  const tag = LOG_TAG.exec(text);
-  return tag?.[1] ? `${tag[1]} ${REDACTED}` : REDACTED;
+  const tag = LOG_TAG.exec(text)?.[1];
+  return tag && KNOWN_LOG_TAGS.has(tag) ? `[${tag}] ${REDACTED}` : REDACTED;
 }
 
 /** Telegram API URLs carry the bot token in the path (/bot<token>/...); query strings may carry ids. */
@@ -126,6 +137,7 @@ export function sentryOptions(env: SentryEnv): Sentry.CloudflareOptions {
     beforeSendTransaction: (event) => scrubEvent(event),
     beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb),
     // Full tracing, as the ADR proposes: the bot's traffic is low, and a trace links each error to its request.
-    tracesSampleRate: 1.0,
+    // Health checks are public and carry nothing worth tracing, so they are not traced.
+    tracesSampler: (ctx) => (/\/health\b/.test(ctx.name ?? '') ? 0 : 1.0),
   };
 }

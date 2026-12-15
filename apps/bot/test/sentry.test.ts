@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as Sentry from '@sentry/cloudflare';
-import { sentryOptions, SENTRY_CONSOLE_LEVELS, scrubUrl } from '../src/sentry.js';
+import { sentryOptions, SENTRY_CONSOLE_LEVELS, scrubUrl, scrubLogText } from '../src/sentry.js';
 
 // A DSN in the documented example shape; no event leaves the test, the transport below keeps them.
 const TEST_DSN = 'https://public@o0.ingest.sentry.io/0';
@@ -65,10 +65,10 @@ describe('Sentry reporting for aim-bot-worker', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('tags each event with the deployed version and traces every request', () => {
+  it('tags each event with the deployed version and traces every request but health checks', () => {
     const opts = sentryOptions({ SENTRY_DSN: TEST_DSN, CF_VERSION_METADATA: { id: 'v-123' } });
     expect(opts.release).toBe('v-123');
-    expect(opts.tracesSampleRate).toBe(1.0);
+    expect(opts.tracesSampler!({ name: 'POST /jobs/process-assessment' } as any)).toBe(1);
     expect(sentryOptions({ SENTRY_DSN: TEST_DSN }).release).toBeUndefined();
   });
 
@@ -124,6 +124,18 @@ describe('Sentry reporting for aim-bot-worker', () => {
     expect(sent.length).toBeGreaterThanOrEqual(3);
     expect(body).not.toMatch(/Lara|Maya|Bakri|homework/);
     expect(body).toContain('[Worker] [redacted]');
+  });
+
+  it('keeps only the code\'s own log tags, so a bracketed child name is redacted too', () => {
+    expect(scrubLogText('[Worker] Batch failed for Maya')).toBe('[Worker] [redacted]');
+    expect(scrubLogText('[Lara] could not be read')).toBe('[redacted]');
+    expect(scrubLogText(' [Maya_B] page 2')).toBe('[redacted]');
+  });
+
+  it('does not trace public health checks', () => {
+    const sampler = sentryOptions({ SENTRY_DSN: TEST_DSN }).tracesSampler!;
+    expect(sampler({ name: 'GET /health' } as any)).toBe(0);
+    expect(sampler({ name: 'POST /webhook/telegram' } as any)).toBe(1);
   });
 
   it('keeps the bot token and query strings out of URLs', () => {
