@@ -14,7 +14,8 @@ export class QueueFactory {
     const settings = SettingsManager.getInstance();
     const provider = forceProvider || settings.get<'qstash' | 'direct'>('queue.provider', 'qstash');
     const qstashToken = settings.get<string>('QSTASH_TOKEN', '');
-    const workerUrl = settings.get<string>('AIM_WORKER_URL', 'https://aim.getvintel.com/api/jobs/process-assessment');
+    // Default lives in DEFAULT_AIM_REGISTRY (SSOT) so the publisher and the worker verifier agree.
+    const workerUrl = settings.get<string>('AIM_WORKER_URL');
 
     if (provider === 'qstash' && qstashToken) {
       try {

@@ -183,7 +183,16 @@ export async function compileAndDeliverSprint(options: CompileSprintOptions): Pr
   return { sprintId: sprint.id, guideId: guide.id };
 }
 
-export async function processAssessmentJob(payload: ProcessAssessmentPayload): Promise<ProcessAssessmentResult> {
+/**
+ * Optional hooks for the caller. onSideEffectsStart runs once, after the job's idempotent writes (canonical master
+ * and the assessment record, both safe to repeat) and before the first write or message that a retry would repeat.
+ * A caller can then tell a failure that is safe to retry from one that left partial results.
+ */
+export interface ProcessAssessmentHooks {
+  onSideEffectsStart?: () => void;
+}
+
+export async function processAssessmentJob(payload: ProcessAssessmentPayload, hooks?: ProcessAssessmentHooks): Promise<ProcessAssessmentResult> {
   const storage = StorageFactory.getStorage();
   const vision = VisionFactory.getVision();
   const messaging = MessagingFactory.getMessaging();
@@ -280,6 +289,10 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload): P
   }
 
   await storage.saveAssessment(submission);
+
+  // Everything above only reads or makes idempotent writes (keyed overwrites; a repeated assessment is merged),
+  // so a failure up to here is safe to retry. From here on the job appends and sends, so a retry would repeat it.
+  hooks?.onSideEffectsStart?.();
 
   // 4. Update Cognitive Gap Ledger
   let targetGaps: CognitiveGap[] = [];

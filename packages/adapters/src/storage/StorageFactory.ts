@@ -38,8 +38,9 @@ export class StorageFactory {
       return adapter;
     }
 
-    // Default resilient fallback
-    const memoryAdapter = new InMemoryStorageAdapter();
+    // Default resilient fallback. Replay-guard claims are trusted only when the in-memory store was asked
+    // for by name (tests, local dev); the silent fallback keeps atomicClaims false so the job route fails closed.
+    const memoryAdapter = new InMemoryStorageAdapter({ atomicClaims: forceProvider === 'memory' });
     this.cachedInstance = memoryAdapter;
     return memoryAdapter;
   }

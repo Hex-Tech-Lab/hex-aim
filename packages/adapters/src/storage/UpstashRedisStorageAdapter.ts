@@ -3,6 +3,7 @@ import { dedupeAssessments } from '@hex-aim/core';
 import type {
   LmsSnapshot,
   IStoragePort,
+  QStashDeliveryClaim,
   Student,
   Guardian,
   AssessmentSubmission,
@@ -19,6 +20,16 @@ export interface UpstashRedisConfig {
   token: string;
   prefix?: string;
 }
+
+
+/** Claim value while an attempt is in flight: 'pending:<owner>'. */
+function pendingValue(owner: string): string {
+  return `pending:${owner}`;
+}
+const COMPLETE_IF_OWNER =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], 'done', 'EX', ARGV[2]) return 1 end return 0";
+const RELEASE_IF_OWNER =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
 
 export class UpstashRedisStorageAdapter implements IStoragePort {
   private redis: Redis;
@@ -199,6 +210,36 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
       { nx: true, ex: ttlSeconds }
     );
     return res !== null;
+  }
+
+  /**
+   * QStash replay guard. SET ... NX EX claims the Upstash-Message-Id atomically (same pattern as
+   * recordFileHashAtomic). When the claim already exists, reads its state so the caller can tell a
+   * finished delivery (duplicate) from one still in flight.
+   */
+  /** Redis SET NX is atomic and shared by every instance. */
+  public readonly atomicClaims = true;
+
+  public async claimQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<QStashDeliveryClaim> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    const res = await this.redis.set(key, pendingValue(owner), { nx: true, ex: ttlSeconds });
+    if (res !== null) return { claimed: true };
+    const state = await this.redis.get<string>(key);
+    return { claimed: false, state: state === 'done' ? 'done' : 'pending' };
+  }
+
+  /** Lua compare-and-set: only the attempt that still holds the claim may mark it done. */
+  public async completeQStashDelivery(messageId: string, ttlSeconds: number, owner: string): Promise<boolean> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    const n = await this.redis.eval<[string, string], number>(COMPLETE_IF_OWNER, [key], [pendingValue(owner), String(ttlSeconds)]);
+    return Number(n) === 1;
+  }
+
+  /** Lua compare-and-delete: a slow attempt can't free a later attempt's claim. */
+  public async releaseQStashDelivery(messageId: string, owner: string): Promise<boolean> {
+    const key = this.k(`qstash_delivery:${messageId}`);
+    const n = await this.redis.eval<[string], number>(RELEASE_IF_OWNER, [key], [pendingValue(owner)]);
+    return Number(n) === 1;
   }
 
   public async recordFileHash(
