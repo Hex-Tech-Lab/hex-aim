@@ -165,6 +165,16 @@ describe('keep-alive safety', () => {
     expect(tg.targets[1]?.name).toBe('target 1');
   });
 
+  it('throws when Telegram answers HTTP 200 with ok false, so the alert counts as not delivered', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { fn } = fakeFetch((url) =>
+      url.includes('api.telegram.org')
+        ? json({ ok: false, description: 'Forbidden' })
+        : json({}, 503),
+    );
+    await expect(runKeepAlive({ ...BOT, TELEGRAM_BOT_TOKEN: 'bt', OPS_ALERT_CHAT_ID: '999' }, { fetch: fn })).rejects.toThrow('alert could not be sent');
+  });
+
   it('throws when the alert cannot be sent, so the failed run is reported to Sentry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(runKeepAlive({ UPSTASH_REDIS_REST_URL: 'https://a.example.io', UPSTASH_REDIS_REST_TOKEN: 't' }, {

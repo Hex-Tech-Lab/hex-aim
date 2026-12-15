@@ -185,8 +185,17 @@ export async function sendOpsAlert(env: KeepAliveEnv, text: string, deps: KeepAl
       body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
       signal: AbortSignal.timeout(KEEPALIVE_TIMEOUT_MS),
     });
-    if (!res.ok) console.error(`[KeepAlive] Telegram alert failed: HTTP ${res.status}`);
-    return res.ok;
+    if (!res.ok) {
+      console.error(`[KeepAlive] Telegram alert failed: HTTP ${res.status}`);
+      return false;
+    }
+    // Telegram can answer HTTP 200 with { ok: false }. Only ok === true counts as delivered.
+    const body = (await res.json().catch(() => null)) as { ok?: unknown } | null;
+    if (body?.ok !== true) {
+      console.error('[KeepAlive] Telegram alert failed: Telegram did not confirm delivery');
+      return false;
+    }
+    return true;
   } catch {
     console.error('[KeepAlive] Telegram alert failed: could not connect');
     return false;
