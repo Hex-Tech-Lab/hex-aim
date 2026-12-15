@@ -116,7 +116,7 @@ export function keepAliveTargets(env: KeepAliveEnv): { targets: RedisTarget[]; p
       problems.push('KEEPALIVE_REDIS_TARGETS is not a JSON array');
     } else {
       // Every configured token, so a name that holds one (or a piece of one) is never shown.
-      const secrets = [upstash.token, kv.token];
+      const secrets = [upstash.token, kv.token, clean(env.TELEGRAM_BOT_TOKEN)];
       for (const entry of parsed) {
         const t = (entry ?? {}) as Record<string, unknown>;
         if (typeof t.token === 'string') secrets.push(t.token.trim());

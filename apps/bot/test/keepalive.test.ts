@@ -157,6 +157,12 @@ describe('keep-alive safety', () => {
     });
     expect(targets.map((t) => t.name)).toEqual(['bot', 'target 1', 'target 2', 'target 3', 'expan press']);
     expect(isSafeName('ExpanPress prod', [token])).toBe(true);
+    const tg = keepAliveTargets({
+      ...BOT,
+      TELEGRAM_BOT_TOKEN: '123456:TelegramSecretPart',
+      KEEPALIVE_REDIS_TARGETS: JSON.stringify([{ name: 'db TelegramSecret', url: 'https://e.example.io', token: 'fifth-secret-value' }]),
+    });
+    expect(tg.targets[1]?.name).toBe('target 1');
   });
 
   it('throws when the alert cannot be sent, so the failed run is reported to Sentry', async () => {
