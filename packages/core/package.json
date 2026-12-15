@@ -12,11 +12,11 @@
   "dependencies": {
     "@hex-aim/types": "workspace:*",
     "pdf-lib": "^1.17.1",
-    "puppeteer-core": "^25.16.0"
+    "puppeteer-core": "^26.1.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.0"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

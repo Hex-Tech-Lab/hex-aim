@@ -13,14 +13,14 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@hex-aim/types": "workspace:*",
+    "@hex-aim/adapters": "workspace:*",
     "@hex-aim/core": "workspace:*",
-    "@hex-aim/adapters": "workspace:*"
+    "@hex-aim/types": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.19.0",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.0"
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
