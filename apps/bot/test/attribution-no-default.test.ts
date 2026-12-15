@@ -11,7 +11,10 @@ import {
   UNREADABLE_CHILD_RESEND_MESSAGE,
   BATCH_UNSORTED_RESEND_MESSAGE,
   classifyDetectedName,
+  releaseRejectedUploads,
+  RELEASE_TIMEOUT_MS,
 } from '../src/jobs/processAssessment.js';
+import { IntakeDeduplicator, SettingsManager } from '@hex-aim/core';
 
 const CHAT_ID = 'test-chat-attrib';
 const IMAGE = 'https://example.com/page-1.jpg';
@@ -250,5 +253,85 @@ describe('attribution: no default child', () => {
     expect(messaging.sendMessage).toHaveBeenCalledWith(CHAT_ID, BATCH_UNSORTED_RESEND_MESSAGE);
     expect(await storage.getStudentAssessments('lara')).toEqual([]);
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('partition_unavailable'));
+  });
+
+  describe('a page rejected for resend can be sent again', () => {
+    const GUARDIAN = 'guardian_resend';
+    const upload = (fileIdentifier: string) =>
+      IntakeDeduplicator.evaluateUpload({ guardianId: GUARDIAN, fileIdentifier }, storage, SettingsManager.getInstance());
+
+    it('an unreadable single page is forgotten by the duplicate gate, so the resend is accepted with no strike', async () => {
+      vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+      expect((await upload('uniq-page-1')).isDuplicate).toBe(false);
+
+      const result = await processAssessmentJob({ chatId: CHAT_ID, guardianId: GUARDIAN, imageUrls: [IMAGE], fileUniqueIds: ['uniq-page-1'], uploadsRecordedBefore: new Date().toISOString() });
+      expect(result.status).toBe('unassigned');
+
+      const resend = await upload('uniq-page-1');
+      expect(resend.isDuplicate).toBe(false);
+      expect(resend.duplicateCount).toBe(0);
+      expect((await storage.getGuardianStrikes(GUARDIAN))?.strikeCount ?? 0).toBe(0);
+    });
+
+    it('an unreadable page in a batch is forgotten too', async () => {
+      vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+      await upload('uniq-batch-1');
+      await processBatchAssessmentJob({ chatId: CHAT_ID, guardianId: GUARDIAN, imageUrls: [IMAGE], fileUniqueIds: ['uniq-batch-1'], uploadsRecordedBefore: new Date().toISOString() });
+      expect((await upload('uniq-batch-1')).isDuplicate).toBe(false);
+    });
+
+    it('a page filed under a child stays recorded, so sending it again is still a duplicate', async () => {
+      vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision('Maya') as any);
+      await upload('uniq-maya-1');
+      const result = await processAssessmentJob({ chatId: CHAT_ID, guardianId: GUARDIAN, imageUrls: [IMAGE], fileUniqueIds: ['uniq-maya-1'], uploadsRecordedBefore: new Date().toISOString() });
+      expect(result.status).not.toBe('unassigned');
+      expect((await upload('uniq-maya-1')).isDuplicate).toBe(true);
+    });
+
+    it('a late or retried rejection does not erase the record of a newer, successful resend', async () => {
+      vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+      await upload('uniq-retry-1');
+      const handedOver = new Date().toISOString();
+      const job = { chatId: CHAT_ID, guardianId: GUARDIAN, imageUrls: [IMAGE], fileUniqueIds: ['uniq-retry-1'], uploadsRecordedBefore: handedOver };
+      expect((await processAssessmentJob(job)).status).toBe('unassigned');
+
+      // The family resends after the rejection; the gate records it again, later than the hand-over.
+      await new Promise((r) => setTimeout(r, 5));
+      expect((await upload('uniq-retry-1')).isDuplicate).toBe(false);
+
+      // A retry of the first job (same payload) must not forget the resend's record.
+      await processAssessmentJob(job);
+      expect((await upload('uniq-retry-1')).isDuplicate).toBe(true);
+    });
+
+    it('a job queued without an upload cutoff forgets nothing, so a retry cannot erase a resend', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const forget = vi.fn(async () => true);
+      expect(await releaseRejectedUploads({ forgetFileHash: forget }, GUARDIAN, ['a'])).toBe(0);
+      expect(forget).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('no upload cutoff'));
+    });
+
+    it('a stalled store is given up on, so the resend message still goes out', async () => {
+      vi.useFakeTimers();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const pending = releaseRejectedUploads(
+          { forgetFileHash: () => new Promise<boolean>(() => undefined) }, GUARDIAN, ['a'], new Date().toISOString());
+        await vi.advanceTimersByTimeAsync(RELEASE_TIMEOUT_MS + 1);
+        expect(await pending).toBe(0);
+        expect(warn).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a storage failure while forgetting is logged and does not stop the resend message', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const released = await releaseRejectedUploads(
+        { forgetFileHash: async () => { throw new Error('redis down'); } }, GUARDIAN, ['a', undefined, ' '], new Date().toISOString());
+      expect(released).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
   });
 });

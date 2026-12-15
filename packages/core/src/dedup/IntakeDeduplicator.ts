@@ -20,6 +20,8 @@ export interface IntakeDedupResult {
   tokensSaved: number;
   userMessage?: string;
   existingSprintId?: string;
+  /** When the upload was recorded (ISO). Pass it to forgetFileHash so only this record can be forgotten. */
+  recordedAt?: string;
 }
 
 export class IntakeDeduplicator {
@@ -81,10 +83,11 @@ export class IntakeDeduplicator {
 
     if (!isSeen) {
       // First time seeing this file - record it in registry
+      const recordedAt = new Date().toISOString();
       await storage.recordFileHash(input.guardianId, fingerprint, {
         filename: input.metadata?.filename,
         sprintId: input.metadata?.sprintId,
-        timestamp: new Date().toISOString(),
+        timestamp: recordedAt,
       });
 
       const currentRecord = await storage.getGuardianStrikes(input.guardianId);
@@ -96,6 +99,7 @@ export class IntakeDeduplicator {
         status: currentRecord?.status || 'active',
         duplicateCount: currentRecord?.duplicateUploadCount || 0,
         tokensSaved: currentRecord?.tokensSavedEstimate || 0,
+        recordedAt,
       };
     }
 

@@ -38,6 +38,9 @@ class MockStorage implements IStoragePort {
   async getSeenFileMetadata(guardianId: string, hash: string): Promise<any> {
     return this.seenFiles.get(`${guardianId}:${hash}`) || null;
   }
+  async forgetFileHash(guardianId: string, hash: string): Promise<boolean> {
+    return this.seenFiles.delete(`${guardianId}:${hash}`);
+  }
   readonly atomicClaims = true;
   private qstashDeliveries = new Map<string, 'pending' | 'done'>();
   async claimQStashDelivery(messageId: string): Promise<{ claimed: true } | { claimed: false; state: 'pending' | 'done' }> {
