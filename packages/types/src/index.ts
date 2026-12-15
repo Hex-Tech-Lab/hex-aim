@@ -324,8 +324,13 @@ export interface IStoragePort {
   hasSeenFileHash(guardianId: string, hash: string): Promise<boolean>;
   recordFileHash(guardianId: string, hash: string, metadata: { filename?: string; sprintId?: string; timestamp: string }, ttlSeconds?: number): Promise<void>;
   getSeenFileMetadata(guardianId: string, hash: string): Promise<{ filename?: string; sprintId?: string; timestamp: string } | null>;
-  /** Forgets a recorded upload, so the same file can be sent again (used when a page is rejected for resend). */
-  forgetFileHash?(guardianId: string, hash: string): Promise<void>;
+  /**
+   * Forgets a recorded upload, so the same file can be sent again (used when a page is rejected for resend).
+   * recordedNotAfter (ISO time) makes it a compare-and-delete: the record is removed only when it was made at
+   * or before that time, so a late or retried rejection can't erase a newer, successful upload of the same file.
+   * Returns true when a record was removed.
+   */
+  forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean>;
 
   // QStash replay guard. Keyed on the Upstash-Message-Id header (same id on every retry of one message).
   // claim is atomic (set-if-not-exists with TTL); complete marks the claim done (success, or a partial run sent to the DLQ);

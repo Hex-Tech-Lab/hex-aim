@@ -117,10 +117,17 @@ export class PilotBatchIngestor {
         const detectedName = (extraction.detectedStudentName ?? '').trim().toLowerCase();
         if (!detectedName || detectedName === 'student-unknown') {
           // The duplicate gate recorded this file above; forget it so a re-run or resend is read again.
-          await storage.forgetFileHash?.(
-            guardianId,
-            IntakeDeduplicator.computeFingerprint(file.hash, file.filename, file.fileSizeBytes),
-          );
+          // Only this attempt's record is forgotten (compare-and-delete on its time). A storage error here is
+          // logged and never hides the rejection: the page is still reported as rejected below.
+          try {
+            await storage.forgetFileHash(
+              guardianId,
+              IntakeDeduplicator.computeFingerprint(file.hash, file.filename, file.fileSizeBytes),
+              dedupRes.recordedAt,
+            );
+          } catch (releaseErr) {
+            console.warn('[PilotBatchIngestor] could not release a rejected page for resend:', releaseErr);
+          }
           report.results.push({
             filename: file.filename,
             hash: file.hash,

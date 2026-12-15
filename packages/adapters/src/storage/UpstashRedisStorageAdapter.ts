@@ -30,6 +30,14 @@ const COMPLETE_IF_OWNER =
   "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], 'done', 'EX', ARGV[2]) return 1 end return 0";
 const RELEASE_IF_OWNER =
   "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
+/**
+ * Compare-and-delete for a recorded upload: deletes only when the stored record's ISO timestamp is at or
+ * before ARGV[1]. ISO-8601 UTC strings of one format sort as text, so a plain string compare is enough.
+ */
+const FORGET_IF_RECORDED_NOT_AFTER =
+  "local v = redis.call('GET', KEYS[1]) if not v then return 0 end " +
+  "local ts = string.match(v, '\"timestamp\"%s*:%s*\"([^\"]*)\"') " +
+  "if ts and ts <= ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
 
 export class UpstashRedisStorageAdapter implements IStoragePort {
   private redis: Redis;
@@ -250,8 +258,11 @@ export class UpstashRedisStorageAdapter implements IStoragePort {
     await this.redis.set(this.k(`seen_files:${guardianId}:${hash}`), metadata, { ex: 86400 });
   }
 
-  public async forgetFileHash(guardianId: string, hash: string): Promise<void> {
-    await this.redis.del(this.k(`seen_files:${guardianId}:${hash}`));
+  public async forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> {
+    const key = this.k(`seen_files:${guardianId}:${hash}`);
+    if (!recordedNotAfter) return (await this.redis.del(key)) === 1;
+    const n = await this.redis.eval<[string], number>(FORGET_IF_RECORDED_NOT_AFTER, [key], [recordedNotAfter]);
+    return Number(n) === 1;
   }
 
   public async getSeenFileMetadata(

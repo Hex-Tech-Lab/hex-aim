@@ -287,6 +287,22 @@ describe('attribution: no default child', () => {
       expect((await upload('uniq-maya-1')).isDuplicate).toBe(true);
     });
 
+    it('a late or retried rejection does not erase the record of a newer, successful resend', async () => {
+      vi.spyOn(VisionFactory, 'getVision').mockReturnValue(fakeVision(undefined) as any);
+      await upload('uniq-retry-1');
+      const handedOver = new Date().toISOString();
+      const job = { chatId: CHAT_ID, guardianId: GUARDIAN, imageUrls: [IMAGE], fileUniqueIds: ['uniq-retry-1'], uploadsRecordedBefore: handedOver };
+      expect((await processAssessmentJob(job)).status).toBe('unassigned');
+
+      // The family resends after the rejection; the gate records it again, later than the hand-over.
+      await new Promise((r) => setTimeout(r, 5));
+      expect((await upload('uniq-retry-1')).isDuplicate).toBe(false);
+
+      // A retry of the first job (same payload) must not forget the resend's record.
+      await processAssessmentJob(job);
+      expect((await upload('uniq-retry-1')).isDuplicate).toBe(true);
+    });
+
     it('a storage failure while forgetting is logged and does not stop the resend message', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const released = await releaseRejectedUploads(

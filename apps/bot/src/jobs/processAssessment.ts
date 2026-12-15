@@ -75,19 +75,23 @@ export async function rejectUnreadableChild(
  * The intake gate records each upload before the job runs, so a page rejected for resend would be
  * stopped as a duplicate (and could add a strike) when the family sends the same file again.
  * Forget those uploads first. A failure here is logged and never blocks the resend message.
+ * uploadsRecordedBefore is when the batch was handed to this job: only records made at or before it are
+ * forgotten, so a late or retried job can't erase the record of a resend that has since succeeded.
+ * Payloads queued before this field existed fall back to the time the job runs.
  */
 export async function releaseRejectedUploads(
-  storage: { forgetFileHash?(guardianId: string, hash: string): Promise<void> },
+  storage: { forgetFileHash(guardianId: string, hash: string, recordedNotAfter?: string): Promise<boolean> },
   guardianId: string | undefined,
   fileUniqueIds: Array<string | undefined>,
+  uploadsRecordedBefore?: string,
 ): Promise<number> {
-  if (!guardianId || !storage.forgetFileHash) return 0;
+  if (!guardianId) return 0;
+  const cutoff = uploadsRecordedBefore ?? new Date().toISOString();
   let released = 0;
   for (const id of fileUniqueIds) {
     if (!id || !id.trim()) continue;
     try {
-      await storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id));
-      released += 1;
+      if (await storage.forgetFileHash(guardianId, IntakeDeduplicator.computeFingerprint(id), cutoff)) released += 1;
     } catch (err) {
       console.warn('[UnreadableChildError] could not release a rejected upload for resend:', err);
     }
@@ -121,6 +125,8 @@ export interface ProcessAssessmentPayload {
   imageUrls: string[];
   /** Telegram file_unique_id of each image, in imageUrls order; lets a rejected page be resent. */
   fileUniqueIds?: string[];
+  /** ISO time the batch was handed over; a rejection forgets only upload records made at or before it. */
+  uploadsRecordedBefore?: string;
   subjectId?: string;
   yearGroup?: string;
   termWeek?: number;
@@ -243,7 +249,7 @@ export async function processAssessmentJob(payload: ProcessAssessmentPayload, ho
   const classifiedStudentId = classifyDetectedName(extraction.detectedStudentName, payload.studentId);
 
   if (classifiedStudentId === null) {
-    await releaseRejectedUploads(storage, payload.guardianId, payload.fileUniqueIds ?? []);
+    await releaseRejectedUploads(storage, payload.guardianId, payload.fileUniqueIds ?? [], payload.uploadsRecordedBefore);
     await rejectUnreadableChild(messaging, payload.chatId, payload.imageUrls.length);
     return { status: 'unassigned' };
   }
@@ -460,6 +466,8 @@ export async function processBatchAssessmentJob(payload: {
   imageUrls: string[];
   /** Telegram file_unique_id of each image, in imageUrls order. */
   fileUniqueIds?: string[];
+  /** ISO time the batch was handed over; see ProcessAssessmentPayload. */
+  uploadsRecordedBefore?: string;
   schoolId?: string;
 }): Promise<void> {
   const messaging = MessagingFactory.getMessaging();
@@ -659,7 +667,12 @@ Return strict JSON matching this schema:
   // 5. Reject pages with no attributable child: one resend message for the whole batch, no record written.
   if (unassignedImages.length > 0) {
     const fileIdByUrl = new Map(payload.imageUrls.map((url, i) => [url, payload.fileUniqueIds?.[i]] as const));
-    await releaseRejectedUploads(StorageFactory.getStorage(), payload.guardianId, unassignedImages.map((url) => fileIdByUrl.get(url)));
+    await releaseRejectedUploads(
+      StorageFactory.getStorage(),
+      payload.guardianId,
+      unassignedImages.map((url) => fileIdByUrl.get(url)),
+      payload.uploadsRecordedBefore,
+    );
     try {
       await rejectUnreadableChild(messaging, payload.chatId, unassignedImages.length, unassignedReason);
     } catch (rejectErr) {

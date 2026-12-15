@@ -583,6 +583,8 @@ export default {
                   });
                 }
 
+                // Every page of this batch was recorded by the intake gate before this point.
+                const uploadsRecordedBefore = new Date().toISOString();
                 let batchImages: string[] = [resolvedImageUrl];
                 let batchFileIds: string[] = [fileUniqueId];
                 if (storage.getIntakeBatchItems) {
@@ -621,6 +623,7 @@ export default {
                       guardianId,
                       imageUrls: chunk,
                       fileUniqueIds: batchFileIds.slice(i, i + chunkSize),
+                      uploadsRecordedBefore,
                       schoolId: defaultSchool,
                       chunkIndex: Math.floor(i / chunkSize) + 1,
                       totalChunks,
@@ -632,6 +635,7 @@ export default {
                     guardianId,
                     imageUrls: batchImages,
                     fileUniqueIds: batchFileIds,
+                    uploadsRecordedBefore,
                     schoolId: defaultSchool,
                   });
                 } else {
@@ -641,6 +645,7 @@ export default {
                     chatId,
                     imageUrls: batchImages,
                     fileUniqueIds: batchFileIds,
+                    uploadsRecordedBefore,
                     subjectId: defaultSubject,
                     yearGroup: defaultYearGroup,
                     termWeek: defaultTermWeek,
