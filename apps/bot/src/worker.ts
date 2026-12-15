@@ -5,7 +5,7 @@ import { processAssessmentJob, processBatchAssessmentJob, type ProcessAssessment
 import { handleCallbackQuery } from './handlers/callbackHandler.js';
 import { purgeAndResetSession, resetSessionOnly, getChatLanguage, setChatLanguage } from './handlers/sessionHandler.js';
 import { handleDiagRoutes } from './handlers/diagHandler.js';
-import { isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
+import { isValidSharedSecret, isValidTelegramSecret, TELEGRAM_SECRET_HEADER } from './webhookSecret.js';
 import { handleVoiceMessage } from './handlers/voiceHandler.js';
 
 export { PERSISTENT_REPLY_KEYBOARD_EN, PERSISTENT_REPLY_KEYBOARD_AR, PERSISTENT_REPLY_KEYBOARD } from './keyboards.js';
@@ -18,6 +18,8 @@ export interface Env {
   VISION_PROVIDER?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_SECRET_TOKEN?: string;
+  AGY_ACK_SECRET?: string; // shared secret for POST /api/telegram/acknowledge; the route stays closed while it is unset
+  AGY_ACK_CHAT_ID?: string; // default chat for acknowledgements when the request names none; unset means 400 Bad Request
   QSTASH_TOKEN?: string;
   UPSTASH_REDIS_REST_URL?: string;
   REDIS_PREFIX?: string;
@@ -28,6 +30,9 @@ export interface Env {
   DUB_API_KEY?: string;
   DUB_DOMAIN?: string;
 }
+
+/** Header that authorises an AGY acknowledgement. The route posts through the bot to any chat, so it must not be open. */
+export const AGY_ACK_SECRET_HEADER = 'x-agy-ack-secret';
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -76,9 +81,18 @@ export default {
 
     // API endpoint for AGY session to acknowledge instructions or send system receipts
     if (url.pathname === '/api/telegram/acknowledge' && request.method === 'POST') {
+      if (!isValidSharedSecret(request.headers.get(AGY_ACK_SECRET_HEADER), env.AGY_ACK_SECRET)) {
+        console.error(`[Worker] AGY acknowledgement rejected: ${AGY_ACK_SECRET_HEADER} header missing or wrong, or AGY_ACK_SECRET is not set (401 Unauthorized, fail closed)`);
+        return new Response(JSON.stringify({ ok: false, error: '401 Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+      }
       try {
         const body = await request.json() as any;
-        const { chatId = '5055012900', taskNumber, summary, action = 'In Progress' } = body;
+        const { chatId: requestedChatId, taskNumber, summary, action = 'In Progress' } = body ?? {};
+        const chatId = requestedChatId || env.AGY_ACK_CHAT_ID;
+        if (!chatId) {
+          console.error('[Worker] AGY acknowledgement rejected: no chatId in the request and AGY_ACK_CHAT_ID is not set (400 Bad Request)');
+          return new Response(JSON.stringify({ ok: false, error: '400 Bad Request' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        }
         const messaging = env.TELEGRAM_BOT_TOKEN 
           ? new TelegramMessagingAdapter({ botToken: env.TELEGRAM_BOT_TOKEN }) 
           : MessagingFactory.getMessaging();
