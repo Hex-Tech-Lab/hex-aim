@@ -60,6 +60,25 @@ const SAFE_NAME = /^[A-Za-z0-9 _.-]{1,40}$/;
 /** Telegram rejects messages over 4096 characters. */
 export const ALERT_MAX_CHARS = 3500;
 
+/** Shortest token piece treated as a leak when it shows up in a name. */
+const MIN_SECRET_OVERLAP = 8;
+
+/** A name is shown only if it is plain words and holds no configured token, nor a long piece of one. */
+export function isSafeName(name: string, secrets: readonly string[]): boolean {
+  if (!SAFE_NAME.test(name)) return false;
+  const lower = name.toLowerCase();
+  return !secrets.some((raw) => {
+    const s = raw.toLowerCase();
+    if (s.length < MIN_SECRET_OVERLAP) return false;
+    if (lower.includes(s)) return true;
+    // A name may hold only part of a token: reject any 8-character run shared with it.
+    for (let i = 0; i + MIN_SECRET_OVERLAP <= lower.length; i++) {
+      if (s.includes(lower.slice(i, i + MIN_SECRET_OVERLAP))) return true;
+    }
+    return false;
+  });
+}
+
 function isHttps(url: string): boolean {
   try {
     return new URL(url).protocol === 'https:';
@@ -96,9 +115,15 @@ export function keepAliveTargets(env: KeepAliveEnv): { targets: RedisTarget[]; p
     if (!Array.isArray(parsed)) {
       problems.push('KEEPALIVE_REDIS_TARGETS is not a JSON array');
     } else {
+      // Every configured token, so a name that holds one (or a piece of one) is never shown.
+      const secrets = [upstash.token, kv.token];
+      for (const entry of parsed) {
+        const t = (entry ?? {}) as Record<string, unknown>;
+        if (typeof t.token === 'string') secrets.push(t.token.trim());
+      }
       parsed.forEach((entry, i) => {
         const e = (entry ?? {}) as Record<string, unknown>;
-        const name = typeof e.name === 'string' && SAFE_NAME.test(e.name.trim()) ? e.name.trim() : `target ${i + 1}`;
+        const name = typeof e.name === 'string' && isSafeName(e.name.trim(), secrets) ? e.name.trim() : `target ${i + 1}`;
         const url = typeof e.url === 'string' ? e.url.trim() : '';
         const token = typeof e.token === 'string' ? e.token.trim() : '';
         if (!url || !token) {

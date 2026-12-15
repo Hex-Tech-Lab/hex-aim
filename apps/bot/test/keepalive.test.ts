@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { alertChatId, keepAliveTargets, pingRedis, runKeepAlive, KEEPALIVE_KEY, KEEPALIVE_TTL_SECONDS } from '../src/keepalive.js';
+import { alertChatId, isSafeName, keepAliveTargets, pingRedis, runKeepAlive, KEEPALIVE_KEY, KEEPALIVE_TTL_SECONDS } from '../src/keepalive.js';
 import worker from '../src/worker.js';
 
 const BOT = { UPSTASH_REDIS_REST_URL: 'https://bot-db.example.io', UPSTASH_REDIS_REST_TOKEN: 'bot-token-secret' };
@@ -142,6 +142,21 @@ describe('keep-alive safety', () => {
       KEEPALIVE_REDIS_TARGETS: JSON.stringify([{ name: 'https://x.example.io?token=abc', url: 'https://x.example.io', token: 't' }]),
     });
     expect(targets[0]?.name).toBe('target 1');
+  });
+
+  it('never shows a target name that holds a configured token or a piece of one', () => {
+    const token = 'AbCdEfGh1234567890IjKlMnOpQrStUv';
+    const { targets } = keepAliveTargets({
+      ...BOT,
+      KEEPALIVE_REDIS_TARGETS: JSON.stringify([
+        { name: token, url: 'https://a.example.io', token },
+        { name: 'db 1234567890Ij', url: 'https://b.example.io', token: 'other-secret-value' },
+        { name: 'my bot-token-secret', url: 'https://c.example.io', token: 'third-secret-value' },
+        { name: 'expan press', url: 'https://d.example.io', token: 'fourth-secret-value' },
+      ]),
+    });
+    expect(targets.map((t) => t.name)).toEqual(['bot', 'target 1', 'target 2', 'target 3', 'expan press']);
+    expect(isSafeName('ExpanPress prod', [token])).toBe(true);
   });
 
   it('throws when the alert cannot be sent, so the failed run is reported to Sentry', async () => {
