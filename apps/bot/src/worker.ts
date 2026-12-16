@@ -118,6 +118,8 @@ const handler = {
         project: 'hex-aim',
         service: 'edge-intake-worker',
         visionProvider: env.OPENROUTER_API_KEY ? 'openrouter' : (env.GEMINI_API_KEY ? 'gemini' : 'none'),
+        // 'memory' means nothing is persisted; check this after every deploy.
+        storageBackend: StorageFactory.activeBackend ?? 'not-started',
         timestamp: new Date().toISOString(),
       }), {
         headers: { 'Content-Type': 'application/json' },

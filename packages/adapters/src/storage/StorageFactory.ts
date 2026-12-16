@@ -4,8 +4,16 @@ import { UpstashRedisStorageAdapter } from './UpstashRedisStorageAdapter.js';
 import { GitStateStorageAdapter } from './GitStateStorageAdapter.js';
 import { InMemoryStorageAdapter } from './InMemoryStorageAdapter.js';
 
+export type StorageBackend = 'upstash' | 'git' | 'memory';
+
 export class StorageFactory {
   private static cachedInstance: IStoragePort | null = null;
+  private static cachedBackend: StorageBackend | null = null;
+
+  /** The backend in use right now, or null before the first getStorage call. Shown on /health. */
+  public static get activeBackend(): StorageBackend | null {
+    return this.cachedBackend;
+  }
 
   public static getStorage(forceProvider?: 'upstash' | 'git' | 'memory'): IStoragePort {
     if (this.cachedInstance && !forceProvider) {
@@ -26,15 +34,20 @@ export class StorageFactory {
           prefix,
         });
         this.cachedInstance = adapter;
+        this.cachedBackend = 'upstash';
         return adapter;
       } catch (err) {
-        console.warn('[StorageFactory] Failed to initialize UpstashRedisStorageAdapter, falling back to Git/Memory:', err);
+        console.error('[StorageFactory] Upstash adapter failed to start; data is NOT persisted this run:', err);
       }
+    } else if (provider === 'upstash') {
+      // Missing credentials used to fall back silently to an empty store, so progress showed no data.
+      console.error('[StorageFactory] UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN is missing; running on an EMPTY in-memory store, data is NOT persisted.');
     }
 
     if (provider === 'git') {
       const adapter = new GitStateStorageAdapter();
       this.cachedInstance = adapter;
+      this.cachedBackend = 'git';
       return adapter;
     }
 
@@ -42,10 +55,12 @@ export class StorageFactory {
     // for by name (tests, local dev); the silent fallback keeps atomicClaims false so the job route fails closed.
     const memoryAdapter = new InMemoryStorageAdapter({ atomicClaims: forceProvider === 'memory' });
     this.cachedInstance = memoryAdapter;
+    this.cachedBackend = 'memory';
     return memoryAdapter;
   }
 
   public static reset(): void {
     this.cachedInstance = null;
+    this.cachedBackend = null;
   }
 }
